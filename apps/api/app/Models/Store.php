@@ -56,6 +56,14 @@ class Store extends Model
         return is_string($value) ? $value : null;
     }
 
+    public function url(): ?string
+    {
+        $domain = $this->domains->firstWhere('is_primary', true) ?? $this->domains->first();
+        $scheme = parse_url(config()->string('app.url'), PHP_URL_SCHEME);
+
+        return $domain === null ? null : (is_string($scheme) ? $scheme : 'https').'://'.$domain->host;
+    }
+
     public function logoUrl(): ?string
     {
         $path = $this->themeValue('logo_path');

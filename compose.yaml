@@ -58,6 +58,12 @@ services:
     depends_on:
       - api
 
+  scheduler:
+    <<: *php
+    command: ["php", "artisan", "schedule:work"]
+    depends_on:
+      - api
+
   storefront:
     <<: *node
     command: ["pnpm", "--filter", "storefront", "dev"]

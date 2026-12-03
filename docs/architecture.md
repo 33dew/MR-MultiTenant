@@ -108,9 +108,14 @@ Order items and addresses are snapshots: editing or deleting a product never cha
 
 ## Authentication
 
-- Admin: `POST /api/v1/admin/auth/login` returns a token whose tokenable is a `User`.
-- Customer: `POST /api/v1/auth/login` returns a token whose tokenable is a `Customer`.
-- An `EnsureTokenFor` middleware rejects a customer token on admin routes and the other way round.
+- Admin: `POST /api/v1/admin/auth/login` returns a token whose tokenable is a `User`, named `admin`, with the `admin` ability, valid for 12 hours.
+- Customer: `POST /api/v1/auth/register` and `POST /api/v1/auth/login` return a token whose tokenable is a `Customer`, named `storefront:{store slug}`, with the `customer` ability, valid for 30 days. Lifetimes are set in `config/auth.php` (`token_lifetime`); the `scheduler` container runs `schedule:work`, which prunes expired tokens daily.
+- Token separation: two Sanctum guards, `admin` (provider `users`) and `customer` (provider `customers`). Sanctum accepts a token only when its tokenable matches the guard's provider, so a customer token is a `401` on admin routes and the other way round; `CheckAbilities` additionally requires the matching ability (`403`). Session authentication is off (`sanctum.guard` is empty).
+- All admin routes except `auth/login` sit behind `auth:admin`, which runs before the store is resolved, so an anonymous request never learns whether a store id exists. Both logout routes (`POST /auth/logout`, `POST /admin/auth/logout`) need only the token, so a stale store header cannot block revoking it.
+- Login answers one generic `422` (`auth.failed`) for an unknown email and a wrong password, and checks a dummy hash when the account does not exist so the timing is the same. Every attempt is counted before the password check (atomic increment), five attempts per account and IP lock the login for a minute (`429` with `Retry-After`), and a successful login resets the counter and rehashes an outdated password hash; on top of that `auth/*` routes allow 30 requests per minute per IP and registration 10 per hour per IP. The dummy hash is generated once for the active hashing settings and cached.
+- Client IP: the API trusts `X-Forwarded-For` only from private networks (nginx and the SSR containers). The BFF must forward the browser's `X-Forwarded-For` (set by nginx) on its API calls, otherwise all shoppers share the SSR server's rate-limit bucket. A forged header from a public address is ignored.
+- Passwords use `Password::defaults()`: at least 8 characters locally, 10 with mixed case, numbers and a breach check in production, at most 72 bytes and no null bytes (bcrypt limits). Registration hashes the password explicitly, so a hash-shaped password is stored as a password. Credentials are read from the request body only, never from the query string. Emails are stored in lower case.
+- Registration creates the customer and its token in one transaction and ties the customer to the store it came from (`registered_store_id`); a duplicate email, including one from a concurrent request, is a `422`. After the commit it queues a `CustomerWelcome` mailable with a snapshot of the store name, locale and URL (no models), so the mail survives store changes. A failure to queue the mail is reported and does not fail the registration.
 - Both React Router apps keep the token in their own encrypted session cookie (`createCookieSessionStorage`) and call the API from loaders and actions. The browser talks only to its own domain.
 
 ## API contract

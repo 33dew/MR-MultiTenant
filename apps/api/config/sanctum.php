@@ -12,7 +12,7 @@ return [
         Sanctum::currentApplicationUrlWithPort(),
     ))),
 
-    'guard' => ['web'],
+    'guard' => [],
 
     'expiration' => null,
 

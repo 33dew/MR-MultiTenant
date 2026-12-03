@@ -1,8 +1,10 @@
 <?php
 
+use App\Models\Customer;
 use App\Models\Store;
 use App\Models\User;
 use Database\Seeders\AdminSeeder;
+use Database\Seeders\CustomerSeeder;
 use Database\Seeders\StoreSeeder;
 use Illuminate\Support\Facades\Hash;
 
@@ -30,4 +32,14 @@ it('keeps the primary store chosen in the admin when seeding again', function ()
     seed(StoreSeeder::class);
 
     expect(Store::query()->where('is_primary', true)->pluck('slug')->all())->toBe(['auto-gadzety']);
+});
+
+it('creates the demo customer in the primary store', function () {
+    seed([StoreSeeder::class, CustomerSeeder::class, CustomerSeeder::class]);
+
+    $customer = Customer::query()->sole();
+
+    expect($customer->email)->toBe('klient@multitenant.localhost')
+        ->and(Hash::check('password', $customer->password))->toBeTrue()
+        ->and($customer->registeredStore?->slug)->toBe('druk-3d');
 });

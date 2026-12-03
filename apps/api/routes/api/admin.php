@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Api\V1\Admin\AuthController;
 use App\Http\Controllers\Api\V1\Admin\CategoryController;
 use App\Http\Controllers\Api\V1\Admin\ProductController;
 use App\Http\Controllers\Api\V1\Admin\ProductImageController;
@@ -14,6 +15,8 @@ Route::patterns([
     'image' => RouteParameter::ID,
     'category' => RouteParameter::ID,
 ]);
+
+Route::get('me', [AuthController::class, 'me'])->name('me');
 
 Route::apiResource('stores', StoreController::class);
 Route::apiResource('products', ProductController::class);
