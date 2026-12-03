@@ -21,7 +21,7 @@ final readonly class SaveAddress
 
             if ($address->is_default && $isDefault === false) {
                 throw ValidationException::withMessages([
-                    'is_default' => 'Choose another default address instead of unsetting this one.',
+                    'is_default' => __('errors.address.default_required'),
                 ]);
             }
 

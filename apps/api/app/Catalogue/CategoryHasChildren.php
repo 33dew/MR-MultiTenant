@@ -8,6 +8,6 @@ final class CategoryHasChildren extends ConflictException
 {
     public function __construct()
     {
-        parent::__construct('The category has subcategories. Move or delete them first.');
+        parent::__construct(__('errors.category.has_children'));
     }
 }

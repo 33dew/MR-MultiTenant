@@ -62,7 +62,7 @@ final readonly class SaveProduct
 
         if ($foreign) {
             throw ValidationException::withMessages([
-                'category_ids' => 'Categories must belong to the stores the product is assigned to.',
+                'category_ids' => __('errors.category.foreign_store'),
             ]);
         }
     }

@@ -9,6 +9,6 @@ final class InvalidOrderTransition extends ConflictException
 {
     public static function between(OrderStatus $from, OrderStatus $to): self
     {
-        return new self("An order cannot change status from {$from->value} to {$to->value}.");
+        return new self(__('errors.order.invalid_transition', ['from' => $from->value, 'to' => $to->value]));
     }
 }

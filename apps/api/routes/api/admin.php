@@ -23,8 +23,11 @@ Route::patterns([
 
 Route::get('me', [AuthController::class, 'me'])->name('me');
 
-Route::apiResource('stores', StoreController::class);
-Route::apiResource('products', ProductController::class);
+Route::apiResource('stores', StoreController::class)->except('update');
+Route::match(['PATCH', 'PUT'], 'stores/{store}', [StoreController::class, 'update'])->name('stores.update');
+
+Route::apiResource('products', ProductController::class)->except('update');
+Route::match(['PATCH', 'PUT'], 'products/{product}', [ProductController::class, 'update'])->name('products.update');
 
 Route::get('dashboard', DashboardController::class)->name('dashboard');
 
@@ -39,5 +42,6 @@ Route::scopeBindings()->group(function (): void {
 });
 
 Route::middleware([EnsureStoreIsSelected::class])->group(function (): void {
-    Route::apiResource('categories', CategoryController::class);
+    Route::apiResource('categories', CategoryController::class)->except('update');
+    Route::match(['PATCH', 'PUT'], 'categories/{category}', [CategoryController::class, 'update'])->name('categories.update');
 });

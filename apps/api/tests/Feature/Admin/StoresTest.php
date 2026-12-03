@@ -155,7 +155,7 @@ it('refuses to delete a store with orders', function () {
 
     deleteJson("/api/v1/admin/stores/{$store->id}")
         ->assertConflict()
-        ->assertJsonPath('message', 'A store with orders cannot be deleted. Deactivate it instead.');
+        ->assertJsonPath('message', 'Nie można usunąć sklepu, który ma zamówienia. Zamiast tego go wyłącz.');
 
     assertDatabaseHas('stores', ['id' => $store->id]);
 });
@@ -168,12 +168,21 @@ it('keeps the order number prefix once the store has orders', function () {
 
     patchJson("/api/v1/admin/stores/{$store->id}", ['order_number_prefix' => 'CAR'])
         ->assertConflict()
-        ->assertJsonPath('message', 'The order number prefix cannot change once the store has orders.');
+        ->assertJsonPath('message', 'Nie można zmienić prefiksu numerów zamówień sklepu, który ma już zamówienia.');
     patchJson("/api/v1/admin/stores/{$store->id}", ['order_number_prefix' => 'AUTO', 'name' => 'Auto'])->assertOk();
     patchJson("/api/v1/admin/stores/{$fresh->id}", ['order_number_prefix' => 'FRESH'])->assertOk();
 
     expect($store->refresh()->order_number_prefix)->toBe('AUTO');
 });
+
+it('rejects a violet or lavender accent', function (string $key) {
+    $store = Store::factory()->primary()->create();
+
+    patchJson("/api/v1/admin/stores/{$store->id}", ['theme' => [$key => '#7c3aed']])
+        ->assertUnprocessable()
+        ->assertJsonValidationErrors("theme.{$key}");
+    patchJson("/api/v1/admin/stores/{$store->id}", ['theme' => [$key => '#c2410c']])->assertOk();
+})->with(['accent', 'accent_dark']);
 
 it('accepts only the currency products are priced in', function () {
     patchJson('/api/v1/admin/stores/'.Store::factory()->primary()->create()->id, ['currency' => 'EUR'])

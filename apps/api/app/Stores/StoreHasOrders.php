@@ -8,11 +8,11 @@ final class StoreHasOrders extends ConflictException
 {
     public static function cannotDelete(): self
     {
-        return new self('A store with orders cannot be deleted. Deactivate it instead.');
+        return new self(__('errors.store_has_orders.cannot_delete'));
     }
 
     public static function cannotChangePrefix(): self
     {
-        return new self('The order number prefix cannot change once the store has orders.');
+        return new self(__('errors.store_has_orders.cannot_change_prefix'));
     }
 }

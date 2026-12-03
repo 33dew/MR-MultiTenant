@@ -6,6 +6,7 @@ use App\Models\ProductStore;
 use App\Models\Store;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
+use LogicException;
 
 /**
  * @mixin Store
@@ -19,12 +20,16 @@ final class ProductStoreResource extends JsonResource
     {
         $assignment = $this->resource->getRelation('pivot');
 
+        if (! $assignment instanceof ProductStore) {
+            throw new LogicException('A product store must be loaded through the product_store pivot.');
+        }
+
         return [
             'id' => $this->id,
             'slug' => $this->slug,
             'name' => $this->name,
-            'is_visible' => $assignment instanceof ProductStore ? $assignment->is_visible : null,
-            'position' => $assignment instanceof ProductStore ? $assignment->position : null,
+            'is_visible' => (bool) $assignment->is_visible,
+            'position' => (int) $assignment->position,
         ];
     }
 }

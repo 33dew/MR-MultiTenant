@@ -9,6 +9,7 @@ use App\Models\Cart;
 use App\Models\CartItem;
 use App\Models\Product;
 use App\Models\Store;
+use App\Support\Validation\ValidationMessage;
 use Closure;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Support\Facades\DB;
@@ -78,13 +79,13 @@ final readonly class ChangeCartItems
 
         if ($quantity < 1) {
             throw ValidationException::withMessages([
-                'quantity' => __('validation.min.numeric', ['attribute' => 'quantity', 'min' => 1]),
+                'quantity' => ValidationMessage::for('min.numeric', 'quantity', ['min' => 1]),
             ]);
         }
 
         if ($quantity > $max) {
             throw ValidationException::withMessages([
-                'quantity' => __('validation.max.numeric', ['attribute' => 'quantity', 'max' => $max]),
+                'quantity' => ValidationMessage::for('max.numeric', 'quantity', ['max' => $max]),
             ]);
         }
 
@@ -92,13 +93,13 @@ final readonly class ChangeCartItems
 
         match (true) {
             $product === null, $problem === LineProblem::Unavailable => throw ValidationException::withMessages([
-                'product_id' => 'This product is not available in this store.',
+                'product_id' => __('errors.cart.product_unavailable'),
             ]),
             $problem === LineProblem::InsufficientStock && $product->stock_quantity === 0 => throw ValidationException::withMessages([
-                'product_id' => 'This product is out of stock.',
+                'product_id' => __('errors.cart.product_out_of_stock'),
             ]),
             $problem === LineProblem::InsufficientStock => throw ValidationException::withMessages([
-                'quantity' => __('validation.max.numeric', ['attribute' => 'quantity', 'max' => $product->stock_quantity]),
+                'quantity' => ValidationMessage::for('max.numeric', 'quantity', ['max' => (int) $product->stock_quantity]),
             ]),
             default => null,
         };

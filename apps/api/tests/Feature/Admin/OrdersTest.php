@@ -92,7 +92,7 @@ it('rejects an invalid transition with 409', function (OrderStatus $from, string
 
     patchJson("/api/v1/admin/orders/{$order->id}/status", ['status' => $to])
         ->assertConflict()
-        ->assertJsonPath('message', "An order cannot change status from {$from->value} to {$to}.");
+        ->assertJsonPath('message', "Nie można zmienić statusu zamówienia z „{$from->value}” na „{$to}”.");
 
     expect($order->refresh()->status)->toBe($from);
 })->with([

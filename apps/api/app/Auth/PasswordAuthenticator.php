@@ -57,9 +57,16 @@ final readonly class PasswordAuthenticator
         $seconds = $this->limiter->availableIn($key);
 
         throw new ThrottleRequestsException(
-            "Too many login attempts. Try again in {$seconds} seconds.",
+            $this->throttleMessage($seconds),
             headers: ['Retry-After' => $seconds],
         );
+    }
+
+    private function throttleMessage(int $seconds): string
+    {
+        $message = __('auth.throttle', ['seconds' => $seconds]);
+
+        return is_string($message) ? $message : 'auth.throttle';
     }
 
     private function dummyHash(): string

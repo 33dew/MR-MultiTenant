@@ -1,5 +1,7 @@
 # MultiTenant
 
+[![CI](https://github.com/OWNER/MultiTenant/actions/workflows/ci.yml/badge.svg)](https://github.com/OWNER/MultiTenant/actions/workflows/ci.yml)
+
 Multi-storefront e-commerce platform: one main 3D printing shop with an admin panel and API, plus smaller niche stores (car gadgets, toys, …) served from the same backend and database.
 
 ## Stack

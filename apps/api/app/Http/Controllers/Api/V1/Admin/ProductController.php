@@ -13,6 +13,7 @@ use App\Models\Scopes\StoreScope;
 use App\Stores\CurrentStore;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 use Illuminate\Http\Response;
 
@@ -47,11 +48,13 @@ final class ProductController extends Controller
         return ProductResource::collection($products);
     }
 
-    public function store(CreateProductRequest $request, SaveProduct $saveProduct): ProductResource
+    public function store(CreateProductRequest $request, SaveProduct $saveProduct): JsonResponse
     {
         $product = $saveProduct(new Product, $request->productAttributes(), $request->stores() ?? [], $request->categoryIds() ?? []);
 
-        return new ProductResource($this->loadDetails($product));
+        return (new ProductResource($this->loadDetails($product)))
+            ->response()
+            ->setStatusCode(Response::HTTP_CREATED);
     }
 
     public function show(Product $product): ProductResource

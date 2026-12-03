@@ -19,7 +19,7 @@ final readonly class EnsureStoreIsSelected
         abort_unless(
             $this->currentStore->has(),
             Response::HTTP_BAD_REQUEST,
-            'Select a store with the '.ResolveStoreFromHeader::HEADER.' header.',
+            __('errors.store_not_selected', ['header' => ResolveStoreFromHeader::HEADER]),
         );
 
         return $next($request);

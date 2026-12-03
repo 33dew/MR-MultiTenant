@@ -15,6 +15,7 @@ use App\Orders\CheckoutDetails;
 use App\Orders\OrderNumberGenerator;
 use App\Orders\PlacedOrder;
 use App\Orders\ShippingAddress;
+use App\Support\Validation\ValidationMessage;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Mail;
@@ -135,7 +136,7 @@ final readonly class PlaceOrder
     private function ensureCanBeOrdered(CartSummary $summary): void
     {
         if ($summary->isEmpty()) {
-            throw ValidationException::withMessages(['cart_id' => 'The cart is empty.']);
+            throw ValidationException::withMessages(['cart_id' => __('errors.cart.empty')]);
         }
 
         $problems = [];
@@ -163,7 +164,7 @@ final readonly class PlaceOrder
     private function email(CheckoutDetails $details): string
     {
         return $details->email ?? $details->customer->email ?? throw ValidationException::withMessages([
-            'email' => __('validation.required', ['attribute' => 'email']),
+            'email' => ValidationMessage::for('required', 'email'),
         ]);
     }
 
@@ -171,14 +172,14 @@ final readonly class PlaceOrder
     {
         if ($details->addressId === null) {
             return $details->shippingAddress ?? throw ValidationException::withMessages([
-                'shipping_address' => __('validation.required', ['attribute' => 'shipping address']),
+                'shipping_address' => ValidationMessage::for('required', 'shipping_address'),
             ]);
         }
 
         $address = $details->customer?->addresses()->find($details->addressId);
 
         return $address === null
-            ? throw ValidationException::withMessages(['address_id' => __('validation.exists', ['attribute' => 'address'])])
+            ? throw ValidationException::withMessages(['address_id' => ValidationMessage::for('exists', 'address_id')])
             : ShippingAddress::fromAddress($address, $details->customer->phone);
     }
 }

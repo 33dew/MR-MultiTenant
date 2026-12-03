@@ -46,7 +46,7 @@ final readonly class SaveCategory
 
         if (in_array($parentId, $subtree, true)) {
             throw ValidationException::withMessages([
-                'parent_id' => 'A category cannot be moved into itself or its subcategory.',
+                'parent_id' => __('errors.category.cycle'),
             ]);
         }
     }

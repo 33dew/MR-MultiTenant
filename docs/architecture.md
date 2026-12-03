@@ -57,7 +57,7 @@ erDiagram
 
 | Table | Columns |
 |---|---|
-| `stores` | `id`, `slug` unique, `name`, `is_primary` (exactly one), `is_active`, `currency` (default `PLN`), `locale`, `order_number_prefix` unique, `theme` jsonb (`accent`, `accent_dark` as `#rrggbb`, `logo_path`), timestamps |
+| `stores` | `id`, `slug` unique, `name`, `is_primary` (exactly one), `is_active`, `currency` (default `PLN`), `locale`, `order_number_prefix` unique, `theme` jsonb (`accent`, `accent_dark` as `#rrggbb`, never violet or lavender: HSL hue 236–320° with saturation above 0.12 is a `422`, the same rule as `storeThemeStyle` in `packages/ui`; `logo_path`), timestamps |
 | `store_domains` | `id`, `store_id`, `host` unique, `is_primary`, timestamps |
 
 ### Catalogue
@@ -141,7 +141,16 @@ Order items and addresses are snapshots: editing or deleting a product never cha
 
 ## API contract
 
-Base path `/api/v1`. JSON only. Laravel API Resources, standard Laravel validation errors (`422` with `message` and `errors`), `409` with `message` for a request that breaks a business rule (e.g. deleting the primary store), paginated lists with `data`, `links` and `meta`. Stores and categories are short lists and are not paginated.
+Base path `/api/v1`. JSON only. Laravel API Resources, standard Laravel validation errors (`422` with `message` and `errors`), `409` with `message` for a request that breaks a business rule (e.g. deleting the primary store), paginated lists with `data`, `links` and `meta`. Creating endpoints answer `201`. Every status an endpoint can return is in the spec: controllers return the status as a literal in each branch (so Scramble infers both `200` and `201`), and `@throws` on the controller method documents `404` and `409` raised inside actions, `MiddlewareResponsesTransformer` adds `400` (no store selected) and the `401`/`403` of the optional customer token, and `CheckoutRequestVariants` splits the checkout body into `GuestCheckoutRequest` and `CustomerCheckoutRequest`; `ApiDocsTest` fails when a successful response is typed as a bare string. Stores and categories are short lists and are not paginated. Updates are `PATCH` with only the fields that change; the admin update routes still accept `PUT` with the same partial payload until the clients switch, but the spec documents `PATCH` only.
+
+Language of messages (validation errors, `409` messages, `auth.failed`):
+
+- storefront: the language of the resolved store's `locale` (`ResolveStoreFromDomain` sets it; a regional `pl-PL` uses the `pl` translations), because the language is part of the store, the same as for its emails; `Accept-Language` is ignored, so a page and its error messages are never in two languages;
+- admin: always Polish (`shop.admin_locale`, set by `UseAdminLocale` before authentication), because the panel UI is Polish only and browsers often prefer English on a Polish user's machine;
+- anything else (e.g. customer logout) uses `APP_LOCALE`.
+- `401` answers with the translated `errors.unauthenticated` and the login lock with `auth.throttle` (`Retry-After` stays).
+
+Translations live in `lang/{pl,en}`: `validation.php` (Polish rules and field names in Polish, English falls back to the framework), `auth.php`, `passwords.php`, `pagination.php`, and `errors.php` for domain messages (conflicts, cart, address and category rules). Messages built in code go through `__()` or `ValidationMessage::for()`, which also translates the field name; error keys in `errors` stay the field names, only the texts change.
 
 Money is `{"amount": <minor units>, "currency": "PLN"}`. Product `availability` is `in_stock`, `out_of_stock` or `made_to_order` (`stock_quantity` is `null`).
 
@@ -167,12 +176,12 @@ Images are stored on the `public` disk. Nginx serves `storage/app/public` under 
 | GET | `/me` | customer | Profile |
 | GET, POST | `/me/addresses` | customer | Saved addresses; the first one becomes the default, `is_default: true` moves the default |
 | PATCH, DELETE | `/me/addresses/{address}` | customer | Edit or delete; deleting the default promotes the newest remaining address, unsetting it directly is a `422` |
-| GET | `/me/orders` | customer | Orders of the customer in this store, newest first, paginated |
+| GET | `/me/orders` | customer | Orders of the customer in this store, newest first; `page`, `per_page` (default 20, max 100) |
 | GET | `/me/orders/{number}` | customer | Order details |
 
 ### Admin (prefix `/admin`, admin token, optional `X-Store-Id`)
 
-Admin routes live in `routes/api/admin.php`, loaded by one group in `routes/api.php`; M3 adds the admin token middleware to that group. Category routes require `X-Store-Id` and answer `400` without it. With `X-Store-Id`, the product list and the single product routes (including images) only see products assigned to that store; stores ignore the header. Product payloads carry the full set of `category_ids` across stores; each category must belong to a store the product is assigned to. Create and update use separate Form Requests, so the spec shows all fields of an update as optional. Route ids are numeric; anything else is a `404`.
+Admin routes live in `routes/api/admin.php`, loaded by one group in `routes/api.php`; M3 adds the admin token middleware to that group. Category routes require `X-Store-Id` and answer `400` without it. With `X-Store-Id`, the product list and the single product routes (including images) only see products assigned to that store; stores ignore the header. Product payloads carry the full set of `category_ids` across stores; each category must belong to a store the product is assigned to. Create and update use separate Form Requests, so the spec shows all fields of an update as optional. Resources return real types (e.g. `is_visible` boolean and `position` integer on a product's stores, typed dashboard items), and `ApiDocsTest` checks the ones Scramble cannot infer on its own. Route ids are numeric; anything else is a `404`.
 
 Writes that guard an invariant are serialised: store writes take a PostgreSQL advisory lock (`stores`), category writes a per-store lock (`categories:{store_id}`, covers cycles in the tree and deleting a category that just got a child), product writes lock the product row and recheck the category assignment inside the transaction.
 

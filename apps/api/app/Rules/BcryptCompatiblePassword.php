@@ -16,11 +16,11 @@ final readonly class BcryptCompatiblePassword implements ValidationRule
         }
 
         if (str_contains($value, "\0")) {
-            $fail('The :attribute must not contain null bytes.');
+            $fail('errors.password.null_bytes')->translate();
         }
 
         if (strlen($value) > self::MAX_BYTES) {
-            $fail('The :attribute must not be longer than '.self::MAX_BYTES.' bytes.');
+            $fail('errors.password.too_long')->translate(['max' => (string) self::MAX_BYTES]);
         }
     }
 }

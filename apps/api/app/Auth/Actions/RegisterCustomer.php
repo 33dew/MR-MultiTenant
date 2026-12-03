@@ -8,6 +8,7 @@ use App\Auth\TokenIssuer;
 use App\Mail\CustomerWelcome;
 use App\Models\Customer;
 use App\Models\Store;
+use App\Support\Validation\ValidationMessage;
 use Illuminate\Contracts\Hashing\Hasher;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\DB;
@@ -56,7 +57,7 @@ final readonly class RegisterCustomer
             });
         } catch (UniqueConstraintViolationException) {
             throw ValidationException::withMessages([
-                'email' => __('validation.unique', ['attribute' => 'email']),
+                'email' => ValidationMessage::for('unique', 'email'),
             ]);
         }
     }

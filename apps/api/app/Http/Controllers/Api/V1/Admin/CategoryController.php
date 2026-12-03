@@ -4,12 +4,14 @@ namespace App\Http\Controllers\Api\V1\Admin;
 
 use App\Catalogue\Actions\DeleteCategory;
 use App\Catalogue\Actions\SaveCategory;
+use App\Catalogue\CategoryHasChildren;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Admin\CreateCategoryRequest;
 use App\Http\Requests\Admin\UpdateCategoryRequest;
 use App\Http\Resources\Admin\CategoryResource;
 use App\Models\Category;
 use App\Models\Collections\CategoryCollection;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 use Illuminate\Http\Response;
 
@@ -22,9 +24,11 @@ final class CategoryController extends Controller
         return CategoryResource::collection(CategoryCollection::make($categories->all())->toTree());
     }
 
-    public function store(CreateCategoryRequest $request, SaveCategory $saveCategory): CategoryResource
+    public function store(CreateCategoryRequest $request, SaveCategory $saveCategory): JsonResponse
     {
-        return new CategoryResource($saveCategory(new Category, $request->categoryAttributes()));
+        return (new CategoryResource($saveCategory(new Category, $request->categoryAttributes())))
+            ->response()
+            ->setStatusCode(Response::HTTP_CREATED);
     }
 
     public function show(Category $category): CategoryResource
@@ -37,6 +41,9 @@ final class CategoryController extends Controller
         return new CategoryResource($saveCategory($category, $request->categoryAttributes()));
     }
 
+    /**
+     * @throws CategoryHasChildren
+     */
     public function destroy(Category $category, DeleteCategory $deleteCategory): Response
     {
         $deleteCategory($category);

@@ -1,6 +1,8 @@
 <?php
 
 return [
+    'admin_locale' => 'pl',
+
     'shipping' => [
         'flat_rates' => [
             'PLN' => (int) env('SHOP_SHIPPING_FLAT_RATE_PLN', 1499),

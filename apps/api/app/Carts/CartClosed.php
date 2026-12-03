@@ -8,6 +8,6 @@ final class CartClosed extends ConflictException
 {
     public static function alreadyCheckedOut(): self
     {
-        return new self('This cart has already been checked out.');
+        return new self(__('errors.cart.checked_out'));
     }
 }

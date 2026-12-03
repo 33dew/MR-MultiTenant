@@ -2,8 +2,10 @@
 
 namespace App\Http\Resources\Admin;
 
+use App\Enums\OrderStatus;
 use App\Http\Resources\MoneyResource;
 use App\Http\Resources\OrderItemResource;
+use App\Http\Resources\ShippingAddressResource;
 use App\Models\Order;
 use App\Orders\ShippingAddress;
 use Illuminate\Http\Request;
@@ -21,6 +23,7 @@ final class OrderResource extends JsonResource
             'id' => $this->id,
             'number' => $this->number,
             'status' => $this->status,
+            /** @var list<OrderStatus> */
             'allowed_transitions' => $this->status->allowedTransitions(),
             'store' => $this->whenLoaded('store', fn () => $this->store === null ? null : [
                 'id' => $this->store->id,
@@ -38,7 +41,7 @@ final class OrderResource extends JsonResource
             'shipping' => new MoneyResource($this->shipping_total),
             'total' => new MoneyResource($this->total),
             'items_count' => $this->whenCounted('items'),
-            'shipping_address' => ShippingAddress::fromArray($this->shipping_address)->toArray(),
+            'shipping_address' => new ShippingAddressResource(ShippingAddress::fromArray($this->shipping_address)),
             'items' => OrderItemResource::collection($this->whenLoaded('items')),
             'placed_at' => $this->placed_at,
             'paid_at' => $this->paid_at,

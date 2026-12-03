@@ -8,6 +8,7 @@ use App\Http\Requests\Admin\UpdateOrderStatusRequest;
 use App\Http\Resources\Admin\OrderResource;
 use App\Models\Order;
 use App\Orders\Actions\ChangeOrderStatus;
+use App\Orders\InvalidOrderTransition;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 
@@ -57,6 +58,9 @@ final class OrderController extends Controller
         return new OrderResource($order->load(['store', 'customer', 'items']));
     }
 
+    /**
+     * @throws InvalidOrderTransition
+     */
     public function updateStatus(UpdateOrderStatusRequest $request, Order $order, ChangeOrderStatus $changeStatus): OrderResource
     {
         $order = $changeStatus($order, $request->status());

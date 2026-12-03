@@ -34,8 +34,8 @@ it('lists customers with their order counts', function () {
 });
 
 it('searches customers by email and name', function () {
-    Customer::factory()->create(['email' => 'jan@example.com', 'first_name' => 'Jan']);
-    Customer::factory()->create(['email' => 'ewa@example.com', 'last_name' => 'Kowalska']);
+    Customer::factory()->create(['email' => 'jan@example.com', 'first_name' => 'Jan', 'last_name' => 'Nowak']);
+    Customer::factory()->create(['email' => 'ewa@example.com', 'first_name' => 'Ewa', 'last_name' => 'Kowalska']);
 
     getJson('/api/v1/admin/customers?search=kowal')->assertOk()->assertJsonPath('data.*.email', ['ewa@example.com']);
     getJson('/api/v1/admin/customers?search=JAN@')->assertOk()->assertJsonPath('data.*.email', ['jan@example.com']);

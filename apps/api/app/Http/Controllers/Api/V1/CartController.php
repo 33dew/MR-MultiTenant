@@ -24,9 +24,11 @@ final class CartController extends Controller
     {
         $cart = $openCart($customer);
 
-        return $this->resource($cart)
-            ->response()
-            ->setStatusCode($cart->wasRecentlyCreated ? Response::HTTP_CREATED : Response::HTTP_OK);
+        if ($cart->wasRecentlyCreated) {
+            return $this->resource($cart)->response()->setStatusCode(Response::HTTP_CREATED);
+        }
+
+        return $this->resource($cart)->response();
     }
 
     public function show(Cart $cart): CartResource
