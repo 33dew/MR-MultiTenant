@@ -1,0 +1,59 @@
+export type ValidationErrors = Record<string, string[]>;
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+function messageFrom(body: unknown): string | null {
+  return isRecord(body) && typeof body.message === "string" && body.message !== ""
+    ? body.message
+    : null;
+}
+
+function validationErrorsFrom(body: unknown): ValidationErrors {
+  if (!isRecord(body) || !isRecord(body.errors)) {
+    return {};
+  }
+
+  const errors: ValidationErrors = {};
+
+  for (const [field, messages] of Object.entries(body.errors)) {
+    if (Array.isArray(messages)) {
+      errors[field] = messages.filter((message): message is string => typeof message === "string");
+    }
+  }
+
+  return errors;
+}
+
+export class ApiError extends Error {
+  override readonly name = "ApiError";
+
+  constructor(
+    readonly status: number,
+    message: string,
+    readonly validationErrors: ValidationErrors = {},
+  ) {
+    super(message);
+  }
+
+  static fromResponse(response: Response, body: unknown): ApiError {
+    const message =
+      messageFrom(body) ??
+      (response.statusText || `API request failed with status ${response.status}.`);
+
+    return new ApiError(response.status, message, validationErrorsFrom(body));
+  }
+}
+
+export class ApiUnavailableError extends Error {
+  override readonly name = "ApiUnavailableError";
+
+  constructor(cause: unknown) {
+    super("The API could not be reached.", { cause });
+  }
+}
+
+export function isApiError(error: unknown, status?: number): error is ApiError {
+  return error instanceof ApiError && (status === undefined || error.status === status);
+}

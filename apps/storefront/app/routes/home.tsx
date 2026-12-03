@@ -1,18 +1,15 @@
-import type { Route } from "./+types/home";
+import { useStorefront } from "~/store/use-storefront";
 
-export function meta() {
-  return [{ title: "Sklep" }];
-}
+export default function Home() {
+  const store = useStorefront();
 
-export function loader({ request }: Route.LoaderArgs) {
-  return { host: new URL(request.url).hostname };
-}
-
-export default function Home({ loaderData }: Route.ComponentProps) {
   return (
-    <main className="mx-auto max-w-3xl px-4 py-16">
-      <h1 className="text-display-lg">Storefront</h1>
-      <p className="mt-2 text-body text-ink-mute">{loaderData.host}</p>
+    <main className="mx-auto w-full max-w-content px-4 py-16 sm:px-6 sm:py-24">
+      <p className="text-micro font-medium text-accent-text uppercase">Sklep internetowy</p>
+      <h1 className="mt-3 max-w-3xl text-display-xl">{store.name}</h1>
+      <p className="mt-4 max-w-2xl text-body-lg text-ink-secondary">
+        Katalog produktów pojawi się tutaj wkrótce.
+      </p>
     </main>
   );
 }

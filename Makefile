@@ -16,7 +16,7 @@ PORT_SUFFIX := $(if $(filter 80,$(HTTP_PORT)),,:$(HTTP_PORT))
 
 .PHONY: help init env build install key wait-db dev up down stop restart ps logs urls \
 	shell shell-node psql redis-cli tinker artisan composer pnpm \
-	migrate seed reload-db test test-api test-web typecheck lint lint-api lint-web fix clean
+	migrate seed reload-db api-types test test-api test-web typecheck lint lint-api lint-web fix clean
 
 help: ## Show available commands
 	@awk 'BEGIN {FS = ":.*## "} /^[a-zA-Z_-]+:.*## / {printf "  \033[36m%-12s\033[0m %s\n", $$1, $$2}' $(MAKEFILE_LIST)
@@ -101,6 +101,9 @@ seed: ## Seed the database
 
 reload-db: ## Drop all tables, migrate and seed
 	$(PHP) php artisan migrate:fresh --seed
+
+api-types: ## Generate TypeScript types from the API's OpenAPI spec
+	$(COMPOSE) exec storefront pnpm --filter @multitenant/api-client generate
 
 test: test-api test-web typecheck ## Run all tests and type checks
 

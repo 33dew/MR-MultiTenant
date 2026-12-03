@@ -19,6 +19,9 @@ apps/
   api/          Laravel REST API
   storefront/   customer-facing stores, resolved by domain
   admin/        admin panel with a per-store switcher
+packages/
+  ui/           design tokens and shared React components
+  api-client/   typed API client, types generated from the OpenAPI spec
 docker/         images and service configuration
 ```
 
@@ -50,4 +53,5 @@ make shell       # shell in the PHP container
 make test        # API tests and frontend type checks
 make lint        # Pint, PHPStan, Biome, TypeScript
 make fix         # auto-fix code style
+make api-types   # regenerate API types after an API change
 ```

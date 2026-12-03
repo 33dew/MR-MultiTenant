@@ -9,6 +9,7 @@ import {
 
 import type { Route } from "./+types/root";
 import "./app.css";
+import { APP_NAME } from "./navigation";
 
 export const links: Route.LinksFunction = () => [
   { rel: "preconnect", href: "https://fonts.googleapis.com" },
@@ -23,16 +24,21 @@ export const links: Route.LinksFunction = () => [
   },
 ];
 
+export function meta(): Route.MetaDescriptors {
+  return [{ title: APP_NAME }];
+}
+
 export function Layout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="pl">
       <head>
         <meta charSet="utf-8" />
         <meta name="viewport" content="width=device-width, initial-scale=1" />
+        <meta name="robots" content="noindex, nofollow" />
         <Meta />
         <Links />
       </head>
-      <body>
+      <body className="bg-canvas text-ink">
         {children}
         <ScrollRestoration />
         <Scripts />
@@ -46,25 +52,20 @@ export default function App() {
 }
 
 export function ErrorBoundary({ error }: Route.ErrorBoundaryProps) {
-  let message = "Oops!";
-  let details = "An unexpected error occurred.";
-  let stack: string | undefined;
-
-  if (isRouteErrorResponse(error)) {
-    message = error.status === 404 ? "404" : "Error";
-    details =
-      error.status === 404 ? "The requested page could not be found." : error.statusText || details;
-  } else if (import.meta.env.DEV && error && error instanceof Error) {
-    details = error.message;
-    stack = error.stack;
-  }
+  const status = isRouteErrorResponse(error) ? error.status : 500;
+  const stack = import.meta.env.DEV && error instanceof Error ? error.stack : undefined;
 
   return (
-    <main className="container mx-auto p-4 pt-16">
-      <h1 className="text-display-md">{message}</h1>
-      <p className="mt-2 text-ink-mute">{details}</p>
-      {stack && (
-        <pre className="mt-4 w-full overflow-x-auto rounded-md bg-canvas-soft p-4 font-mono text-caption">
+    <main className="mx-auto flex max-w-content flex-col gap-4 px-4 py-24 sm:px-6">
+      <p className="text-micro font-medium text-accent-text uppercase tabular-nums">
+        Błąd {status}
+      </p>
+      <h1 className="text-display-lg">Coś poszło nie tak</h1>
+      <p className="max-w-xl text-body-lg text-ink-secondary">
+        Nie udało się wczytać panelu. Spróbuj ponownie za chwilę.
+      </p>
+      {stack !== undefined && (
+        <pre className="w-full overflow-x-auto rounded-md bg-canvas-soft p-4 font-mono text-caption text-ink-secondary">
           <code>{stack}</code>
         </pre>
       )}

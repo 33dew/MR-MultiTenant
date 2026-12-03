@@ -2,3 +2,4 @@ packages:
   - apps/storefront
   - apps/admin
   - packages/ui
+  - packages/api-client

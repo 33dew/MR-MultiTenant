@@ -10,8 +10,10 @@
       "apps/storefront/**",
       "apps/admin/**",
       "packages/ui/**",
+      "packages/api-client/**",
       "*.json",
       "!**/.react-router",
+      "!packages/api-client/src/schema.d.ts",
       "!**/build"
     ]
   },

@@ -1,9 +1,10 @@
+import { pageTitle } from "~/navigation";
 import { sampleStores } from "~/styleguide/sample-stores";
 import { Showcase } from "~/styleguide/showcase";
 import { StorePreview } from "~/styleguide/store-preview";
 
 export function meta() {
-  return [{ title: "Design system · Panel administracyjny" }];
+  return [{ title: pageTitle("Design system") }];
 }
 
 export default function Styleguide() {
