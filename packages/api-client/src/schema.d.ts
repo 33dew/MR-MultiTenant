@@ -4,6 +4,54 @@
  */
 
 export interface paths {
+    "/v1/admin/auth/login": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["admin.auth.login"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/auth/logout": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["admin.auth.logout"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/me": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["admin.me"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/categories": {
         parameters: {
             query?: never;
@@ -47,6 +95,70 @@ export interface paths {
         put: operations["admin.categories.update"];
         post?: never;
         delete: operations["admin.categories.destroy"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/auth/register": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["auth.register"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/auth/login": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["auth.login"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/me": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["me"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/auth/logout": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["auth.logout"];
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -304,6 +416,32 @@ export interface components {
          * @enum {string}
          */
         Currency: "PLN" | "EUR" | "USD";
+        /** CustomerResource */
+        CustomerResource: {
+            id: number;
+            email: string;
+            first_name: string;
+            last_name: string;
+            phone: string | null;
+            /** Format: date-time */
+            email_verified_at: string | null;
+            /** Format: date-time */
+            created_at: string | null;
+        };
+        /** CustomerTokenResource */
+        CustomerTokenResource: {
+            token: string;
+            /** @constant */
+            token_type: "Bearer";
+            expires_at: string;
+            customer: components["schemas"]["CustomerResource"];
+        };
+        /** LoginRequest */
+        LoginRequest: {
+            /** Format: email */
+            email: string;
+            password: string;
+        };
         /** MoneyResource */
         MoneyResource: {
             amount: number;
@@ -363,6 +501,16 @@ export interface components {
             availability: components["schemas"]["ProductAvailability"];
             stock_quantity: number | null;
             images?: components["schemas"]["ProductImageResource"][];
+        };
+        /** RegisterCustomerRequest */
+        RegisterCustomerRequest: {
+            /** Format: email */
+            email: string;
+            password: string;
+            first_name: string;
+            last_name: string;
+            phone?: string | null;
+            password_confirmation: string;
         };
         /** StoreDomainResource */
         StoreDomainResource: {
@@ -433,6 +581,20 @@ export interface components {
             image: string;
             alt?: string | null;
         };
+        /** UserResource */
+        UserResource: {
+            id: number;
+            name: string;
+            email: string;
+        };
+        /** UserTokenResource */
+        UserTokenResource: {
+            token: string;
+            /** @constant */
+            token_type: "Bearer";
+            expires_at: string;
+            user: components["schemas"]["UserResource"];
+        };
     };
     responses: {
         /** @description Validation error */
@@ -448,6 +610,18 @@ export interface components {
                     errors: {
                         [key: string]: string[];
                     };
+                };
+            };
+        };
+        /** @description Unauthenticated */
+        AuthenticationException: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                "application/json": {
+                    /** @description Error overview. */
+                    message: string;
                 };
             };
         };
@@ -471,6 +645,93 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+    "admin.auth.login": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LoginRequest"];
+            };
+        };
+        responses: {
+            /** @description `UserTokenResource` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["UserTokenResource"];
+                    };
+                };
+            };
+            422: components["responses"]["ValidationException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
+        };
+    };
+    "admin.auth.logout": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["AuthenticationException"];
+        };
+    };
+    "admin.me": {
+        parameters: {
+            query?: never;
+            header?: {
+                /**
+                 * @description Limits the request to one store. Without it the request covers all stores.
+                 * @example 1
+                 */
+                "X-Store-Id"?: number;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description `UserResource` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["UserResource"];
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+        };
+    };
     "categories.index": {
         parameters: {
             query?: never;
@@ -525,6 +786,7 @@ export interface operations {
                     };
                 };
             };
+            401: components["responses"]["AuthenticationException"];
         };
     };
     "admin.categories.store": {
@@ -557,6 +819,7 @@ export interface operations {
                     };
                 };
             };
+            401: components["responses"]["AuthenticationException"];
             422: components["responses"]["ValidationException"];
         };
     };
@@ -589,6 +852,7 @@ export interface operations {
                     };
                 };
             };
+            401: components["responses"]["AuthenticationException"];
             404: components["responses"]["ModelNotFoundException"];
         };
     };
@@ -625,6 +889,7 @@ export interface operations {
                     };
                 };
             };
+            401: components["responses"]["AuthenticationException"];
             404: components["responses"]["ModelNotFoundException"];
             422: components["responses"]["ValidationException"];
         };
@@ -654,7 +919,146 @@ export interface operations {
                 };
                 content?: never;
             };
+            401: components["responses"]["AuthenticationException"];
             404: components["responses"]["ModelNotFoundException"];
+        };
+    };
+    "auth.register": {
+        parameters: {
+            query?: never;
+            header: {
+                /**
+                 * @description Host of the storefront the request is made for.
+                 * @example multitenant.localhost
+                 */
+                "X-Store-Domain": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RegisterCustomerRequest"];
+            };
+        };
+        responses: {
+            /** @description `CustomerTokenResource` */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["CustomerTokenResource"];
+                    };
+                };
+            };
+            422: components["responses"]["ValidationException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
+        };
+    };
+    "auth.login": {
+        parameters: {
+            query?: never;
+            header: {
+                /**
+                 * @description Host of the storefront the request is made for.
+                 * @example multitenant.localhost
+                 */
+                "X-Store-Domain": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LoginRequest"];
+            };
+        };
+        responses: {
+            /** @description `CustomerTokenResource` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["CustomerTokenResource"];
+                    };
+                };
+            };
+            422: components["responses"]["ValidationException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
+        };
+    };
+    me: {
+        parameters: {
+            query?: never;
+            header: {
+                /**
+                 * @description Host of the storefront the request is made for.
+                 * @example multitenant.localhost
+                 */
+                "X-Store-Domain": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description `CustomerResource` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["CustomerResource"];
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+        };
+    };
+    "auth.logout": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["AuthenticationException"];
         };
     };
     "products.index": {
@@ -685,7 +1089,7 @@ export interface operations {
                 };
                 content: {
                     "application/json": {
-                        data: (components["schemas"]["ProductSummaryResource"] & Record<string, never>)[];
+                        data: (components["schemas"]["ProductSummaryResource"] & Record<string, unknown>)[];
                         links: {
                             first: string | null;
                             last: string | null;
@@ -741,7 +1145,7 @@ export interface operations {
                 };
                 content: {
                     "application/json": {
-                        data: components["schemas"]["ProductResource"] & Record<string, never>;
+                        data: components["schemas"]["ProductResource"] & Record<string, unknown>;
                     };
                 };
             };
@@ -774,7 +1178,7 @@ export interface operations {
                 };
                 content: {
                     "application/json": {
-                        data: (components["schemas"]["App.Http.Resources.Admin.ProductResource"] & Record<string, never>)[];
+                        data: (components["schemas"]["App.Http.Resources.Admin.ProductResource"] & Record<string, unknown>)[];
                         links: {
                             first: string | null;
                             last: string | null;
@@ -803,6 +1207,7 @@ export interface operations {
                     };
                 };
             };
+            401: components["responses"]["AuthenticationException"];
             422: components["responses"]["ValidationException"];
         };
     };
@@ -832,10 +1237,11 @@ export interface operations {
                 };
                 content: {
                     "application/json": {
-                        data: components["schemas"]["App.Http.Resources.Admin.ProductResource"] & Record<string, never>;
+                        data: components["schemas"]["App.Http.Resources.Admin.ProductResource"] & Record<string, unknown>;
                     };
                 };
             };
+            401: components["responses"]["AuthenticationException"];
             422: components["responses"]["ValidationException"];
         };
     };
@@ -864,10 +1270,11 @@ export interface operations {
                 };
                 content: {
                     "application/json": {
-                        data: components["schemas"]["App.Http.Resources.Admin.ProductResource"] & Record<string, never>;
+                        data: components["schemas"]["App.Http.Resources.Admin.ProductResource"] & Record<string, unknown>;
                     };
                 };
             };
+            401: components["responses"]["AuthenticationException"];
             404: components["responses"]["ModelNotFoundException"];
         };
     };
@@ -900,10 +1307,11 @@ export interface operations {
                 };
                 content: {
                     "application/json": {
-                        data: components["schemas"]["App.Http.Resources.Admin.ProductResource"] & Record<string, never>;
+                        data: components["schemas"]["App.Http.Resources.Admin.ProductResource"] & Record<string, unknown>;
                     };
                 };
             };
+            401: components["responses"]["AuthenticationException"];
             404: components["responses"]["ModelNotFoundException"];
             422: components["responses"]["ValidationException"];
         };
@@ -933,6 +1341,7 @@ export interface operations {
                 };
                 content?: never;
             };
+            401: components["responses"]["AuthenticationException"];
             404: components["responses"]["ModelNotFoundException"];
         };
     };
@@ -969,6 +1378,7 @@ export interface operations {
                     };
                 };
             };
+            401: components["responses"]["AuthenticationException"];
             404: components["responses"]["ModelNotFoundException"];
             422: components["responses"]["ValidationException"];
         };
@@ -1000,6 +1410,7 @@ export interface operations {
                 };
                 content?: never;
             };
+            401: components["responses"]["AuthenticationException"];
             404: components["responses"]["ModelNotFoundException"];
         };
     };
@@ -1053,10 +1464,11 @@ export interface operations {
                 };
                 content: {
                     "application/json": {
-                        data: (components["schemas"]["App.Http.Resources.Admin.StoreResource"] & Record<string, never>)[];
+                        data: (components["schemas"]["App.Http.Resources.Admin.StoreResource"] & Record<string, unknown>)[];
                     };
                 };
             };
+            401: components["responses"]["AuthenticationException"];
         };
     };
     "admin.stores.store": {
@@ -1085,10 +1497,11 @@ export interface operations {
                 };
                 content: {
                     "application/json": {
-                        data: components["schemas"]["App.Http.Resources.Admin.StoreResource"] & Record<string, never>;
+                        data: components["schemas"]["App.Http.Resources.Admin.StoreResource"] & Record<string, unknown>;
                     };
                 };
             };
+            401: components["responses"]["AuthenticationException"];
             422: components["responses"]["ValidationException"];
         };
     };
@@ -1117,10 +1530,11 @@ export interface operations {
                 };
                 content: {
                     "application/json": {
-                        data: components["schemas"]["App.Http.Resources.Admin.StoreResource"] & Record<string, never>;
+                        data: components["schemas"]["App.Http.Resources.Admin.StoreResource"] & Record<string, unknown>;
                     };
                 };
             };
+            401: components["responses"]["AuthenticationException"];
             404: components["responses"]["ModelNotFoundException"];
         };
     };
@@ -1153,10 +1567,11 @@ export interface operations {
                 };
                 content: {
                     "application/json": {
-                        data: components["schemas"]["App.Http.Resources.Admin.StoreResource"] & Record<string, never>;
+                        data: components["schemas"]["App.Http.Resources.Admin.StoreResource"] & Record<string, unknown>;
                     };
                 };
             };
+            401: components["responses"]["AuthenticationException"];
             404: components["responses"]["ModelNotFoundException"];
             422: components["responses"]["ValidationException"];
         };
@@ -1186,6 +1601,7 @@ export interface operations {
                 };
                 content?: never;
             };
+            401: components["responses"]["AuthenticationException"];
             404: components["responses"]["ModelNotFoundException"];
         };
     };

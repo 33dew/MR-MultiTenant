@@ -6,7 +6,7 @@
     ".": "./src/index.ts"
   },
   "scripts": {
-    "generate": "openapi-typescript \"${API_SPEC_URL:-${API_URL:-http://api.multitenant.localhost}/docs/api.json}\" --output src/schema.d.ts",
+    "generate": "openapi-typescript \"${API_SPEC_URL:-${API_URL:-http://api.multitenant.localhost}/docs/api.json}\" --empty-objects-unknown --output src/schema.d.ts",
     "test": "vitest run",
     "typecheck": "tsc"
   },

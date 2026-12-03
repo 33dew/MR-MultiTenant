@@ -1,17 +1,28 @@
 import { Button } from "@multitenant/ui";
+import { Form } from "react-router";
 
-export function Topbar() {
+import { StoreSwitcher, type StoreSwitcherProps } from "./store-switcher";
+
+export interface TopbarProps extends StoreSwitcherProps {
+  user: { name: string; email: string } | null;
+}
+
+export function Topbar({ user, ...switcher }: TopbarProps) {
   return (
     <header className="flex h-14 items-center justify-between gap-4 border-hairline border-b bg-canvas px-4 sm:px-6">
-      <div className="flex items-center gap-3">
-        <span className="text-caption text-ink-mute">Sklep</span>
-        <span className="inline-flex h-8 items-center rounded-full border border-hairline bg-canvas-soft px-3.5 text-body-sm text-ink">
-          Wszystkie sklepy
-        </span>
+      <StoreSwitcher {...switcher} />
+      <div className="flex min-w-0 items-center gap-3">
+        {user !== null && (
+          <span className="hidden truncate text-body-sm text-ink-mute sm:inline" title={user.email}>
+            {user.name === "" ? user.email : user.name}
+          </span>
+        )}
+        <Form method="post" action="/logout">
+          <Button type="submit" variant="ghost" size="sm">
+            Wyloguj
+          </Button>
+        </Form>
       </div>
-      <Button variant="ghost" size="sm" disabled>
-        Wyloguj
-      </Button>
     </header>
   );
 }

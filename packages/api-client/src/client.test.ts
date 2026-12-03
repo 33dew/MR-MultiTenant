@@ -69,6 +69,65 @@ describe("createApiClient", () => {
     expect(requests[0]?.url).toBe("https://example.test/backend/api/v1/store");
   });
 
+  it("sends scope headers on every request so callers can leave them out", async () => {
+    const requests: Request[] = [];
+    const client = createApiClient({
+      baseUrl: "http://api.example.test",
+      scope: { "X-Store-Domain": "zabawki.example.test" },
+      fetch: async (request) => {
+        requests.push(request);
+        return json({ data: store });
+      },
+    });
+
+    await unwrap(client.GET("/v1/store"));
+
+    expect(requests[0]?.headers.get("X-Store-Domain")).toBe("zabawki.example.test");
+  });
+
+  it("sends extra headers without changing the request types", async () => {
+    const requests: Request[] = [];
+    const client = createApiClient({
+      baseUrl: "http://api.example.test",
+      headers: { "X-Store-Id": "1", "X-Forwarded-For": undefined },
+      fetch: async (request) => {
+        requests.push(request);
+        return json({ data: [] });
+      },
+    });
+
+    await unwrap(client.GET("/v1/admin/products"));
+
+    // @ts-expect-error X-Store-Id is still required by the categories endpoint
+    await unwrap(client.GET("/v1/admin/categories")).catch(() => undefined);
+
+    expect(requests[0]?.headers.get("X-Store-Id")).toBe("1");
+    expect(requests[0]?.headers.has("X-Forwarded-For")).toBe(false);
+  });
+
+  it("lets a request override a scope header", async () => {
+    const requests: Request[] = [];
+    const client = createApiClient({
+      baseUrl: "http://api.example.test",
+      scope: { "X-Store-Id": "1" },
+      fetch: async (request) => {
+        requests.push(request);
+        return json({ data: [] });
+      },
+    });
+
+    await unwrap(client.GET("/v1/admin/categories", { params: { header: { "X-Store-Id": 2 } } }));
+
+    expect(requests[0]?.headers.get("X-Store-Id")).toBe("2");
+  });
+
+  it("still requires headers that are not scoped", () => {
+    const { client } = clientReturning(json({ data: store }));
+
+    // @ts-expect-error X-Store-Domain is required without a scope header
+    expect(() => client.GET("/v1/store").catch(() => undefined)).not.toThrow();
+  });
+
   it.each(["ftp://api.example.test", "not a url"])("rejects the base URL %s", (baseUrl) => {
     expect(() => createApiClient({ baseUrl })).toThrow(TypeError);
   });
@@ -109,6 +168,28 @@ describe("unwrap", () => {
       status: 422,
       validationErrors: { email: ["The email field is required."] },
     });
+  });
+
+  it("reads the Retry-After delay of a throttled request", async () => {
+    const { client } = clientReturning(
+      new Response(JSON.stringify({ message: "Too Many Attempts." }), {
+        status: 429,
+        headers: { "Content-Type": "application/json", "Retry-After": "42" },
+      }),
+    );
+
+    await expect(unwrap(getStore(client))).rejects.toMatchObject({ status: 429, retryAfter: 42 });
+  });
+
+  it("ignores a Retry-After date", async () => {
+    const { client } = clientReturning(
+      new Response(null, {
+        status: 503,
+        headers: { "Retry-After": "Wed, 21 Oct 2026 07:28:00 GMT" },
+      }),
+    );
+
+    await expect(unwrap(getStore(client))).rejects.toMatchObject({ retryAfter: null });
   });
 
   it("falls back to the status text when the body is not JSON", async () => {

@@ -1,11 +1,20 @@
 import { isRouteErrorResponse, Link, Outlet } from "react-router";
 
+import { skipRevalidationOnListingChanges } from "~/catalogue/revalidation";
+import { useCategories } from "~/catalogue/use-categories";
 import { ErrorPage } from "~/components/error-page";
 import { StoreFooter } from "~/components/store-footer";
 import { StoreHeader } from "~/components/store-header";
+import { storefrontOf } from "~/store/storefront.server";
 import { useStorefront } from "~/store/use-storefront";
 
 import type { Route } from "./+types/store-layout";
+
+export async function loader({ context }: Route.LoaderArgs) {
+  return { categories: await storefrontOf(context).categories() };
+}
+
+export const shouldRevalidate = skipRevalidationOnListingChanges;
 
 export function meta({ matches, error }: Route.MetaArgs): Route.MetaDescriptors {
   const name = matches[0].loaderData?.store.name;
@@ -22,10 +31,11 @@ export function meta({ matches, error }: Route.MetaArgs): Route.MetaDescriptors 
 
 function StoreShell({ children }: { children: React.ReactNode }) {
   const store = useStorefront();
+  const categories = useCategories();
 
   return (
     <div className="flex min-h-dvh flex-col">
-      <StoreHeader store={store} />
+      <StoreHeader store={store} categories={categories} />
       <div className="flex flex-1 flex-col">{children}</div>
       <StoreFooter store={store} />
     </div>

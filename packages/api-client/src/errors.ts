@@ -26,6 +26,10 @@ function validationErrorsFrom(body: unknown): ValidationErrors {
   return errors;
 }
 
+function retryAfterFrom(value: string | null): number | null {
+  return value !== null && /^\d{1,6}$/.test(value.trim()) ? Number(value.trim()) : null;
+}
+
 export class ApiError extends Error {
   override readonly name = "ApiError";
 
@@ -33,6 +37,7 @@ export class ApiError extends Error {
     readonly status: number,
     message: string,
     readonly validationErrors: ValidationErrors = {},
+    readonly retryAfter: number | null = null,
   ) {
     super(message);
   }
@@ -42,7 +47,12 @@ export class ApiError extends Error {
       messageFrom(body) ??
       (response.statusText || `API request failed with status ${response.status}.`);
 
-    return new ApiError(response.status, message, validationErrorsFrom(body));
+    return new ApiError(
+      response.status,
+      message,
+      validationErrorsFrom(body),
+      retryAfterFrom(response.headers.get("Retry-After")),
+    );
   }
 }
 

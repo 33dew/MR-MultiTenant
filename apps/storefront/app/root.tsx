@@ -10,17 +10,20 @@ import {
 } from "react-router";
 
 import type { Route } from "./+types/root";
+import { skipRevalidationOnListingChanges } from "./catalogue/revalidation";
 import "./app.css";
 import { ErrorPage } from "./components/error-page";
-import { resolveStorefront, storefrontContext } from "./store/storefront.server";
+import { resolveStorefront, storefrontOf } from "./store/storefront.server";
 
 const DEFAULT_LOCALE = "pl";
 
 export const middleware: Route.MiddlewareFunction[] = [resolveStorefront];
 
 export function loader({ context }: Route.LoaderArgs) {
-  return { store: context.get(storefrontContext) };
+  return { store: storefrontOf(context).store };
 }
+
+export const shouldRevalidate = skipRevalidationOnListingChanges;
 
 export const links: Route.LinksFunction = () => [
   { rel: "preconnect", href: "https://fonts.googleapis.com" },

@@ -13,6 +13,7 @@ Live reference: `/styleguide` in the admin (tokens and components in light and d
 | Per-store theme (`StoreTheme`, `storeThemeStyle`) | `packages/ui/src/store-theme.ts` |
 | Contrast, colour maths and the violet guard | `packages/ui/src/color.ts` |
 | Logo URL guard | `packages/ui/src/logo-url.ts` |
+| Money formatting (`formatMoney`, minor units to `Intl.NumberFormat`) | `packages/ui/src/money.ts` |
 | Default palette shared by CSS and TypeScript | `packages/ui/src/palette.ts` |
 | Styleguide route | `apps/admin/app/routes/styleguide.tsx`, `apps/admin/app/styleguide/*` |
 
@@ -152,7 +153,11 @@ All in `@multitenant/ui`, typed, accept native props and `className`.
 | `Card`, `CardTitle`, `CardDescription` | tone `default` / `soft` / `warm` / `inverse`; elevation `flat` / `raised` / `floating`; padding `md` / `lg` | `CardDescription` switches to `ink-inverse-mute` inside an inverse card. |
 | `Badge` | `neutral`, `accent`, `success`, `warning`, `danger`, `info` | Soft fill plus inset ring; order statuses map to tones. |
 | `Table`, `TableHead`, `TableBody`, `TableRow`, `TableHeaderCell`, `TableCell` | `numeric` on cells | Horizontal scroll wrapper; numeric cells are right-aligned with tabular figures. |
-| `StoreLogo` | `logoUrl` or wordmark | Renders only same-origin paths (`/…`) or `https:` URLs; anything else falls back to an accent square and the store name. |
+| `Field`, `SelectField`, `TextareaField` | `label`, `hint`, `error` | Same wiring as `TextField`; `Field` is the render-prop shell for any other control, `controlClassName()` gives a control the input look. |
+| `Select`, `Textarea` | `invalid` | Input look: 6px radius, `hairline-strong` border, accent outline on focus. |
+| `Checkbox` | `type` `checkbox` / `radio` | Native control tinted with `accent-color`, wrapped in its label. |
+| `Alert` | `success`, `danger`, `warning`, `info` | Soft fill with inset ring, like `Badge`; `role="alert"` for danger, `status` otherwise. Flash messages and form errors. |
+| `StoreLogo` | `logoUrl` or wordmark | Renders only same-origin paths (`/…`) or `http:` / `https:` URLs; anything else falls back to an accent square and the store name. |
 | `BrandScope` | `theme` | Applies a store theme to a subtree (see below). |
 
 ## Light and dark mode
@@ -184,7 +189,7 @@ In the storefront (M6) the root layout will put the style on `<html>`:
 <html lang={store.locale} style={storeThemeStyle(store.theme)}>
 ```
 
-The logo is passed to `StoreLogo` as a URL rather than a CSS `url()` variable: it needs alt text, sizing and a fallback, and does not belong in a stylesheet. Only same-origin paths and `https:` URLs are rendered; the API should serve logos from its own storage, so tenant data cannot make the admin or a storefront load arbitrary hosts or `data:` / `javascript:` URLs.
+The logo is passed to `StoreLogo` as a URL rather than a CSS `url()` variable: it needs alt text, sizing and a fallback, and does not belong in a stylesheet. Only same-origin paths and `http:` / `https:` URLs are rendered. The danger in tenant data is the scheme, not the host: `javascript:`, `data:`, `blob:` or `file:` URLs are refused, while plain `http:` stays allowed because the local API serves its storage over it. Protocol-relative (`//host`) and backslash paths are refused as ambiguous.
 
 ## Do
 

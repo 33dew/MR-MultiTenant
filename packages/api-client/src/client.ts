@@ -2,24 +2,32 @@ import createClient, { type Client } from "openapi-fetch";
 
 import { ApiError, ApiUnavailableError } from "./errors";
 import type { paths } from "./schema";
+import type { ScopedPaths } from "./scoped-paths";
 
-export type ApiClient = Client<paths>;
+export type ApiClient<Header extends string = never> = Client<ScopedPaths<paths, Header>>;
 
-export interface ApiClientOptions {
+export interface ApiClientOptions<Header extends string> {
   baseUrl: string;
+  scope?: Readonly<Record<Header, string>>;
+  headers?: Readonly<Record<string, string | undefined>>;
   fetch?: (request: Request) => Promise<Response>;
 }
 
-export function createApiClient({ baseUrl, fetch }: ApiClientOptions): ApiClient {
+export function createApiClient<Header extends string = never>({
+  baseUrl,
+  scope,
+  headers,
+  fetch,
+}: ApiClientOptions<Header>): ApiClient<Header> {
   const url = new URL(baseUrl);
 
   if (url.protocol !== "http:" && url.protocol !== "https:") {
     throw new TypeError(`The API URL must use http or https, got "${baseUrl}".`);
   }
 
-  return createClient<paths>({
+  return createClient<ScopedPaths<paths, Header>>({
     baseUrl: `${url.origin}${url.pathname.replace(/\/+$/, "")}/api`,
-    headers: { Accept: "application/json" },
+    headers: { ...headers, ...scope, Accept: "application/json" },
     fetch: async (request) => {
       try {
         return await (fetch === undefined ? globalThis.fetch(request) : fetch(request));
