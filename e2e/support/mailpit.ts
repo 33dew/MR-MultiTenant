@@ -1,5 +1,5 @@
-import { hosts } from "./hosts";
-import { localJson } from "./http";
+import { hosts } from "./hosts.ts";
+import { localJson } from "./http.ts";
 
 type MailpitSearch = {
   messages: ReadonlyArray<{ Subject: string; To: ReadonlyArray<{ Address: string }> }>;

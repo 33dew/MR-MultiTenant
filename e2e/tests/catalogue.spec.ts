@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
-import { signInToAdmin } from "../support/accounts";
-import { hosts } from "../support/hosts";
+import { signInToAdmin } from "../support/accounts.ts";
+import { hosts } from "../support/hosts.ts";
 
 const notFound = "Nie znaleźliśmy tej strony";
 

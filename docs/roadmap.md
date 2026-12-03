@@ -1,12 +1,14 @@
 # Roadmap
 
-Every task ends with `make lint` and `make test` passing and a code review by a different model than the one that wrote the code. Tests are written together with the code they cover.
+Status: M0–M8 are done; the MVP is complete. Every task ended with `make lint` and `make test` passing and a code review. Tests were written together with the code they cover.
 
 ## M0. Foundations — done
 
 Docker, Makefile, Mailpit, Laravel 13 API skeleton, two React Router 8 apps, Pest, PHPStan max, Pint, Biome.
 
-## M1. Backend core
+## M1. Backend core — done
+
+Built: `stores` with `store_domains`, `CurrentStore` with one store, all stores and unresolved states, the `BelongsToStore` global scope that fails closed, host and header resolvers, `Money` with its cast, Scramble at `/docs/api`, seeders for three stores.
 
 - `stores` and `store_domains` migrations, models, factories.
 - `CurrentStore`, `ResolveStoreFromDomain`, `ResolveStoreFromHeader`, `BelongsToStore`.
@@ -16,7 +18,9 @@ Docker, Makefile, Mailpit, Laravel 13 API skeleton, two React Router 8 apps, Pes
 
 Done when: an unknown domain gets `404`, a store-owned model never leaks another store's rows (feature tests for both), `GET /api/v1/store` returns the right store for each seeded host.
 
-## M2. Catalogue API
+## M2. Catalogue API — done
+
+Built: global products assigned through `product_store` with visibility and position, per-store category trees, images, storefront listing with filters, sorting, search and pagination, admin CRUD for products, categories and stores (`PATCH` updates), catalogue seeders with products shared between stores.
 
 - Products, `product_store`, categories, `category_product`, product images.
 - Storefront endpoints: store, categories, products list and details.
@@ -25,7 +29,9 @@ Done when: an unknown domain gets `404`, a store-owned model never leaks another
 
 Done when: a product assigned to two stores is listed in both and in no other; filters, search and pagination are covered by tests.
 
-## M3. Authentication
+## M3. Authentication — done
+
+Built: separate Sanctum guards and abilities for `Customer` and `User`, timing-safe login with per-account lockout and IP rate limits, registration with a queued welcome mail, sealed-token cookie sessions (BFF) shared by both apps through `packages/session`.
 
 - `Customer` model, registration and login; admin login for `User`.
 - `EnsureTokenFor` middleware separating customer and admin tokens.
@@ -33,7 +39,9 @@ Done when: a product assigned to two stores is listed in both and in no other; f
 
 Done when: a customer token is rejected on admin routes and the other way round; logging in and out works in both apps.
 
-## M4. Cart, checkout and orders
+## M4. Cart, checkout and orders — done
+
+Built: carts with line problems (unavailable, insufficient stock), guest-to-customer cart merge, idempotent checkout with stock reservation and a store → cart → products lock order, gap-free order numbers per store and year, status transitions with restocking on cancel, queued confirmation mail, addresses, admin orders, customers and dashboard statistics. Later: `Idempotency-Key` on `POST /carts`, cart `version` checked at checkout, `reason` codes on every `409`.
 
 - Carts and items with totals.
 - Checkout creating an order with snapshots, order number per store.
@@ -43,24 +51,32 @@ Done when: a customer token is rejected on admin routes and the other way round;
 
 Done when: placing an order empties the cart, sends the email, and the order appears in the admin for its store and in the all-stores view.
 
-## M5. Design system
+## M5. Design system — done
 
-- `DESIGN.md` based on the Stripe analysis from `awesome-design-md`: typography, spacing, radius, elevation, components. Accent colour chosen for 3D printing, not Stripe's violet.
+Built: `DESIGN.md`, Tailwind 4 tokens and React components in `packages/ui`, light and dark mode, per-store accent colours (violet rejected by the API and the UI) and logos.
+
+- `DESIGN.md` inspired by Stripe's structure: typography, spacing, radius, elevation, components. Accent colour chosen for 3D printing, not Stripe's violet.
 - Tokens as Tailwind 4 `@theme` variables, shared by both apps.
 - Per-store theme overrides (accent, logo) read from `GET /store`.
 
-## M6. Storefront UI
+## M6. Storefront UI — done
+
+Built: host-resolved stores with their themes, home pages (a photographic one for the main store), category, search and product pages, cart, checkout for guests and customers, order confirmation, account with orders and addresses, photo credits page.
 
 - Store resolved by host on the server, theme applied per store.
 - Home, category listing, product page, cart, checkout, order confirmation, account with orders.
-- Main store home page built with `design-taste-frontend` (product kind, photographs).
+- A photography-led home page for the main store.
 
-## M7. Admin UI
+## M7. Admin UI — done
+
+Built: login, session-kept store switcher, dashboard with a hand-written SVG revenue chart, products with image upload and store assignment, categories, orders with filters and status changes, customers, stores with domains and a theme preview, a styleguide page.
 
 - Login, store switcher (all stores / one store) kept in the session.
 - Dashboard, products with image upload and store assignment, categories, orders with status changes, customers, stores.
 
-## M8. Quality and delivery
+## M8. Quality and delivery — done
+
+Built: Playwright end-to-end tests in `e2e/` run by `make e2e` in a Compose service (guest and customer checkout, admin order handling with restocking, store isolation), GitHub Actions jobs for the API, the web apps and the end-to-end tests, `make screenshots` for the README.
 
 - Playwright end-to-end tests: browse, add to cart, checkout, see the order in the admin.
 - GitHub Actions: lint, static analysis, tests, type checks, build.
@@ -71,15 +87,7 @@ Done when: placing an order empties the cart, sends the email, and the order app
 - Variants for material and colour.
 - Per-store price overrides on `product_store`.
 - Single sign-on across unrelated domains.
+- Real product photography instead of the generated placeholders and the illustrative Wikimedia Commons photos on the home page.
+- Concurrency tests on separate database connections (checkout, cart idempotency, store deletion), outside the per-test transaction.
+- A transactional outbox for e-mails: the mail is written in the order's transaction and sent by a relay, so an unavailable queue delays it instead of dropping it.
 - Full-text search, image processing, deployment.
-
-## Work split
-
-| Thread | Scope | Starts |
-|---|---|---|
-| Backend | M1 → M2 → M3 (API) → M4 | now |
-| Design | M5 | now, in parallel |
-| Storefront | M3 (BFF) → M6 | after M2, using the generated types |
-| Admin | M3 (BFF) → M7 | after M3 API |
-| Tests | M8 | after M4 |
-| Review | review of every finished task | after each task, on a different model |

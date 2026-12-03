@@ -16,7 +16,7 @@ PORT_SUFFIX := $(if $(filter 80,$(HTTP_PORT)),,:$(HTTP_PORT))
 
 .PHONY: help init env build install key wait-db dev up down stop restart ps logs urls \
 	shell shell-node psql redis-cli tinker artisan composer pnpm \
-	migrate seed reload-db api-types test test-api test-web typecheck e2e lint lint-api lint-web fix clean
+	migrate seed reload-db api-types test test-api test-web typecheck e2e screenshots lint lint-api lint-web fix clean
 
 help: ## Show available commands
 	@awk 'BEGIN {FS = ":.*## "} /^[a-zA-Z_-]+:.*## / {printf "  \033[36m%-12s\033[0m %s\n", $$1, $$2}' $(MAKEFILE_LIST)
@@ -120,6 +120,11 @@ e2e: up ## Reset the dev database and run the Playwright tests, e.g. make e2e c=
 	$(PHP) php artisan migrate:fresh --seed --force
 	$(PHP) php artisan cache:clear
 	E2E_ARGS='$(c)' $(COMPOSE) run --rm --build -e E2E_ARGS e2e
+
+screenshots: up ## Reset the dev database and capture the README screenshots into docs/screenshots
+	$(PHP) php artisan migrate:fresh --seed --force
+	$(PHP) php artisan cache:clear
+	$(COMPOSE) run --rm --build e2e sh -c 'node_modules/.bin/playwright install --only-shell chromium && node screenshots.ts'
 
 lint: lint-api lint-web ## Run all linters and static analysis
 

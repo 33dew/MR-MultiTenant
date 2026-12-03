@@ -1,6 +1,6 @@
 # Design system
 
-Visual language for the storefronts and the admin panel. The structure, type scale, spacing rhythm, radii and elevation follow the Stripe analysis from `awesome-design-md`; the colour, the accent and a few rules are our own, chosen for a 3D printing shop and a data-heavy admin.
+Visual language for the storefronts and the admin panel. The structure, type scale, spacing rhythm, radii and elevation follow Stripe's public site; the colour, the accent and a few rules are our own, chosen for a 3D printing shop and a data-heavy admin.
 
 Live reference: `/styleguide` in the admin (tokens and components in light and dark mode, plus per-store theme previews).
 
@@ -48,7 +48,7 @@ Why orange:
 - **It is the colour of the process.** A heated nozzle, molten PLA, the glow of a hot-end, safety orange on machine parts. It reads "making things" before any copy does.
 - **It is complementary to the navy ink.** Stripe's system rests on a deep navy text colour; a warm accent against a cool neutral gives the strongest contrast with one hue, so the accent can stay rare and still be found instantly.
 - **It works for commerce.** Warm accents are a familiar "add to cart" colour without being the alarm red we reserve for `danger`.
-- **It is not violet.** Stripe's indigo is the brand, not the structure. Violet and lavender are excluded entirely because storefront pages will later be built with `design-taste-frontend`, which rejects them.
+- **It is not violet.** Stripe's indigo is the brand, not the structure. Violet and lavender are excluded entirely, so no store can drift towards Stripe's look; the API and the theme helper both reject them.
 - **It passes AA in both modes.** `#c2410c` is deliberately darker than the obvious `#f97316`, so white text on it and orange text on white both clear 4.5:1. In dark mode the accent lightens to `#ff7a33` and takes navy text.
 
 ### Neutrals

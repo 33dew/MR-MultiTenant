@@ -1,6 +1,6 @@
 import { setTimeout as sleep } from "node:timers/promises";
-import { hosts } from "./support/hosts";
-import { localRequest } from "./support/http";
+import { hosts } from "./support/hosts.ts";
+import { localRequest } from "./support/http.ts";
 
 async function waitForOk(url: string, attempts = 90): Promise<void> {
   for (let attempt = 1; attempt <= attempts; attempt++) {

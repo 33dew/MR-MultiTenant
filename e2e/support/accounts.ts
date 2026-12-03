@@ -1,5 +1,5 @@
 import { expect, type Page } from "@playwright/test";
-import { hosts } from "./hosts";
+import { hosts } from "./hosts.ts";
 
 export const adminAccount = { email: "admin@multitenant.localhost", password: "password" };
 export const customerAccount = { email: "klient@multitenant.localhost", password: "password" };

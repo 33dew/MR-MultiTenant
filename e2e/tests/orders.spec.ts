@@ -1,7 +1,7 @@
 import { expect, type Page, test } from "@playwright/test";
-import { signInToAdmin, signInToStore } from "../support/accounts";
-import { hosts } from "../support/hosts";
-import { subjectsSentTo } from "../support/mailpit";
+import { signInToAdmin, signInToStore } from "../support/accounts.ts";
+import { hosts } from "../support/hosts.ts";
+import { subjectsSentTo } from "../support/mailpit.ts";
 
 test.describe.configure({ mode: "serial" });
 
