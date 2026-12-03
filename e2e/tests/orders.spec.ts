@@ -44,7 +44,7 @@ test("a guest buys a toy and gets a confirmation e-mail", async ({ page }) => {
     .click();
   await expect(page.getByRole("heading", { level: 1, name: "Puzzle 3D" })).toBeVisible();
 
-  await page.getByRole("button", { name: `Do koszyka : ${guestProduct}` }).click();
+  await page.getByRole("button", { name: `Do koszyka: ${guestProduct}` }).click();
   await expect(page.getByRole("link", { name: /Koszyk\s*1\s*szt/ })).toBeVisible();
 
   await page.getByRole("link", { name: /Koszyk\s*1\s*szt/ }).click();
@@ -75,7 +75,7 @@ test("a customer orders to a saved address and sees the order in the account", a
   await page.getByLabel("Kod pocztowy").fill("00-950");
   await page.getByLabel("Miejscowość").fill("Warszawa");
   await page.getByRole("button", { name: "Dodaj adres" }).click();
-  await expect(page.getByRole("link", { name: /Edytuj\s*:\s*Jan Kowalski/ })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Edytuj adres: Jan Kowalski" })).toBeVisible();
 
   await page.getByRole("searchbox", { name: "Szukaj produktów" }).fill("MagSafe");
   await page.getByRole("button", { name: "Szukaj", exact: true }).click();
@@ -133,7 +133,7 @@ test("an admin sees both orders, moves one forward and cancelling the other rest
 
   await panelSection(page, "Zamówienia").click();
   await openOrder(page, guestOrder);
-  await page.getByRole("group").getByText("Anuluj zamówienie", { exact: true }).click();
+  await page.getByRole("button", { name: "Anuluj zamówienie", exact: true }).click();
   await page.getByRole("button", { name: "Tak, anuluj" }).click();
   await expect(
     page.getByText("To zamówienie jest w statusie końcowym, nie można go już zmienić."),

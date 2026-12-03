@@ -8,6 +8,7 @@ export interface Storefront {
   locale: string;
   logoUrl: string | null;
   theme: StoreTheme;
+  isPrimary: boolean;
 }
 
 export function toStoreTheme(theme: StoreResource["theme"]): StoreTheme {
@@ -22,5 +23,6 @@ export function toStorefront(store: StoreResource): Storefront {
     locale: store.locale,
     logoUrl: store.logo_url,
     theme: toStoreTheme(store.theme),
+    isPrimary: store.is_primary,
   };
 }

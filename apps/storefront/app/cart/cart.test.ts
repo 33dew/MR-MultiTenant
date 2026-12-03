@@ -6,11 +6,12 @@ import {
   type CartLine,
   canCheckOut,
   cartFailureMessage,
-  cartFingerprint,
   claimNotice,
+  matchesDisplayedCart,
   maxQuantity,
   mergePlan,
   parseCartCookie,
+  parseCartVersion,
   parseProductId,
   parseQuantity,
   problemLines,
@@ -45,25 +46,33 @@ function cart(items: CartLine[]): Pick<Cart, "items"> {
 }
 
 describe("parseCartCookie", () => {
-  it("accepts a cart id sealed for the same host", () => {
+  const KEY = "0b6f4c1e-7c55-4c1f-9d0a-2f3b6f1c9a10";
+  const empty = { id: null, key: null };
+
+  it("accepts a cart id and an idempotency key sealed for the same host", () => {
     expect(
       parseCartCookie(
-        { id: CART_ID, host: "zabawki.multitenant.localhost" },
+        { id: CART_ID, key: KEY, host: "zabawki.multitenant.localhost" },
         "zabawki.multitenant.localhost",
       ),
-    ).toBe(CART_ID);
+    ).toEqual({ id: CART_ID, key: KEY });
+  });
+
+  it("keeps the key of a browser that has no cart yet and reads cookies without a key", () => {
+    expect(parseCartCookie({ id: null, key: KEY, host: "a" }, "a")).toEqual({ id: null, key: KEY });
+    expect(parseCartCookie({ id: CART_ID, host: "a" }, "a")).toEqual({ id: CART_ID, key: null });
   });
 
   it("rejects a cookie planted for another store and malformed values", () => {
     expect(
       parseCartCookie(
-        { id: CART_ID, host: "auto.multitenant.localhost" },
+        { id: CART_ID, key: KEY, host: "auto.multitenant.localhost" },
         "zabawki.multitenant.localhost",
       ),
-    ).toBeNull();
-    expect(parseCartCookie({ id: "1; DROP", host: "a" }, "a")).toBeNull();
-    expect(parseCartCookie(CART_ID, "a")).toBeNull();
-    expect(parseCartCookie(null, "a")).toBeNull();
+    ).toEqual(empty);
+    expect(parseCartCookie({ id: "1; DROP", key: "x", host: "a" }, "a")).toEqual(empty);
+    expect(parseCartCookie(CART_ID, "a")).toEqual(empty);
+    expect(parseCartCookie(null, "a")).toEqual(empty);
   });
 });
 
@@ -165,32 +174,53 @@ describe("messages", () => {
   });
 });
 
-describe("cartFingerprint", () => {
-  const base = {
-    id: CART_ID,
-    items: [line(1, 2)],
-    total: { amount: 3500, currency: "PLN" as const },
-  };
-
-  it("stays the same for the same cart", () => {
-    expect(cartFingerprint(base)).toBe(cartFingerprint({ ...base, items: [line(1, 2)] }));
+describe("parseCartVersion", () => {
+  it("reads a whole version number", () => {
+    expect(parseCartVersion("0")).toBe(0);
+    expect(parseCartVersion("17")).toBe(17);
   });
 
-  it("changes with the quantity, the price, the total or another cart", () => {
-    const fingerprint = cartFingerprint(base);
+  it.each(["", "-1", "1.5", "abc", "1234567890"])("ignores %j", (value) => {
+    expect(parseCartVersion(value)).toBeNull();
+  });
 
-    expect(cartFingerprint({ ...base, items: [line(1, 3)] })).not.toBe(fingerprint);
-    expect(
-      cartFingerprint({
-        ...base,
-        items: [line(1, 2, { unit_price: { amount: 900, currency: "PLN" } })],
-      }),
-    ).not.toBe(fingerprint);
-    expect(cartFingerprint({ ...base, total: { amount: 1, currency: "PLN" } })).not.toBe(
-      fingerprint,
-    );
-    expect(cartFingerprint({ ...base, id: "00000000-0000-4000-8000-000000000000" })).not.toBe(
-      fingerprint,
-    );
+  it("ignores a missing field", () => {
+    expect(parseCartVersion(null)).toBeNull();
+  });
+});
+
+describe("matchesDisplayedCart", () => {
+  const current = { id: CART_ID, version: 4, total: { amount: 3500, currency: "PLN" as const } };
+  const submitted = (values: Record<string, string>) => {
+    const form = new FormData();
+
+    for (const [name, value] of Object.entries({
+      cart_id: CART_ID,
+      cart_version: "4",
+      cart_total: "3500",
+      ...values,
+    })) {
+      form.set(name, value);
+    }
+
+    return form;
+  };
+
+  it("accepts the cart the customer saw", () => {
+    expect(matchesDisplayedCart(current, submitted({}))).toBe(true);
+  });
+
+  it.each([
+    ["another cart", { cart_id: "00000000-0000-4000-8000-000000000000" }],
+    ["an older version", { cart_version: "3" }],
+    ["a changed total", { cart_total: "3400" }],
+    ["a missing version", { cart_version: "" }],
+  ])("rejects %s", (_, values) => {
+    expect(matchesDisplayedCart(current, submitted(values))).toBe(false);
+  });
+
+  it("lets the API check a cart the cookie no longer points to, but only with a version", () => {
+    expect(matchesDisplayedCart(null, submitted({}))).toBe(true);
+    expect(matchesDisplayedCart(null, submitted({ cart_version: "x" }))).toBe(false);
   });
 });

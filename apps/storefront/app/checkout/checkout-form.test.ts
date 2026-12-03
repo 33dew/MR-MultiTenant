@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 
 import {
   CART_CHANGED,
+  CART_CHANGED_SINCE_OPENED,
   checkoutFailure,
   checkoutRequest,
   NEW_ADDRESS,
@@ -40,8 +41,9 @@ describe("parseCheckout for a guest", () => {
     expect(result.ok).toBe(true);
 
     if (result.ok) {
-      expect(checkoutRequest(CART_ID, result.checkout)).toEqual({
+      expect(checkoutRequest({ id: CART_ID, version: 3 }, result.checkout)).toEqual({
         cart_id: CART_ID,
+        cart_version: 3,
         email: "anna@example.com",
         shipping_address: { ...address, full_name: "Anna Nowak", phone: null },
       });
@@ -83,8 +85,9 @@ describe("parseCheckout for a signed in customer", () => {
     expect(result.ok).toBe(true);
 
     if (result.ok) {
-      expect(checkoutRequest(CART_ID, result.checkout)).toEqual({
+      expect(checkoutRequest({ id: CART_ID, version: null }, result.checkout)).toEqual({
         cart_id: CART_ID,
+        cart_version: null,
         email: "jan@example.com",
         address_id: 8,
       });
@@ -147,5 +150,11 @@ describe("checkoutFailure", () => {
         ?.message,
     ).toBe("To zamówienie złożono z innym adresem e-mail.");
     expect(checkoutFailure(new ApiError(500, "Server Error"), values)).toBeNull();
+  });
+
+  it("recognises a changed cart by the conflict reason, not by the message", () => {
+    expect(
+      checkoutFailure(new ApiError(409, "Dowolny komunikat", {}, null, "cart_changed"), values),
+    ).toMatchObject({ cartChanged: true, message: CART_CHANGED_SINCE_OPENED, errors: {} });
   });
 });

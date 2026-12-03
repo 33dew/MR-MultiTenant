@@ -17,6 +17,7 @@
       "!**/.react-router",
       "!packages/api-client/src/schema.d.ts",
       "!**/build",
+      "!apps/storefront/public/assets",
       "!e2e/playwright-report",
       "!e2e/test-results"
     ]

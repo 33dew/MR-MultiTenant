@@ -1,4 +1,10 @@
-import { ApiError, ApiUnavailableError, isApiError, unwrap } from "@multitenant/api-client";
+import {
+  ApiError,
+  ApiUnavailableError,
+  isApiError,
+  isConflict,
+  unwrap,
+} from "@multitenant/api-client";
 import { Alert, Button, Card, CardTitle, Checkbox, TextField } from "@multitenant/ui";
 import {
   data,
@@ -10,10 +16,18 @@ import {
 } from "react-router";
 
 import { LOGIN_PATH, withNext } from "~/account/paths";
-import { CART_PATH, CHECKOUT_PATH, canCheckOut, cartFingerprint, isCartId } from "~/cart/cart";
+import {
+  CART_PATH,
+  CHECKOUT_PATH,
+  canCheckOut,
+  isCartId,
+  matchesDisplayedCart,
+  parseCartVersion,
+} from "~/cart/cart";
 import { pageMeta } from "~/catalogue/meta";
 import { type AddressValues, addressLines } from "~/checkout/address";
 import {
+  CART_CHANGED_SINCE_OPENED,
   CHECKOUT_UNAVAILABLE,
   type CheckoutFailure,
   checkoutFailure,
@@ -87,8 +101,8 @@ export async function action({ request, context }: Route.ActionArgs) {
     throw cartGone();
   }
 
-  if (current !== null && form.get("cart_version") !== cartFingerprint(current)) {
-    return data({ ...unavailable(form), message: CART_CHANGED_SINCE_OPENED }, { status: 409 });
+  if (!matchesDisplayedCart(current, form)) {
+    return data(cartChangedFailure(form), { status: 409 });
   }
 
   const { customer, addresses } = await accountOf(api, signedIn, request.signal);
@@ -104,20 +118,32 @@ export async function action({ request, context }: Route.ActionArgs) {
   let order: Awaited<ReturnType<typeof placeOrder>>;
 
   try {
-    order = await placeOrder(api, checkoutRequest(cartId, parsed.checkout), request.signal);
+    order = await placeOrder(
+      api,
+      checkoutRequest(
+        { id: cartId, version: parseCartVersion(form.get("cart_version")) },
+        parsed.checkout,
+      ),
+      request.signal,
+    );
   } catch (error) {
     if (isApiError(error, 401)) {
       throw data(null, { status: 401, statusText: "Unauthorized" });
     }
 
-    if (isApiError(error, 404)) {
+    if (isApiError(error, 404) || isConflict(error, "cart_checked_out")) {
+      cart.forget();
       throw cartGone();
+    }
+
+    if (isConflict(error, "cart_changed")) {
+      cart.refresh();
     }
 
     const failure = checkoutFailure(error, readCheckoutValues(form));
 
     if (failure !== null) {
-      return data(failure, { status: isApiError(error, 429) ? 429 : 422 });
+      return data(failure, { status: failureStatus(error) });
     }
 
     if (error instanceof ApiError || error instanceof ApiUnavailableError) {
@@ -188,8 +214,22 @@ async function saveAddress(
   }
 }
 
-const CART_CHANGED_SINCE_OPENED =
-  "Koszyk zmienił się od otwarcia tej strony, na przykład w innej karcie. Sprawdź podsumowanie poniżej i złóż zamówienie ponownie.";
+function failureStatus(error: unknown): 409 | 422 | 429 {
+  if (isApiError(error, 429)) {
+    return 429;
+  }
+
+  return isConflict(error) ? 409 : 422;
+}
+
+function cartChangedFailure(form: FormData): CheckoutFailure {
+  return {
+    message: CART_CHANGED_SINCE_OPENED,
+    errors: {},
+    values: readCheckoutValues(form),
+    cartChanged: true,
+  };
+}
 
 function unavailable(form: FormData): CheckoutFailure {
   return {
@@ -328,7 +368,8 @@ export default function CheckoutPage({ loaderData, actionData }: Route.Component
           }}
         >
           <input type="hidden" name="cart_id" value={cart.id} />
-          <input type="hidden" name="cart_version" value={cartFingerprint(cart)} />
+          <input type="hidden" name="cart_version" value={cart.version} />
+          <input type="hidden" name="cart_total" value={cart.total.amount} />
           <section className="flex flex-col gap-4">
             <h2 className="text-heading-sm">Kontakt</h2>
             {signedIn ? (

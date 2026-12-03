@@ -37,6 +37,7 @@ export function ProductImages({ product, errors }: ProductImagesProps) {
               </p>
               <DeleteForm
                 label="Usuń"
+                accessibleLabel={`Usuń zdjęcie ${index + 1}${image.alt === null ? "" : `: ${image.alt}`}`}
                 size="sm"
                 intent="delete-image"
                 hiddenFields={{ image_id: String(image.id) }}

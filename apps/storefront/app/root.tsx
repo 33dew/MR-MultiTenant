@@ -17,6 +17,9 @@ import { resolveStorefront, storefrontOf } from "./store/storefront.server";
 
 const DEFAULT_LOCALE = "pl";
 
+const ENTRANCE_SCRIPT =
+  "document.documentElement.classList.add('m-enter','mo-js');setTimeout(()=>document.documentElement.classList.add('m-enter-done'),700);setTimeout(()=>document.documentElement.classList.add('mo-safe'),2500)";
+
 export const middleware: Route.MiddlewareFunction[] = [resolveStorefront];
 
 export function loader({ context }: Route.LoaderArgs) {
@@ -55,10 +58,18 @@ export function Layout({ children }: { children: React.ReactNode }) {
   const data = useRouteLoaderData<typeof loader>("root");
 
   return (
-    <html lang={data?.store.locale ?? DEFAULT_LOCALE} style={storeThemeStyle(data?.store.theme)}>
+    <html
+      lang={data?.store.locale ?? DEFAULT_LOCALE}
+      style={storeThemeStyle(data?.store.theme)}
+      suppressHydrationWarning
+    >
       <head>
         <meta charSet="utf-8" />
         <meta name="viewport" content="width=device-width, initial-scale=1" />
+        {data?.store.isPrimary === true && (
+          // biome-ignore lint/security/noDangerouslySetInnerHtml: static inline script that marks the hero entrance before the first paint
+          <script dangerouslySetInnerHTML={{ __html: ENTRANCE_SCRIPT }} />
+        )}
         <Meta />
         <Links />
       </head>

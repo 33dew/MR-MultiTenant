@@ -1,4 +1,4 @@
-import { isApiError, type Schemas } from "@multitenant/api-client";
+import { isApiError, isConflict, type Schemas } from "@multitenant/api-client";
 import { tooManyAttemptsMessage } from "@multitenant/session";
 
 import { type AddressField, type AddressValues, addressErrors, readAddress } from "./address";
@@ -141,10 +141,18 @@ export function parseCheckout(form: FormData, context: CheckoutContext): Parsed 
   };
 }
 
-export function checkoutRequest(cartId: string, { email, choice }: Checkout): CheckoutRequest {
+export const CART_CHANGED_SINCE_OPENED =
+  "Koszyk zmienił się od otwarcia tej strony, na przykład w innej karcie. Sprawdź podsumowanie poniżej i złóż zamówienie ponownie.";
+
+export function checkoutRequest(
+  cart: { id: string; version: number | null },
+  { email, choice }: Checkout,
+): CheckoutRequest {
+  const base = { cart_id: cart.id, cart_version: cart.version, email };
+
   return choice.kind === "saved"
-    ? { cart_id: cartId, email, address_id: choice.addressId }
-    : { cart_id: cartId, email, shipping_address: { ...choice.address, phone: choice.phone } };
+    ? { ...base, address_id: choice.addressId }
+    : { ...base, shipping_address: { ...choice.address, phone: choice.phone } };
 }
 
 function fieldOf(key: string): CheckoutField | null {
@@ -175,7 +183,11 @@ export function checkoutFailure(error: unknown, values: CheckoutValues): Checkou
     };
   }
 
-  if (isApiError(error, 409)) {
+  if (isConflict(error, "cart_changed")) {
+    return { message: CART_CHANGED_SINCE_OPENED, errors: {}, values, cartChanged: true };
+  }
+
+  if (isConflict(error)) {
     return { message: error.message, errors: {}, values, cartChanged: false };
   }
 

@@ -8,26 +8,70 @@ import { pageMeta } from "~/catalogue/meta";
 import { useCategories } from "~/catalogue/use-categories";
 import { EmptyState } from "~/components/empty-state";
 import { ProductGrid } from "~/components/product-card";
+import { catalogueFacts, FACTS_SAMPLE_SIZE } from "~/home/catalogue-facts";
+import "~/home/primary-home.css";
+import { PrimaryHome } from "~/home/primary-home";
 import { storefrontOf } from "~/store/storefront.server";
 import { useStorefront } from "~/store/use-storefront";
 
 import type { Route } from "./+types/home";
 
 const FEATURED_COUNT = 8;
+const PRIMARY_FEATURED_COUNT = 4;
+
+export const handle = { photoCredits: true };
 
 export async function loader({ context, request }: Route.LoaderArgs) {
-  const { data: products } = await fetchProducts(
-    storefrontOf(context).api,
-    { sort: DEFAULT_SORT, page: 1 },
-    request.signal,
-    FEATURED_COUNT,
-  );
+  const { api, store } = storefrontOf(context);
 
-  return { products };
+  if (!store.isPrimary) {
+    const { data: products } = await fetchProducts(
+      api,
+      { sort: DEFAULT_SORT, page: 1 },
+      request.signal,
+      FEATURED_COUNT,
+    );
+
+    return { primary: false as const, products };
+  }
+
+  const [featured, byPrice] = await Promise.all([
+    fetchProducts(api, { sort: DEFAULT_SORT, page: 1 }, request.signal, PRIMARY_FEATURED_COUNT),
+    fetchProducts(api, { sort: "price", page: 1 }, request.signal, FACTS_SAMPLE_SIZE),
+  ]);
+
+  return {
+    primary: true as const,
+    products: featured.data,
+    facts: catalogueFacts(byPrice.data, byPrice.meta.total),
+  };
 }
 
-export function meta({ matches }: Route.MetaArgs): Route.MetaDescriptors {
+const PRIMARY_DESCRIPTION =
+  "Wydruki 3D: figurki, doniczki, lampki, organizery i części zamienne. Zamówisz bez zakładania konta.";
+
+export function meta({ matches, loaderData }: Route.MetaArgs): Route.MetaDescriptors {
   const name = matches[0].loaderData?.store.name;
+
+  if (loaderData?.primary === true && name !== undefined) {
+    const description =
+      loaderData.facts.total > 0
+        ? PRIMARY_DESCRIPTION
+        : `Sklep internetowy ${name} z wydrukami 3D.`;
+
+    return [
+      ...pageMeta(name, {
+        title: `${name}: wydruki 3D do domu, biurka i kolekcji`,
+        description,
+      }),
+      { property: "og:type", content: "website" },
+      { property: "og:site_name", content: name },
+      { property: "og:title", content: `${name}: wydruki 3D do domu, biurka i kolekcji` },
+      { property: "og:description", content: description },
+      { name: "site-kind", content: "other" },
+      { name: "page-type", content: "product" },
+    ];
+  }
 
   return pageMeta(name, {
     title: name ?? "Sklep",
@@ -62,6 +106,17 @@ export default function Home({ loaderData }: Route.ComponentProps) {
   const store = useStorefront();
   const categories = useCategories();
   const [first] = categories;
+
+  if (loaderData.primary) {
+    return (
+      <PrimaryHome
+        store={store}
+        categories={categories}
+        products={loaderData.products}
+        facts={loaderData.facts}
+      />
+    );
+  }
 
   return (
     <main className="mx-auto flex w-full max-w-content flex-col gap-20 px-4 py-16 sm:px-6 sm:py-20">

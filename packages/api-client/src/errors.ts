@@ -26,6 +26,12 @@ function validationErrorsFrom(body: unknown): ValidationErrors {
   return errors;
 }
 
+function reasonFrom(body: unknown): string | null {
+  return isRecord(body) && typeof body.reason === "string" && body.reason !== ""
+    ? body.reason
+    : null;
+}
+
 function retryAfterFrom(value: string | null): number | null {
   return value !== null && /^\d{1,6}$/.test(value.trim()) ? Number(value.trim()) : null;
 }
@@ -38,6 +44,7 @@ export class ApiError extends Error {
     message: string,
     readonly validationErrors: ValidationErrors = {},
     readonly retryAfter: number | null = null,
+    readonly reason: string | null = null,
   ) {
     super(message);
   }
@@ -52,6 +59,7 @@ export class ApiError extends Error {
       message,
       validationErrorsFrom(body),
       retryAfterFrom(response.headers.get("Retry-After")),
+      response.status === 409 ? reasonFrom(body) : null,
     );
   }
 }
@@ -66,4 +74,16 @@ export class ApiUnavailableError extends Error {
 
 export function isApiError(error: unknown, status?: number): error is ApiError {
   return error instanceof ApiError && (status === undefined || error.status === status);
+}
+
+export type ConflictReason =
+  | "cart_changed"
+  | "cart_checked_out"
+  | "primary_store_required"
+  | "store_has_orders"
+  | "category_has_children"
+  | "invalid_order_transition";
+
+export function isConflict(error: unknown, reason?: ConflictReason): error is ApiError {
+  return isApiError(error, 409) && (reason === undefined || error.reason === reason);
 }

@@ -18,10 +18,12 @@ export interface StoreHeaderProps {
 
 export function StoreHeader({ store, categories, signedIn, cartCount }: StoreHeaderProps) {
   const location = useLocation();
+  const accountHref = signedIn ? ACCOUNT_PATH : loginLinkFor(location.pathname, location.search);
+  const accountLabel = signedIn ? "Moje konto" : "Zaloguj się";
 
   return (
     <header className="relative border-b border-hairline bg-canvas">
-      <div className="mx-auto flex h-16 max-w-content items-center gap-6 px-4 sm:px-6">
+      <div className="mx-auto flex h-16 max-w-content items-center gap-2 px-4 sm:gap-6 sm:px-6">
         <Link
           to="/"
           className="shrink-0 rounded-xs focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-accent"
@@ -30,14 +32,14 @@ export function StoreHeader({ store, categories, signedIn, cartCount }: StoreHea
         </Link>
         <SearchForm className="ml-auto hidden w-full max-w-sm md:flex" />
         <Link
-          to={signedIn ? ACCOUNT_PATH : loginLinkFor(location.pathname, location.search)}
-          className="ml-auto inline-flex h-9 shrink-0 items-center rounded-full px-3 text-body-sm font-medium text-ink hover:bg-canvas-soft focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent md:ml-0"
+          to={accountHref}
+          className="ml-auto hidden h-9 shrink-0 items-center rounded-full px-3 text-body-sm font-medium text-ink hover:bg-canvas-soft focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent sm:inline-flex md:ml-0"
         >
-          {signedIn ? "Moje konto" : "Zaloguj się"}
+          {accountLabel}
         </Link>
         <Link
           to={CART_PATH}
-          className="inline-flex h-9 shrink-0 items-center gap-2 rounded-full px-3 text-body-sm font-medium text-ink hover:bg-canvas-soft focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+          className="ml-auto inline-flex h-9 shrink-0 items-center gap-2 rounded-full sm:ml-0 px-3 text-body-sm font-medium text-ink hover:bg-canvas-soft focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
         >
           Koszyk
           <span
@@ -57,6 +59,12 @@ export function StoreHeader({ store, categories, signedIn, cartCount }: StoreHea
           </summary>
           <div className="absolute inset-x-0 top-16 z-30 max-h-[calc(100dvh-4rem)] overflow-y-auto border-b border-hairline bg-canvas px-4 pt-4 pb-6 shadow-floating">
             <SearchForm />
+            <Link
+              to={accountHref}
+              className="mt-4 flex min-h-10 items-center rounded-sm px-2 text-body font-medium text-ink hover:bg-canvas-soft focus-visible:outline-2 focus-visible:outline-accent sm:hidden"
+            >
+              {accountLabel}
+            </Link>
             {categories.length > 0 && (
               <nav aria-label="Kategorie" className="mt-6">
                 <p className="mb-2 px-2 text-micro font-medium text-ink-mute uppercase">

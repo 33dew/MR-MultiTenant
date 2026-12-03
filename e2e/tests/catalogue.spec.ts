@@ -22,7 +22,9 @@ test("a product added for one store shows up only in that store", async ({ page 
     .filter({ has: page.getByRole("checkbox", { name: "Zabawki", exact: true }) });
   await expect(async () => {
     await toys.getByRole("checkbox", { name: "Zabawki", exact: true }).check();
-    await expect(toys.getByRole("checkbox", { name: "Widoczny" })).toBeEnabled({ timeout: 1_000 });
+    await expect(toys.getByRole("checkbox", { name: "Widoczny w sklepie Zabawki" })).toBeEnabled({
+      timeout: 1_000,
+    });
   }).toPass();
   await page.getByRole("button", { name: "Utwórz produkt" }).click();
   await expect(page.getByRole("heading", { level: 1, name })).toBeVisible();

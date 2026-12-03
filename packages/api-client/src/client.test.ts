@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { createApiClient, unwrap } from "./client";
-import { ApiError, ApiUnavailableError, isApiError } from "./errors";
+import { ApiError, ApiUnavailableError, isApiError, isConflict } from "./errors";
 import type { StoreResource } from "./index";
 
 const store: StoreResource = {
@@ -12,6 +12,7 @@ const store: StoreResource = {
   locale: "pl",
   theme: { accent: "#ff6b2c", accent_dark: null },
   logo_url: null,
+  is_primary: true,
 };
 
 function json(body: unknown, init: ResponseInit = {}): Response {
@@ -179,6 +180,27 @@ describe("unwrap", () => {
     );
 
     await expect(unwrap(getStore(client))).rejects.toMatchObject({ status: 429, retryAfter: 42 });
+  });
+
+  it("reads the reason of a conflict so callers do not match on the message", async () => {
+    const { client } = clientReturning(
+      json({ message: "Koszyk zmienił się.", reason: "cart_changed" }, { status: 409 }),
+    );
+
+    const error = await unwrap(getStore(client)).catch((caught: unknown) => caught);
+
+    expect(error).toMatchObject({ status: 409, reason: "cart_changed" });
+    expect(isConflict(error, "cart_changed")).toBe(true);
+    expect(isConflict(error, "cart_checked_out")).toBe(false);
+    expect(isConflict(error)).toBe(true);
+  });
+
+  it("keeps the reason only for conflicts", async () => {
+    const { client } = clientReturning(
+      json({ message: "Błąd.", reason: "cart_changed" }, { status: 422 }),
+    );
+
+    await expect(unwrap(getStore(client))).rejects.toMatchObject({ status: 422, reason: null });
   });
 
   it("ignores a Retry-After date", async () => {

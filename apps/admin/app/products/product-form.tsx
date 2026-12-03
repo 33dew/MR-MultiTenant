@@ -13,6 +13,7 @@ import {
 import { errorsUnder, type FormFailure } from "~/lib/form-errors";
 import { type FormDefaults, formDefaults } from "~/lib/form-values";
 import { formatPriceInput, MAX_POSITION, MAX_STOCK } from "~/lib/forms";
+import { useHydrated } from "~/lib/use-hydrated";
 
 import type { StoreCategories } from "./products.server";
 
@@ -70,6 +71,7 @@ export function ProductForm({
 }: ProductFormProps) {
   const errors = failure?.errors ?? {};
   const defaults = formDefaults(failure?.values);
+  const hydrated = useHydrated();
   const [assignments, setAssignments] = useState(() =>
     initialAssignments(stores, product, defaults),
   );
@@ -177,7 +179,7 @@ export function ProductForm({
               type="number"
               min={0}
               step={1}
-              disabled={madeToOrder}
+              disabled={hydrated && madeToOrder}
               max={MAX_STOCK}
               defaultValue={defaults.text("stock_quantity", product?.stock_quantity ?? 0)}
               invalid={errors.stock_quantity !== undefined}
@@ -211,6 +213,7 @@ export function ProductForm({
           {stores.map((store) => {
             const assignment = assignments[store.id];
             const assigned = assignment?.assigned ?? false;
+            const locked = hydrated && !assigned;
 
             return (
               <li
@@ -224,11 +227,12 @@ export function ProductForm({
                   onChange={(event) => update(store.id, { assigned: event.target.checked })}
                   label={<span className="font-medium">{store.name}</span>}
                 />
-                <div className={cx("flex items-center gap-5", !assigned && "opacity-50")}>
+                <div className={cx("flex items-center gap-5", locked && "opacity-50")}>
                   <Checkbox
                     name={`store_visible_${store.id}`}
                     checked={assignment?.visible ?? true}
-                    disabled={!assigned}
+                    disabled={locked}
+                    aria-label={`Widoczny w sklepie ${store.name}`}
                     onChange={(event) => update(store.id, { visible: event.target.checked })}
                     label="Widoczny"
                   />
@@ -243,7 +247,8 @@ export function ProductForm({
                       min={0}
                       max={MAX_POSITION}
                       value={assignment?.position ?? "0"}
-                      disabled={!assigned}
+                      disabled={locked}
+                      aria-label={`Pozycja w sklepie ${store.name}`}
                       invalid={errors[`store_position_${store.id}`] !== undefined}
                       onChange={(event) => update(store.id, { position: event.target.value })}
                       className="h-8 w-20 tabular-nums"

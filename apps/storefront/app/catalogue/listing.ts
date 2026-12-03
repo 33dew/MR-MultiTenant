@@ -3,6 +3,7 @@ import type { Schemas } from "@multitenant/api-client";
 export type ProductSort = Schemas["ProductSort"];
 
 export const DEFAULT_SORT: ProductSort = "position";
+export const CATALOGUE_PATH = "/katalog";
 export const PRODUCTS_PER_PAGE = 24;
 export const SEARCH_MAX_LENGTH = 100;
 

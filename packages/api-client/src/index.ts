@@ -4,7 +4,9 @@ export { type ApiClient, type ApiClientOptions, createApiClient, unwrap } from "
 export {
   ApiError,
   ApiUnavailableError,
+  type ConflictReason,
   isApiError,
+  isConflict,
   type ValidationErrors,
 } from "./errors";
 export type { components, operations, paths } from "./schema";

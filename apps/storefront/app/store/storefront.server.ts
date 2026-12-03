@@ -84,7 +84,7 @@ export const resolveStorefront: MiddlewareFunction<Response> = async (
     },
     signOut: () => {
       session.unset("token");
-      cart.forget();
+      cart.reset();
       signedOut = true;
     },
     flash: (flash) => {
@@ -134,7 +134,7 @@ export const resolveStorefront: MiddlewareFunction<Response> = async (
   }
 
   if (cart.changed) {
-    response.headers.append("Set-Cookie", await commitCartCookie(cart.id, host));
+    response.headers.append("Set-Cookie", await commitCartCookie(cart.stored, host));
   }
 
   if (signedOut) {

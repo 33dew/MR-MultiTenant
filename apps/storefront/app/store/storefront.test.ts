@@ -12,6 +12,7 @@ const resource: StoreResource = {
   locale: "pl",
   theme: { accent: "#1f6feb", accent_dark: "#58a6ff" },
   logo_url: "https://cdn.example.com/stores/auto.svg",
+  is_primary: false,
 };
 
 describe("toStoreTheme", () => {
@@ -46,6 +47,7 @@ describe("toStorefront", () => {
       locale: "pl",
       logoUrl: "https://cdn.example.com/stores/auto.svg",
       theme: { accent: "#1f6feb", accentDark: "#58a6ff" },
+      isPrimary: false,
     });
   });
 });

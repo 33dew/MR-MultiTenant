@@ -129,8 +129,14 @@ export function CartLineItem({ line }: { line: CartLine }) {
           <fetcher.Form method="post" action={CART_PATH} className="ml-auto">
             <input type="hidden" name="intent" value="remove" />
             <input type="hidden" name="product_id" value={line.product_id} />
-            <Button type="submit" variant="ghost" size="sm" disabled={busy}>
-              Usuń<span className="sr-only">: {line.name}</span>
+            <Button
+              type="submit"
+              variant="ghost"
+              size="sm"
+              disabled={busy}
+              aria-label={`Usuń z koszyka: ${line.name}`}
+            >
+              Usuń
             </Button>
           </fetcher.Form>
         </div>

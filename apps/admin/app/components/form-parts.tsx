@@ -1,6 +1,6 @@
 import { Alert, Button, type ButtonProps, buttonClassName, cx } from "@multitenant/ui";
-import type { ReactNode } from "react";
-import { Form, useNavigation } from "react-router";
+import { type KeyboardEvent, type ReactNode, useEffect, useId, useRef, useState } from "react";
+import { Form, Link, useActionData, useLocation, useNavigation } from "react-router";
 
 import type { FormFailure } from "~/lib/form-errors";
 
@@ -81,6 +81,7 @@ export function FieldMessages({ messages }: { messages: readonly string[] }) {
 
 export interface ConfirmFormProps {
   label: string;
+  accessibleLabel?: string;
   confirmation: string;
   confirmLabel: string;
   pendingLabel: string;
@@ -89,8 +90,37 @@ export interface ConfirmFormProps {
   size?: "sm" | "md";
 }
 
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null;
+}
+
+export function confirmationRequested(
+  actionData: unknown,
+  intent: string,
+  hiddenFields: Record<string, string>,
+): boolean {
+  if (!isRecord(actionData) || actionData.status !== 409 || actionData.intent !== intent) {
+    return false;
+  }
+
+  const values = actionData.values;
+
+  return Object.entries(hiddenFields).every(([name, value]) => {
+    const submitted: unknown = isRecord(values) ? values[name] : undefined;
+
+    return Array.isArray(submitted) && submitted[0] === value;
+  });
+}
+
+function HiddenFields({ fields }: { fields: Record<string, string> }) {
+  return Object.entries(fields).map(([name, value]) => (
+    <input key={name} type="hidden" name={name} value={value} />
+  ));
+}
+
 export function ConfirmForm({
   label,
+  accessibleLabel,
   confirmation,
   confirmLabel,
   pendingLabel,
@@ -98,33 +128,86 @@ export function ConfirmForm({
   intent,
   size = "md",
 }: ConfirmFormProps) {
+  const requested = confirmationRequested(useActionData(), intent, hiddenFields);
+  const [open, setOpen] = useState(requested);
+  const panelId = useId();
+  const trigger = useRef<HTMLButtonElement>(null);
+  const location = useLocation();
+
+  useEffect(() => {
+    if (requested) {
+      setOpen(true);
+    }
+  }, [requested]);
+
+  const close = () => {
+    setOpen(false);
+    trigger.current?.focus();
+  };
+
+  const closeOnEscape = (event: KeyboardEvent) => {
+    if (open && event.key === "Escape") {
+      event.stopPropagation();
+      close();
+    }
+  };
+
   return (
-    <details className="group relative">
-      <summary
-        className={cx(
-          buttonClassName({ variant: "danger", size }),
-          "cursor-pointer list-none [&::-webkit-details-marker]:hidden",
-        )}
-      >
-        {label}
-      </summary>
-      <Form
-        method="post"
-        className={cx(
-          "absolute z-20 mt-2 flex w-72 max-w-[calc(100vw-2rem)] flex-col gap-3 rounded-md border border-hairline bg-surface-raised p-4 shadow-floating",
-          size === "sm" ? "left-0" : "right-0",
-        )}
-      >
-        <p className="text-body-sm text-ink">{confirmation}</p>
-        {Object.entries(hiddenFields).map(([name, value]) => (
-          <input key={name} type="hidden" name={name} value={value} />
-        ))}
-        <input type="hidden" name="confirmed" value="yes" />
-        <SubmitButton intent={intent} pendingLabel={pendingLabel} variant="danger" size="sm">
-          {confirmLabel}
-        </SubmitButton>
+    <div className="relative">
+      <Form method="post">
+        <HiddenFields fields={hiddenFields} />
+        <Button
+          ref={trigger}
+          type="submit"
+          name="intent"
+          value={intent}
+          variant="danger"
+          size={size}
+          aria-label={accessibleLabel}
+          aria-expanded={open}
+          aria-controls={panelId}
+          onKeyDown={closeOnEscape}
+          onClick={(event) => {
+            event.preventDefault();
+            setOpen((current) => !current);
+          }}
+        >
+          {label}
+        </Button>
       </Form>
-    </details>
+      {open && (
+        <Form
+          id={panelId}
+          method="post"
+          onKeyDown={closeOnEscape}
+          className={cx(
+            "absolute z-20 mt-2 flex w-72 max-w-[calc(100vw-2rem)] flex-col gap-3 rounded-md border border-hairline bg-surface-raised p-4 shadow-floating",
+            size === "sm" ? "left-0" : "right-0",
+          )}
+        >
+          <p className="text-body-sm text-ink">{confirmation}</p>
+          <HiddenFields fields={hiddenFields} />
+          <input type="hidden" name="confirmed" value="yes" />
+          <div className="flex flex-wrap gap-2">
+            <SubmitButton intent={intent} pendingLabel={pendingLabel} variant="danger" size="sm">
+              {confirmLabel}
+            </SubmitButton>
+            <Link
+              to={`${location.pathname}${location.search}`}
+              replace
+              preventScrollReset
+              className={buttonClassName({ variant: "ghost", size: "sm" })}
+              onClick={(event) => {
+                event.preventDefault();
+                close();
+              }}
+            >
+              Nie
+            </Link>
+          </div>
+        </Form>
+      )}
+    </div>
   );
 }
 

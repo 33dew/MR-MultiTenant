@@ -1,5 +1,12 @@
-import { Alert } from "@multitenant/ui";
-import { isRouteErrorResponse, Link, Outlet, useRouteLoaderData } from "react-router";
+import { Alert, cx } from "@multitenant/ui";
+import {
+  isRouteErrorResponse,
+  Link,
+  Outlet,
+  type UIMatch,
+  useMatches,
+  useRouteLoaderData,
+} from "react-router";
 
 import { skipRevalidationOnListingChanges } from "~/catalogue/revalidation";
 import { useCategories } from "~/catalogue/use-categories";
@@ -38,14 +45,28 @@ export function meta({ matches, error }: Route.MetaArgs): Route.MetaDescriptors 
   return [{ title: `${page} · ${name}` }, { name: "robots", content: "noindex" }];
 }
 
+function showsPhotoCredits(matches: readonly UIMatch[]): boolean {
+  return matches.some(
+    ({ handle }) =>
+      typeof handle === "object" && handle !== null && Reflect.get(handle, "photoCredits") === true,
+  );
+}
+
 function StoreShell({ children }: { children: React.ReactNode }) {
   const store = useStorefront();
   const categories = useCategories();
   const data = useRouteLoaderData<typeof loader>("routes/store-layout");
   const flash = data?.flash ?? null;
+  const matches = useMatches();
+  const photoCredits = store.isPrimary && showsPhotoCredits(matches);
 
   return (
-    <div className="flex min-h-dvh flex-col">
+    <div
+      className={cx(
+        "flex min-h-dvh flex-col [--store-header-h:4.0625rem]",
+        categories.length > 0 && "md:[--store-header-h:6.625rem]",
+      )}
+    >
       <StoreHeader
         store={store}
         categories={categories}
@@ -58,7 +79,7 @@ function StoreShell({ children }: { children: React.ReactNode }) {
         </div>
       )}
       <div className="flex flex-1 flex-col">{children}</div>
-      <StoreFooter store={store} />
+      <StoreFooter store={store} photoCredits={photoCredits} />
     </div>
   );
 }

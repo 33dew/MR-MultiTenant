@@ -67,7 +67,7 @@ export async function action({ context, request, params }: Route.ActionArgs) {
     }
 
     if (needsConfirmation(status) && !deleteConfirmed(form)) {
-      return data(conflict("Potwierdź anulowanie zamówienia."), { status: 409 });
+      return data(conflict("Potwierdź anulowanie zamówienia.", form), { status: 409 });
     }
 
     const updated = await changeOrderStatus(api, id, status, request.signal);

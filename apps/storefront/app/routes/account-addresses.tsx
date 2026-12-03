@@ -103,6 +103,10 @@ export async function action({ request, context }: Route.ActionArgs) {
   return redirect(ACCOUNT_ADDRESSES_PATH);
 }
 
+function newestAddressId(addresses: readonly { id: number }[]): number {
+  return addresses.reduce((newest, { id }) => Math.max(newest, id), 0);
+}
+
 export function meta({ matches }: Route.MetaArgs): Route.MetaDescriptors {
   return pageMeta(matches[0].loaderData?.store.name, { title: "Adresy", noindex: true });
 }
@@ -133,8 +137,9 @@ export default function AccountAddresses({ loaderData, actionData }: Route.Compo
                       <Link
                         to={`${ACCOUNT_ADDRESSES_PATH}/${address.id}`}
                         className={buttonClassName({ variant: "secondary", size: "sm" })}
+                        aria-label={`Edytuj adres: ${address.full_name}`}
                       >
-                        Edytuj<span className="sr-only">: {address.full_name}</span>
+                        Edytuj
                       </Link>
                       {!address.is_default && (
                         <Form method="post" action={ACCOUNT_ADDRESSES_PATH}>
@@ -146,6 +151,7 @@ export default function AccountAddresses({ loaderData, actionData }: Route.Compo
                             variant="ghost"
                             size="sm"
                             disabled={busy}
+                            aria-label={`Ustaw jako domyślny adres: ${address.full_name}`}
                           >
                             Ustaw jako domyślny
                           </Button>
@@ -172,8 +178,9 @@ export default function AccountAddresses({ loaderData, actionData }: Route.Compo
                           variant="ghost"
                           size="sm"
                           disabled={busy}
+                          aria-label={`Usuń adres: ${address.full_name}`}
                         >
-                          Usuń<span className="sr-only">: {address.full_name}</span>
+                          Usuń
                         </Button>
                       </Form>
                     </>
@@ -188,6 +195,7 @@ export default function AccountAddresses({ loaderData, actionData }: Route.Compo
         <CardTitle>Nowy adres</CardTitle>
         {actionData !== undefined && <Alert tone="danger">{actionData.message}</Alert>}
         <Form
+          key={newestAddressId(addresses)}
           method="post"
           action={ACCOUNT_ADDRESSES_PATH}
           noValidate

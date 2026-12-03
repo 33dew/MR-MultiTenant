@@ -67,10 +67,10 @@ export function AddToCart({ product, compact = false, className }: AddToCartProp
           type="submit"
           size={compact ? "sm" : "md"}
           disabled={busy}
+          aria-label={compact && !busy ? `Do koszyka: ${product.name}` : undefined}
           className={compact ? "w-full" : "flex-1 sm:flex-none"}
         >
           {busy ? "Dodawanie…" : compact ? "Do koszyka" : "Dodaj do koszyka"}
-          {compact && <span className="sr-only">: {product.name}</span>}
         </Button>
       </div>
       <p

@@ -27,14 +27,22 @@ export function isCartId(value: unknown): value is string {
   return typeof value === "string" && UUID.test(value);
 }
 
-export function parseCartCookie(value: unknown, host: string): string | null {
-  if (typeof value !== "object" || value === null) {
-    return null;
+export interface StoredCart {
+  id: string | null;
+  key: string | null;
+}
+
+const NO_STORED_CART: StoredCart = { id: null, key: null };
+
+export function parseCartCookie(value: unknown, host: string): StoredCart {
+  if (typeof value !== "object" || value === null || Reflect.get(value, "host") !== host) {
+    return NO_STORED_CART;
   }
 
   const id: unknown = Reflect.get(value, "id");
+  const key: unknown = Reflect.get(value, "key");
 
-  return isCartId(id) && Reflect.get(value, "host") === host ? id : null;
+  return { id: isCartId(id) ? id : null, key: isCartId(key) ? key : null };
 }
 
 export function maxQuantity(
@@ -143,10 +151,24 @@ export function cartFailureMessage(error: unknown): string | null {
   return null;
 }
 
-export function cartFingerprint(cart: Pick<Cart, "id" | "items" | "total">): string {
-  const lines = cart.items
-    .map((line) => `${line.product_id}:${line.quantity}:${line.unit_price?.amount ?? "-"}`)
-    .join(",");
+export function parseCartVersion(value: FormDataEntryValue | null): number | null {
+  return typeof value === "string" && /^\d{1,9}$/.test(value) ? Number(value) : null;
+}
 
-  return `${cart.id}|${lines}|${cart.total.amount}`;
+export function matchesDisplayedCart(
+  current: Pick<Cart, "id" | "version" | "total"> | null,
+  form: FormData,
+): boolean {
+  const version = parseCartVersion(form.get("cart_version"));
+
+  if (version === null) {
+    return false;
+  }
+
+  return (
+    current === null ||
+    (form.get("cart_id") === current.id &&
+      version === current.version &&
+      form.get("cart_total") === String(current.total.amount))
+  );
 }

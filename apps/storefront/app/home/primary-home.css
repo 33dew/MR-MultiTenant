@@ -1,0 +1,47 @@
+.taste-home {
+  --bg: var(--canvas);
+  --muted: var(--ink-mute);
+  --line: var(--hairline);
+  --line-strong: var(--hairline-strong);
+  --card: var(--surface);
+  --action: var(--accent);
+  --action-ink: var(--accent-foreground);
+  --font-text: "Inter", ui-sans-serif, system-ui, sans-serif;
+  --font-display: "Inter", ui-sans-serif, system-ui, sans-serif;
+  --display-weight: 300;
+  --display-tracking: -0.02em;
+  --s-1: 0.25rem;
+  --s-2: 0.5rem;
+  --s-3: 0.75rem;
+  --s-4: 1rem;
+  --s-5: 1.5rem;
+  --s-6: 2rem;
+  --s-7: 3rem;
+  --s-8: 4rem;
+  --s-9: 6rem;
+  --s-10: 8rem;
+  --r-sm: 0.375rem;
+  --r-md: 0.75rem;
+  --r-lg: 1rem;
+  --r-btn: 9999px;
+  --t-h2: clamp(2rem, 1.25rem + 2.5vw, 3rem);
+  --t-h3: 1.625rem;
+  --t-lead: 1.125rem;
+  --t-small: 0.875rem;
+  --nav: 3rem;
+  --screen: calc(100svh - var(--store-header-h, 0px));
+}
+
+.taste-home [data-moment="photo-chapters"] .mo-ph__ch h3 {
+  font-weight: 400;
+}
+
+.taste-home [data-moment="photo-chapters"] .mo-ph__ch p {
+  color: var(--ink-secondary);
+}
+
+@media (max-width: 767px) {
+  .taste-home [aria-labelledby="featured-title"] ul > li:nth-child(n + 3) {
+    display: none;
+  }
+}

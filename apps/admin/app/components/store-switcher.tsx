@@ -3,6 +3,7 @@ import { Form, useLocation, useNavigation, useSubmit } from "react-router";
 
 import type { AdminStore } from "~/lib/admin-data";
 import { ALL_STORES } from "~/lib/store-scope";
+import { useHydrated } from "~/lib/use-hydrated";
 
 export interface StoreSwitcherProps {
   stores: readonly Pick<AdminStore, "id" | "name" | "is_active">[];
@@ -14,6 +15,7 @@ export function StoreSwitcher({ stores, storeId }: StoreSwitcherProps) {
   const submit = useSubmit();
   const navigation = useNavigation();
   const switching = navigation.formAction === "/store-scope";
+  const hydrated = useHydrated();
 
   return (
     <Form
@@ -41,11 +43,11 @@ export function StoreSwitcher({ stores, storeId }: StoreSwitcherProps) {
           </option>
         ))}
       </Select>
-      <noscript>
+      {!hydrated && (
         <Button type="submit" variant="secondary" size="sm">
           Zmień
         </Button>
-      </noscript>
+      )}
     </Form>
   );
 }

@@ -4,7 +4,9 @@ export default [
   layout("routes/store-layout.tsx", [
     index("routes/home.tsx"),
     route("c/:slug", "routes/category.tsx"),
+    route("katalog", "routes/catalogue.tsx"),
     route("szukaj", "routes/search.tsx"),
+    route("zdjecia", "routes/photo-credits.tsx"),
     route("p/:slug", "routes/product.tsx"),
     route("logowanie", "routes/login.tsx"),
     route("rejestracja", "routes/register.tsx"),
