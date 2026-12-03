@@ -37,6 +37,7 @@
   --warning: light-dark(#8a5a00, #f5c451);
   --danger: light-dark(#bd2a3c, #ff6b7a);
   --info: light-dark(#0a63bd, #5aa9ff);
+  --chart-series: light-dark(#c2410c, #e8692a);
   --danger-hover: color-mix(in oklab, var(--danger) 88%, var(--ink));
   --danger-press: color-mix(in oklab, var(--danger) 76%, var(--ink));
 }
@@ -94,6 +95,7 @@
 
   --color-hairline: var(--hairline);
   --color-hairline-strong: var(--hairline-strong);
+  --color-chart-series: var(--chart-series);
 
   --color-accent: var(--accent);
   --color-accent-foreground: var(--accent-foreground);

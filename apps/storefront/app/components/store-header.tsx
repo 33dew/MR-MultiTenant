@@ -1,7 +1,8 @@
-import { StoreLogo } from "@multitenant/ui";
+import { cx, StoreLogo } from "@multitenant/ui";
 import { Link, useLocation } from "react-router";
 
 import { ACCOUNT_PATH, loginLinkFor } from "~/account/paths";
+import { CART_PATH } from "~/cart/cart";
 import type { Category } from "~/catalogue/categories";
 import type { Storefront } from "~/store/storefront";
 
@@ -12,9 +13,10 @@ export interface StoreHeaderProps {
   store: Storefront;
   categories: readonly Category[];
   signedIn: boolean;
+  cartCount: number;
 }
 
-export function StoreHeader({ store, categories, signedIn }: StoreHeaderProps) {
+export function StoreHeader({ store, categories, signedIn, cartCount }: StoreHeaderProps) {
   const location = useLocation();
 
   return (
@@ -32,6 +34,21 @@ export function StoreHeader({ store, categories, signedIn }: StoreHeaderProps) {
           className="ml-auto inline-flex h-9 shrink-0 items-center rounded-full px-3 text-body-sm font-medium text-ink hover:bg-canvas-soft focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent md:ml-0"
         >
           {signedIn ? "Moje konto" : "Zaloguj się"}
+        </Link>
+        <Link
+          to={CART_PATH}
+          className="inline-flex h-9 shrink-0 items-center gap-2 rounded-full px-3 text-body-sm font-medium text-ink hover:bg-canvas-soft focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+        >
+          Koszyk
+          <span
+            className={cx(
+              "inline-flex min-w-5 items-center justify-center rounded-full px-1.5 text-caption tabular-nums",
+              cartCount > 0 ? "bg-accent text-accent-foreground" : "bg-canvas-soft text-ink-mute",
+            )}
+          >
+            {cartCount}
+            <span className="sr-only"> {cartCount === 1 ? "sztuka" : "szt."}</span>
+          </span>
         </Link>
         <details key={location.key} className="group md:hidden">
           <summary className="inline-flex h-9 cursor-pointer list-none items-center rounded-full border border-hairline px-4 text-body-sm text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent [&::-webkit-details-marker]:hidden">

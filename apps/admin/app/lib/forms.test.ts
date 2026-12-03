@@ -54,7 +54,7 @@ describe("parseStoreForm", () => {
       form([
         ["name", " Ogród "],
         ["slug", "ogrod"],
-        ["currency", "EUR"],
+        ["currency", "PLN"],
         ["locale", "pl"],
         ["order_number_prefix", "ogr"],
         ["is_active", "on"],
@@ -69,7 +69,7 @@ describe("parseStoreForm", () => {
     expect(payload).toEqual({
       name: "Ogród",
       slug: "ogrod",
-      currency: "EUR",
+      currency: "PLN",
       locale: "pl",
       order_number_prefix: "OGR",
       is_active: true,
@@ -82,8 +82,8 @@ describe("parseStoreForm", () => {
     });
   });
 
-  it("leaves an unknown currency to the API default", () => {
-    expect(parseStoreForm(form([["currency", "GBP"]])).currency).toBeUndefined();
+  it("leaves an unsupported currency to the API default", () => {
+    expect(parseStoreForm(form([["currency", "EUR"]])).currency).toBeUndefined();
   });
 });
 

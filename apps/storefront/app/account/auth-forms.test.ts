@@ -101,38 +101,20 @@ describe("loginFailure", () => {
 describe("registrationFailure", () => {
   const values = { first_name: "Anna", last_name: "Nowak", email: "anna@example.com" };
 
-  it("translates a taken e-mail", () => {
-    const error = new ApiError(422, "The email has already been taken.", {
-      email: ["The email has already been taken."],
+  it("shows the API's messages, which come in the store's language", () => {
+    const error = new ApiError(422, "Invalid", {
+      email: ["Taka wartość pola email już istnieje."],
+      password: ["Hasło musi zawierać co najmniej jedną wielką i jedną małą literę."],
     });
 
     expect(registrationFailure(error, values)).toEqual({
-      message: "Konto z tym adresem e-mail już istnieje. Zaloguj się albo użyj innego adresu.",
+      message: "Popraw zaznaczone pola i spróbuj ponownie.",
       errors: {
-        email: "Konto z tym adresem e-mail już istnieje. Zaloguj się albo użyj innego adresu.",
+        email: "Taka wartość pola email już istnieje.",
+        password: "Hasło musi zawierać co najmniej jedną wielką i jedną małą literę.",
       },
       values,
     });
-  });
-
-  it("translates password rules from the API", () => {
-    const weak = new ApiError(422, "Invalid", {
-      password: [
-        "The password field must contain at least one uppercase and one lowercase letter.",
-      ],
-    });
-    const leaked = new ApiError(422, "Invalid", {
-      password: [
-        "The given password has appeared in a data leak. Please choose a different password.",
-      ],
-    });
-
-    expect(registrationFailure(weak, values)?.errors.password).toMatch(
-      /^Hasło nie spełnia wymagań/,
-    );
-    expect(registrationFailure(leaked, values)?.errors.password).toBe(
-      "To hasło pojawiło się w wycieku danych. Wybierz inne.",
-    );
   });
 
   it("explains throttling", () => {

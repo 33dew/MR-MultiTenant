@@ -11,7 +11,7 @@ export async function createStore(api: AdminApi, form: FormData) {
 
 export async function updateStore(api: AdminApi, id: number, form: FormData) {
   const { data } = await unwrap(
-    api.PUT("/v1/admin/stores/{store}", {
+    api.PATCH("/v1/admin/stores/{store}", {
       params: { path: { store: id } },
       body: parseStoreForm(form),
     }),

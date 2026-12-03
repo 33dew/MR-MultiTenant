@@ -9,8 +9,15 @@ import {
 
 import type { Flash } from "~/account/flash";
 import { customerLoginHref, LOGOUT_PATH } from "~/account/paths";
+import {
+  type CartSession,
+  commitCartCookie,
+  createCartSession,
+  readCartCookie,
+} from "~/cart/cart-session.server";
 import { fetchCategories } from "~/catalogue/catalogue.server";
 import type { Category } from "~/catalogue/categories";
+import { clearConfirmation } from "~/checkout/confirmation.server";
 import { type StorefrontApi, storefrontApi } from "~/lib/api.server";
 import {
   commitSession,
@@ -28,7 +35,8 @@ import { type Storefront, toStorefront } from "./storefront";
 export interface CustomerRequest {
   api: StorefrontApi;
   signedIn: boolean;
-  signIn: (token: string) => void;
+  cart: CartSession;
+  signIn: (token: string) => StorefrontApi;
   signOut: () => void;
   flash: (flash: Flash) => void;
   takeFlash: () => Flash | null;
@@ -60,15 +68,25 @@ export const resolveStorefront: MiddlewareFunction<Response> = async (
   }
 
   const api = storefrontApi(host, request, token);
+  const cart = createCartSession(api, await readCartCookie(request, host), request.signal);
   const incomingFlash = await flashCookie.read(request);
   let outgoingFlash: Flash | null | undefined;
   let flashTaken = false;
+  let signedOut = false;
 
   context.set(customerContext, {
     api,
     signedIn: token !== null,
-    signIn: (issued) => signIn(session, issued, host),
-    signOut: () => session.unset("token"),
+    cart,
+    signIn: (issued) => {
+      signIn(session, issued, host);
+      return storefrontApi(host, request, issued);
+    },
+    signOut: () => {
+      session.unset("token");
+      cart.forget();
+      signedOut = true;
+    },
     flash: (flash) => {
       outgoingFlash = flash;
     },
@@ -99,12 +117,13 @@ export const resolveStorefront: MiddlewareFunction<Response> = async (
   const sessionChanged = JSON.stringify(session.data) !== snapshot;
 
   if (response.status === 401 && token !== null) {
-    return redirect(customerLoginHref(url), {
-      headers: {
-        "Set-Cookie": await destroySession(session),
-        "Cache-Control": "private, no-store",
-      },
-    });
+    const headers = new Headers({ "Cache-Control": "private, no-store" });
+
+    headers.append("Set-Cookie", await destroySession(session));
+    headers.append("Set-Cookie", await commitCartCookie(null, host));
+    headers.append("Set-Cookie", await clearConfirmation());
+
+    return redirect(customerLoginHref(url), { headers });
   }
 
   if (sessionChanged) {
@@ -114,13 +133,28 @@ export const resolveStorefront: MiddlewareFunction<Response> = async (
     );
   }
 
+  if (cart.changed) {
+    response.headers.append("Set-Cookie", await commitCartCookie(cart.id, host));
+  }
+
+  if (signedOut) {
+    response.headers.append("Set-Cookie", await clearConfirmation());
+  }
+
   if (outgoingFlash !== undefined) {
     response.headers.append("Set-Cookie", await flashCookie.commit(outgoingFlash));
   } else if (flashTaken && incomingFlash !== null) {
     response.headers.append("Set-Cookie", await flashCookie.commit(null));
   }
 
-  if (token !== null || sessionChanged || incomingFlash !== null || outgoingFlash !== undefined) {
+  if (
+    token !== null ||
+    sessionChanged ||
+    cart.id !== null ||
+    cart.changed ||
+    incomingFlash !== null ||
+    outgoingFlash !== undefined
+  ) {
     response.headers.set("Cache-Control", "private, no-store");
   }
 

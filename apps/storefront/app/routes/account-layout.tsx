@@ -1,5 +1,5 @@
 import { unwrap } from "@multitenant/api-client";
-import { Badge, Button, cx } from "@multitenant/ui";
+import { Button, cx } from "@multitenant/ui";
 import { Form, NavLink, Outlet, redirect } from "react-router";
 
 import { customerLoginHref, LOGOUT_PATH } from "~/account/paths";
@@ -38,27 +38,20 @@ export default function AccountLayout() {
           <ul className="flex gap-2 overflow-x-auto md:flex-col">
             {accountSections.map((section) => (
               <li key={section.to} className="shrink-0">
-                {section.available ? (
-                  <NavLink
-                    to={section.to}
-                    end
-                    className={({ isActive }) =>
-                      cx(
-                        "flex h-10 items-center rounded-md px-3 text-body-sm",
-                        isActive
-                          ? "bg-canvas-soft font-medium text-ink"
-                          : "text-ink-mute hover:bg-canvas-soft hover:text-ink",
-                      )
-                    }
-                  >
-                    {section.label}
-                  </NavLink>
-                ) : (
-                  <span className="flex h-10 items-center gap-2 px-3 text-body-sm text-ink-mute">
-                    {section.label}
-                    <Badge>Wkrótce</Badge>
-                  </span>
-                )}
+                <NavLink
+                  to={section.to}
+                  end={section.end}
+                  className={({ isActive }) =>
+                    cx(
+                      "flex h-10 items-center rounded-md px-3 text-body-sm",
+                      isActive
+                        ? "bg-canvas-soft font-medium text-ink"
+                        : "text-ink-mute hover:bg-canvas-soft hover:text-ink",
+                    )
+                  }
+                >
+                  {section.label}
+                </NavLink>
               </li>
             ))}
           </ul>

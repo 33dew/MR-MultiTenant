@@ -73,6 +73,10 @@ Navy-tinted, never pure black or pure grey, following Stripe.
 
 Stripe's marketing system has none; an admin needs them. `success #147545`, `warning #8a5a00`, `danger #bd2a3c`, `info #0a63bd` in light mode, lighter equivalents in dark mode, each with a `-soft` fill for badges. Each passes 4.5:1 as text on both the canvas and its own soft fill. `danger-hover` and `danger-press` are solid colours mixed toward `ink`, so the label never loses contrast in a pressed state.
 
+### Charts
+
+Admin charts plot one series in `chart-series`: `#c2410c` in light mode, `#e8692a` in dark mode. It is the brand orange, but a token of its own, because the dark accent `#ff7a33` is too light for a filled mark (OKLCH L 0.725, above the 0.48–0.70 band for dark surfaces) and a store accent must never repaint admin data. Both steps pass the dataviz palette check (lightness band, chroma ≥ 0.10, ≥ 3:1 on the surface). Gridlines use `hairline`, axis text `ink-mute`, values `ink`; text never takes the series colour. Order statuses keep their badge tones (`OrderStatusBadge`) and never become chart series. A chart with more than one series has to pick its hues with the validator first.
+
 ### Derived accent tokens
 
 A store sets one colour; the rest is derived by `storeThemeStyle` (and the same values are hard-coded as defaults in `theme.css`, a unit test keeps the two in sync):

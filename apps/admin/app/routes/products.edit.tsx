@@ -103,7 +103,7 @@ async function handle({ api, session, store }: AdminRequest, form: FormData, id:
       }
 
       const { data: product } = await unwrap(
-        api.PUT("/v1/admin/products/{product}", {
+        api.PATCH("/v1/admin/products/{product}", {
           params: { path: { product: id } },
           body: parsed.payload,
         }),

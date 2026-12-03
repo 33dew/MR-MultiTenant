@@ -54,22 +54,9 @@ describe("toFormFailure", () => {
     });
   });
 
-  it("translates known conflicts", () => {
-    const error = new ApiError(
-      409,
-      "The primary store cannot be deleted. Make another store primary first.",
-    );
-
-    expect(toFormFailure(error)).toEqual({
-      status: 409,
-      message: "Nie można usunąć sklepu głównego. Najpierw ustaw inny sklep jako główny.",
-      errors: {},
-    });
-  });
-
-  it("keeps the API message of an unknown conflict", () => {
-    expect(toFormFailure(new ApiError(409, "Something clashed."))).toMatchObject({
-      message: "Something clashed.",
+  it("shows the API message of a conflict, which is already in Polish", () => {
+    expect(toFormFailure(new ApiError(409, "Nie można usunąć sklepu głównego."))).toMatchObject({
+      message: "Nie można usunąć sklepu głównego.",
     });
   });
 

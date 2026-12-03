@@ -9,8 +9,6 @@ import {
   type AdminStore,
   flattenCategories,
   productStatuses,
-  toBoolean,
-  toInteger,
 } from "~/lib/admin-data";
 import { errorsUnder, type FormFailure } from "~/lib/form-errors";
 import { type FormDefaults, formDefaults } from "~/lib/form-values";
@@ -47,8 +45,8 @@ function initialAssignments(
           assigned: isAssigned,
           visible: defaults.submitted
             ? defaults.checked(`store_visible_${store.id}`, true) || !isAssigned
-            : saved === undefined || toBoolean(saved.is_visible),
-          position: defaults.text(`store_position_${store.id}`, toInteger(saved?.position)),
+            : saved === undefined || saved.is_visible,
+          position: defaults.text(`store_position_${store.id}`, saved?.position ?? 0),
         },
       ];
     }),

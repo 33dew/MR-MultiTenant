@@ -6,15 +6,21 @@ import { useCategories } from "~/catalogue/use-categories";
 import { ErrorPage } from "~/components/error-page";
 import { StoreFooter } from "~/components/store-footer";
 import { StoreHeader } from "~/components/store-header";
-import { storefrontOf } from "~/store/storefront.server";
+import { orSignedOut, storefrontOf } from "~/store/storefront.server";
 import { useStorefront } from "~/store/use-storefront";
 
 import type { Route } from "./+types/store-layout";
 
 export async function loader({ context }: Route.LoaderArgs) {
-  const { signedIn, categories, takeFlash } = storefrontOf(context);
+  const { signedIn, categories, cart, takeFlash } = storefrontOf(context);
+  const [tree, current] = await Promise.all([categories(), orSignedOut(cart.current())]);
 
-  return { categories: await categories(), signedIn, flash: takeFlash() };
+  return {
+    categories: tree,
+    signedIn,
+    cartCount: current?.items_count ?? 0,
+    flash: takeFlash(),
+  };
 }
 
 export const shouldRevalidate = skipRevalidationOnListingChanges;
@@ -40,7 +46,12 @@ function StoreShell({ children }: { children: React.ReactNode }) {
 
   return (
     <div className="flex min-h-dvh flex-col">
-      <StoreHeader store={store} categories={categories} signedIn={data?.signedIn ?? false} />
+      <StoreHeader
+        store={store}
+        categories={categories}
+        signedIn={data?.signedIn ?? false}
+        cartCount={data?.cartCount ?? 0}
+      />
       {flash !== null && (
         <div className="mx-auto w-full max-w-content px-4 pt-6 sm:px-6">
           <Alert tone={flash.tone}>{flash.message}</Alert>

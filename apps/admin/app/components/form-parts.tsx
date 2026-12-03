@@ -79,21 +79,25 @@ export function FieldMessages({ messages }: { messages: readonly string[] }) {
   );
 }
 
-export interface DeleteFormProps {
+export interface ConfirmFormProps {
   label: string;
   confirmation: string;
+  confirmLabel: string;
+  pendingLabel: string;
   hiddenFields?: Record<string, string>;
-  intent?: string;
+  intent: string;
   size?: "sm" | "md";
 }
 
-export function DeleteForm({
+export function ConfirmForm({
   label,
   confirmation,
+  confirmLabel,
+  pendingLabel,
   hiddenFields = {},
-  intent = "delete",
+  intent,
   size = "md",
-}: DeleteFormProps) {
+}: ConfirmFormProps) {
   return (
     <details className="group relative">
       <summary
@@ -116,10 +120,21 @@ export function DeleteForm({
           <input key={name} type="hidden" name={name} value={value} />
         ))}
         <input type="hidden" name="confirmed" value="yes" />
-        <SubmitButton intent={intent} pendingLabel="Usuwanie…" variant="danger" size="sm">
-          Tak, usuń
+        <SubmitButton intent={intent} pendingLabel={pendingLabel} variant="danger" size="sm">
+          {confirmLabel}
         </SubmitButton>
       </Form>
     </details>
+  );
+}
+
+export interface DeleteFormProps
+  extends Omit<ConfirmFormProps, "confirmLabel" | "pendingLabel" | "intent"> {
+  intent?: string;
+}
+
+export function DeleteForm({ intent = "delete", ...props }: DeleteFormProps) {
+  return (
+    <ConfirmForm {...props} intent={intent} confirmLabel="Tak, usuń" pendingLabel="Usuwanie…" />
   );
 }

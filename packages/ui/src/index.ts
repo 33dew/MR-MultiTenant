@@ -25,6 +25,7 @@ export {
   type FieldProps,
 } from "./components/field";
 export { Input, type InputProps, TextField, type TextFieldProps } from "./components/input";
+export { OrderStatusBadge, type OrderStatusBadgeProps } from "./components/order-status-badge";
 export {
   Select,
   SelectField,
@@ -50,5 +51,12 @@ export {
 export { cx } from "./cx";
 export { isSafeLogoUrl } from "./logo-url";
 export { formatMoney, type Money, minorUnitDigits } from "./money";
+export {
+  isOrderStatus,
+  type OrderStatus,
+  orderStatuses,
+  orderStatusLabel,
+  orderStatusTone,
+} from "./order-status";
 export { palette } from "./palette";
 export { type StoreTheme, storeThemeStyle, type ThemeStyle } from "./store-theme";

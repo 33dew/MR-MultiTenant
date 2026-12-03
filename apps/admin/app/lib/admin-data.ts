@@ -4,11 +4,11 @@ export type AdminStore = Schemas["App.Http.Resources.Admin.StoreResource"];
 export type AdminCategory = Schemas["App.Http.Resources.Admin.CategoryResource"];
 export type AdminProduct = Schemas["App.Http.Resources.Admin.ProductResource"];
 export type ProductStatus = Schemas["ProductStatus"];
-export type Currency = Schemas["Currency"];
+export type StoreCurrency = NonNullable<Schemas["CreateStoreRequest"]["currency"]>;
 
 export const ADMIN_LOCALE = "pl";
 
-export const currencies: readonly Currency[] = ["PLN", "EUR", "USD"];
+export const currencies: readonly StoreCurrency[] = ["PLN"];
 
 export const productStatuses: ReadonlyArray<{
   value: ProductStatus;
@@ -24,18 +24,8 @@ export function isProductStatus(value: unknown): value is ProductStatus {
   return productStatuses.some((status) => status.value === value);
 }
 
-export function isCurrency(value: unknown): value is Currency {
+export function isCurrency(value: unknown): value is StoreCurrency {
   return currencies.some((currency) => currency === value);
-}
-
-export function toBoolean(value: unknown): boolean {
-  return value === true || value === 1 || value === "1" || value === "true";
-}
-
-export function toInteger(value: unknown, fallback = 0): number {
-  const number = typeof value === "number" ? value : Number(value);
-
-  return Number.isInteger(number) ? number : fallback;
 }
 
 export interface FlatCategory {

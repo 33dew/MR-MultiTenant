@@ -51,7 +51,7 @@ const product: AdminProduct = {
   price: { amount: 4500, currency: "PLN" },
   stock_quantity: null,
   availability: "made_to_order",
-  stores: [{ id: 2, slug: "auto-gadzety", name: "Auto gadżety", is_visible: null, position: "3" }],
+  stores: [{ id: 2, slug: "auto-gadzety", name: "Auto gadżety", is_visible: false, position: 3 }],
   categories: [categories[0]?.children?.[0] ?? categories[0]].filter((item) => item !== undefined),
   images: [{ id: 1, url: "/storage/a.jpg", alt: null, position: 0 }],
   created_at: null,

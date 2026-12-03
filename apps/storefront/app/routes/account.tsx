@@ -3,12 +3,39 @@ import { Link, useRouteLoaderData } from "react-router";
 
 import { fullName, memberSince } from "~/account/profile";
 import { pageMeta } from "~/catalogue/meta";
+import { ACCOUNT_ADDRESSES_PATH, ACCOUNT_ORDERS_PATH } from "~/orders/orders";
 import { useStorefront } from "~/store/use-storefront";
 import type { Route } from "./+types/account";
 import type { loader as accountLoader } from "./account-layout";
 
 export function meta({ matches }: Route.MetaArgs): Route.MetaDescriptors {
   return pageMeta(matches[0].loaderData?.store.name, { title: "Moje konto", noindex: true });
+}
+
+function AccountShortcut({
+  to,
+  title,
+  children,
+}: {
+  to: string;
+  title: string;
+  children: React.ReactNode;
+}) {
+  return (
+    <Link
+      to={to}
+      className="group rounded-lg focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-accent"
+    >
+      <Card
+        tone="soft"
+        padding="lg"
+        className="flex h-full flex-col gap-2 group-hover:shadow-raised"
+      >
+        <CardTitle className="group-hover:text-accent-text">{title}</CardTitle>
+        <CardDescription>{children}</CardDescription>
+      </Card>
+    </Link>
+  );
 }
 
 function Detail({ label, children }: { label: string; children: React.ReactNode }) {
@@ -47,16 +74,14 @@ export default function Account() {
           {since !== null && <Detail label="Klient od">{since}</Detail>}
         </dl>
       </Card>
-      <Card tone="soft" padding="lg" className="flex flex-col gap-2">
-        <CardTitle>Zamówienia i adresy</CardTitle>
-        <CardDescription>
-          Historia zamówień i zapisane adresy pojawią się tutaj wkrótce. Tymczasem{" "}
-          <Link to="/" className="text-accent-text underline-offset-4 hover:underline">
-            rozejrzyj się po sklepie
-          </Link>
-          .
-        </CardDescription>
-      </Card>
+      <div className="grid gap-4 sm:grid-cols-2">
+        <AccountShortcut to={ACCOUNT_ORDERS_PATH} title="Zamówienia">
+          Historia zamówień w tym sklepie i ich statusy.
+        </AccountShortcut>
+        <AccountShortcut to={ACCOUNT_ADDRESSES_PATH} title="Adresy">
+          Zapisane adresy dostawy, które wybierzesz przy zamówieniu.
+        </AccountShortcut>
+      </div>
     </div>
   );
 }

@@ -9,7 +9,16 @@ export default [
     route("logowanie", "routes/login.tsx"),
     route("rejestracja", "routes/register.tsx"),
     route("wyloguj", "routes/logout.ts"),
-    route("konto", "routes/account-layout.tsx", [index("routes/account.tsx")]),
+    route("koszyk", "routes/cart.tsx"),
+    route("zamowienie", "routes/checkout.tsx"),
+    route("zamowienie/potwierdzenie", "routes/order-confirmation.tsx"),
+    route("konto", "routes/account-layout.tsx", [
+      index("routes/account.tsx"),
+      route("zamowienia", "routes/account-orders.tsx"),
+      route("zamowienia/:number", "routes/account-order.tsx"),
+      route("adresy", "routes/account-addresses.tsx"),
+      route("adresy/:id", "routes/account-address.tsx"),
+    ]),
     route("*", "routes/not-found.tsx"),
   ]),
 ] satisfies RouteConfig;

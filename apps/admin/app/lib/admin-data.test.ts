@@ -1,13 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import {
-  type AdminCategory,
-  descendantIds,
-  findCategory,
-  flattenCategories,
-  toBoolean,
-  toInteger,
-} from "./admin-data";
+import { type AdminCategory, descendantIds, findCategory, flattenCategories } from "./admin-data";
 
 const category = (
   id: number,
@@ -52,27 +45,5 @@ describe("findCategory", () => {
   it("finds a nested category", () => {
     expect(findCategory(tree, 5)?.name).toBe("Smoki");
     expect(findCategory(tree, 42)).toBeUndefined();
-  });
-});
-
-describe("toBoolean and toInteger", () => {
-  it.each([
-    [true, true],
-    [1, true],
-    ["1", true],
-    ["true", true],
-    [false, false],
-    [0, false],
-    ["0", false],
-    [null, false],
-  ])("reads %j as %s", (value, expected) => {
-    expect(toBoolean(value)).toBe(expected);
-  });
-
-  it("reads integers from the API's loosely typed pivot fields", () => {
-    expect(toInteger("3")).toBe(3);
-    expect(toInteger(4)).toBe(4);
-    expect(toInteger(null)).toBe(0);
-    expect(toInteger("x", 9)).toBe(9);
   });
 });

@@ -4,6 +4,38 @@
  */
 
 export interface paths {
+    "/v1/me/addresses": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["me.addresses.index"];
+        put?: never;
+        post: operations["me.addresses.store"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/me/addresses/{address}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete: operations["me.addresses.destroy"];
+        options?: never;
+        head?: never;
+        patch: operations["me.addresses.update"];
+        trace?: never;
+    };
     "/v1/admin/auth/login": {
         parameters: {
             query?: never;
@@ -52,6 +84,70 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/carts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["carts.store"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/carts/{cart}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["carts.show"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/carts/{cart}/items": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["carts.items.store"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/carts/{cart}/items/{product}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete: operations["carts.items.destroy"];
+        options?: never;
+        head?: never;
+        patch: operations["carts.items.update"];
+        trace?: never;
+    };
     "/v1/categories": {
         parameters: {
             query?: never;
@@ -92,9 +188,57 @@ export interface paths {
             cookie?: never;
         };
         get: operations["admin.categories.show"];
-        put: operations["admin.categories.update"];
+        put?: never;
         post?: never;
         delete: operations["admin.categories.destroy"];
+        options?: never;
+        head?: never;
+        patch: operations["admin.categories.update"];
+        trace?: never;
+    };
+    "/v1/checkout": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["checkout"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/customers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["admin.customers.index"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/customers/{customer}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["admin.customers.show"];
+        put?: never;
+        post?: never;
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -164,6 +308,102 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/admin/dashboard": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["admin.dashboard"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/me/orders": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["me.orders.index"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/me/orders/{number}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["me.orders.show"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/orders": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["admin.orders.index"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/orders/{order}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["admin.orders.show"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/orders/{order}/status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch: operations["admin.orders.status.update"];
+        trace?: never;
+    };
     "/v1/products": {
         parameters: {
             query?: never;
@@ -220,12 +460,12 @@ export interface paths {
             cookie?: never;
         };
         get: operations["admin.products.show"];
-        put: operations["admin.products.update"];
+        put?: never;
         post?: never;
         delete: operations["admin.products.destroy"];
         options?: never;
         head?: never;
-        patch?: never;
+        patch: operations["admin.products.update"];
         trace?: never;
     };
     "/v1/admin/products/{product}/images": {
@@ -300,18 +540,33 @@ export interface paths {
             cookie?: never;
         };
         get: operations["admin.stores.show"];
-        put: operations["admin.stores.update"];
+        put?: never;
         post?: never;
         delete: operations["admin.stores.destroy"];
         options?: never;
         head?: never;
-        patch?: never;
+        patch: operations["admin.stores.update"];
         trace?: never;
     };
 }
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /** AddCartItemRequest */
+        AddCartItemRequest: {
+            product_id: number;
+            quantity: number;
+        };
+        /** AddressResource */
+        AddressResource: {
+            id: number;
+            full_name: string;
+            street: string;
+            city: string;
+            postal_code: string;
+            country_code: string;
+            is_default: boolean;
+        };
         /** App.Http.Resources.Admin.CategoryResource */
         "App.Http.Resources.Admin.CategoryResource": {
             id: number;
@@ -323,6 +578,55 @@ export interface components {
             products_count?: number;
             children?: components["schemas"]["App.Http.Resources.Admin.CategoryResource"][];
         };
+        /** App.Http.Resources.Admin.CustomerResource */
+        "App.Http.Resources.Admin.CustomerResource": {
+            id: number;
+            email: string;
+            first_name: string;
+            last_name: string;
+            phone: string | null;
+            registered_store?: {
+                id: number;
+                slug: string;
+                name: string;
+            } | null;
+            orders_count?: number;
+            addresses?: components["schemas"]["AddressResource"][];
+            orders?: components["schemas"]["App.Http.Resources.Admin.OrderResource"][];
+            /** Format: date-time */
+            created_at: string | null;
+        };
+        /** App.Http.Resources.Admin.OrderResource */
+        "App.Http.Resources.Admin.OrderResource": {
+            id: number;
+            number: string;
+            status: components["schemas"]["OrderStatus"];
+            allowed_transitions: components["schemas"]["OrderStatus"][];
+            store?: {
+                id: number;
+                slug: string;
+                name: string;
+            } | null;
+            customer?: {
+                id: number;
+                email: string;
+                name: string;
+            } | null;
+            email: string;
+            currency: components["schemas"]["Currency"];
+            subtotal: components["schemas"]["MoneyResource"];
+            shipping: components["schemas"]["MoneyResource"];
+            total: components["schemas"]["MoneyResource"];
+            items_count?: number;
+            shipping_address: components["schemas"]["ShippingAddressResource"];
+            items?: components["schemas"]["OrderItemResource"][];
+            /** Format: date-time */
+            placed_at: string;
+            /** Format: date-time */
+            paid_at: string | null;
+            /** Format: date-time */
+            updated_at: string | null;
+        };
         /** App.Http.Resources.Admin.ProductResource */
         "App.Http.Resources.Admin.ProductResource": {
             id: number;
@@ -331,7 +635,7 @@ export interface components {
             sku: string;
             description: string | null;
             status: components["schemas"]["ProductStatus"];
-            price: components["schemas"]["MoneyResource"] | null;
+            price: components["schemas"]["MoneyResource"];
             stock_quantity: number | null;
             availability: components["schemas"]["ProductAvailability"];
             stores?: components["schemas"]["ProductStoreResource"][];
@@ -363,12 +667,47 @@ export interface components {
             /** Format: date-time */
             updated_at: string | null;
         };
+        /** CartLineResource */
+        CartLineResource: {
+            product_id: number;
+            name: string;
+            product: components["schemas"]["ProductSummaryResource"] | null;
+            quantity: number;
+            unit_price: components["schemas"]["MoneyResource"] | null;
+            total: components["schemas"]["MoneyResource"] | null;
+            is_available: boolean;
+            problem: components["schemas"]["LineProblem"] | null;
+        };
+        /** CartResource */
+        CartResource: {
+            id: string;
+            is_guest: boolean;
+            currency: components["schemas"]["Currency"];
+            items: components["schemas"]["CartLineResource"][];
+            items_count: number;
+            subtotal: components["schemas"]["MoneyResource"];
+            shipping: components["schemas"]["MoneyResource"];
+            total: components["schemas"]["MoneyResource"];
+            /** Format: date-time */
+            expires_at: string;
+        };
         /** CategoryResource */
         CategoryResource: {
             id: number;
             name: string;
             slug: string;
             children?: components["schemas"]["CategoryResource"][];
+        };
+        /** CheckoutRequest */
+        CheckoutRequest: components["schemas"]["GuestCheckoutRequest"] | components["schemas"]["CustomerCheckoutRequest"];
+        /** CreateAddressRequest */
+        CreateAddressRequest: {
+            full_name: string;
+            street: string;
+            city: string;
+            postal_code: string;
+            country_code?: string;
+            is_default?: boolean;
         };
         /** CreateCategoryRequest */
         CreateCategoryRequest: {
@@ -399,7 +738,8 @@ export interface components {
             name: string;
             is_primary?: boolean;
             is_active?: boolean;
-            currency?: components["schemas"]["Currency"];
+            /** @constant */
+            currency?: "PLN";
             locale?: string;
             order_number_prefix: string;
             theme?: {
@@ -416,6 +756,32 @@ export interface components {
          * @enum {string}
          */
         Currency: "PLN" | "EUR" | "USD";
+        /** CurrencySalesResource */
+        CurrencySalesResource: {
+            currency: components["schemas"]["Currency"];
+            revenue: components["schemas"]["MoneyResource"];
+            orders_count: number;
+            average_order_value: components["schemas"]["MoneyResource"];
+        };
+        /**
+         * CustomerCheckoutRequest
+         * @description Checkout with a customer token: send either address_id or shipping_address; email defaults to the account email.
+         */
+        CustomerCheckoutRequest: {
+            /** Format: uuid */
+            cart_id: string;
+            /** Format: email */
+            email?: string;
+            address_id?: number;
+            shipping_address?: {
+                full_name: string;
+                street: string;
+                city: string;
+                postal_code: string;
+                country_code: string;
+                phone?: string | null;
+            };
+        };
         /** CustomerResource */
         CustomerResource: {
             id: number;
@@ -436,6 +802,47 @@ export interface components {
             expires_at: string;
             customer: components["schemas"]["CustomerResource"];
         };
+        /** DailySalesResource */
+        DailySalesResource: {
+            date: string;
+            orders_count: number;
+            revenue: components["schemas"]["MoneyResource"][];
+        };
+        /** DashboardResource */
+        DashboardResource: {
+            from: string;
+            to: string;
+            orders_count: number;
+            sales: components["schemas"]["CurrencySalesResource"][];
+            orders_by_status: {
+                [key: string]: number;
+            };
+            top_products: components["schemas"]["TopProductResource"][];
+            daily: components["schemas"]["DailySalesResource"][];
+        };
+        /**
+         * GuestCheckoutRequest
+         * @description Guest checkout: email and a shipping address are required.
+         */
+        GuestCheckoutRequest: {
+            /** Format: uuid */
+            cart_id: string;
+            /** Format: email */
+            email: string;
+            shipping_address: {
+                full_name: string;
+                street: string;
+                city: string;
+                postal_code: string;
+                country_code: string;
+                phone?: string | null;
+            };
+        };
+        /**
+         * LineProblem
+         * @enum {string}
+         */
+        LineProblem: "unavailable" | "insufficient_stock";
         /** LoginRequest */
         LoginRequest: {
             /** Format: email */
@@ -448,6 +855,37 @@ export interface components {
             /** @enum {string} */
             currency: "PLN" | "EUR" | "USD";
         };
+        /** OrderItemResource */
+        OrderItemResource: {
+            id: number;
+            product_id: number | null;
+            name: string;
+            sku: string;
+            unit_price: components["schemas"]["MoneyResource"];
+            quantity: number;
+            total: components["schemas"]["MoneyResource"];
+        };
+        /** OrderResource */
+        OrderResource: {
+            number: string;
+            status: components["schemas"]["OrderStatus"];
+            email: string;
+            currency: components["schemas"]["Currency"];
+            subtotal: components["schemas"]["MoneyResource"];
+            shipping: components["schemas"]["MoneyResource"];
+            total: components["schemas"]["MoneyResource"];
+            shipping_address: components["schemas"]["ShippingAddressResource"];
+            items?: components["schemas"]["OrderItemResource"][];
+            /** Format: date-time */
+            placed_at: string;
+            /** Format: date-time */
+            paid_at: string | null;
+        };
+        /**
+         * OrderStatus
+         * @enum {string}
+         */
+        OrderStatus: "pending" | "paid" | "processing" | "shipped" | "completed" | "cancelled";
         /**
          * ProductAvailability
          * @enum {string}
@@ -466,7 +904,7 @@ export interface components {
             slug: string;
             name: string;
             sku: string;
-            price: components["schemas"]["MoneyResource"] | null;
+            price: components["schemas"]["MoneyResource"];
             availability: components["schemas"]["ProductAvailability"];
             stock_quantity: number | null;
             images?: components["schemas"]["ProductImageResource"][];
@@ -488,8 +926,8 @@ export interface components {
             id: number;
             slug: string;
             name: string;
-            is_visible: string | null;
-            position: string | null;
+            is_visible: boolean;
+            position: number;
         };
         /** ProductSummaryResource */
         ProductSummaryResource: {
@@ -497,7 +935,7 @@ export interface components {
             slug: string;
             name: string;
             sku: string;
-            price: components["schemas"]["MoneyResource"] | null;
+            price: components["schemas"]["MoneyResource"];
             availability: components["schemas"]["ProductAvailability"];
             stock_quantity: number | null;
             images?: components["schemas"]["ProductImageResource"][];
@@ -511,6 +949,15 @@ export interface components {
             last_name: string;
             phone?: string | null;
             password_confirmation: string;
+        };
+        /** ShippingAddressResource */
+        ShippingAddressResource: {
+            full_name: string;
+            street: string;
+            city: string;
+            postal_code: string;
+            country_code: string;
+            phone: string | null;
         };
         /** StoreDomainResource */
         StoreDomainResource: {
@@ -531,12 +978,37 @@ export interface components {
             };
             logo_url: string | null;
         };
+        /** TopProductResource */
+        TopProductResource: {
+            product_id: number;
+            name: string;
+            sku: string;
+            quantity: number;
+            revenue: components["schemas"]["MoneyResource"];
+        };
+        /** UpdateAddressRequest */
+        UpdateAddressRequest: {
+            full_name?: string;
+            street?: string;
+            city?: string;
+            postal_code?: string;
+            country_code?: string;
+            is_default?: boolean;
+        };
+        /** UpdateCartItemRequest */
+        UpdateCartItemRequest: {
+            quantity: number;
+        };
         /** UpdateCategoryRequest */
         UpdateCategoryRequest: {
             name?: string;
             slug?: string;
             parent_id?: number | null;
             position?: number;
+        };
+        /** UpdateOrderStatusRequest */
+        UpdateOrderStatusRequest: {
+            status: components["schemas"]["OrderStatus"];
         };
         /** UpdateProductRequest */
         UpdateProductRequest: {
@@ -560,7 +1032,8 @@ export interface components {
             name?: string;
             is_primary?: boolean;
             is_active?: boolean;
-            currency?: components["schemas"]["Currency"];
+            /** @constant */
+            currency?: "PLN";
             locale?: string;
             order_number_prefix?: string;
             theme?: {
@@ -613,8 +1086,8 @@ export interface components {
                 };
             };
         };
-        /** @description Unauthenticated */
-        AuthenticationException: {
+        /** @description Not found */
+        ModelNotFoundException: {
             headers: {
                 [name: string]: unknown;
             };
@@ -625,8 +1098,20 @@ export interface components {
                 };
             };
         };
-        /** @description Not found */
-        ModelNotFoundException: {
+        /** @description Conflict */
+        ConflictException: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                "application/json": {
+                    /** @description Why the request conflicts with the current state. */
+                    message: string;
+                };
+            };
+        };
+        /** @description Unauthenticated */
+        AuthenticationException: {
             headers: {
                 [name: string]: unknown;
             };
@@ -645,6 +1130,132 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+    "me.addresses.index": {
+        parameters: {
+            query?: never;
+            header: {
+                /**
+                 * @description Host of the storefront the request is made for.
+                 * @example multitenant.localhost
+                 */
+                "X-Store-Domain": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Array of `AddressResource` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["AddressResource"][];
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+        };
+    };
+    "me.addresses.store": {
+        parameters: {
+            query?: never;
+            header: {
+                /**
+                 * @description Host of the storefront the request is made for.
+                 * @example multitenant.localhost
+                 */
+                "X-Store-Domain": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateAddressRequest"];
+            };
+        };
+        responses: {
+            /** @description `AddressResource` */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["AddressResource"];
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "me.addresses.destroy": {
+        parameters: {
+            query?: never;
+            header: {
+                /**
+                 * @description Host of the storefront the request is made for.
+                 * @example multitenant.localhost
+                 */
+                "X-Store-Domain": string;
+            };
+            path: {
+                address: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["AuthenticationException"];
+        };
+    };
+    "me.addresses.update": {
+        parameters: {
+            query?: never;
+            header: {
+                /**
+                 * @description Host of the storefront the request is made for.
+                 * @example multitenant.localhost
+                 */
+                "X-Store-Domain": string;
+            };
+            path: {
+                address: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["UpdateAddressRequest"];
+            };
+        };
+        responses: {
+            /** @description `AddressResource` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["AddressResource"];
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
     "admin.auth.login": {
         parameters: {
             query?: never;
@@ -732,6 +1343,308 @@ export interface operations {
             401: components["responses"]["AuthenticationException"];
         };
     };
+    "carts.store": {
+        parameters: {
+            query?: never;
+            header: {
+                /**
+                 * @description Host of the storefront the request is made for.
+                 * @example multitenant.localhost
+                 */
+                "X-Store-Domain": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description `CartResource` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["CartResource"];
+                    };
+                };
+            };
+            /** @description `CartResource` */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["CartResource"];
+                    };
+                };
+            };
+            /** @description The Authorization header does not carry a valid customer token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
+            /** @description The token is not a customer token */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
+        };
+    };
+    "carts.show": {
+        parameters: {
+            query?: never;
+            header: {
+                /**
+                 * @description Host of the storefront the request is made for.
+                 * @example multitenant.localhost
+                 */
+                "X-Store-Domain": string;
+            };
+            path: {
+                /** @description The cart ID */
+                cart: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description `CartResource` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["CartResource"];
+                    };
+                };
+            };
+            /** @description The Authorization header does not carry a valid customer token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
+            /** @description The token is not a customer token */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
+            404: components["responses"]["ModelNotFoundException"];
+        };
+    };
+    "carts.items.store": {
+        parameters: {
+            query?: never;
+            header: {
+                /**
+                 * @description Host of the storefront the request is made for.
+                 * @example multitenant.localhost
+                 */
+                "X-Store-Domain": string;
+            };
+            path: {
+                /** @description The cart ID */
+                cart: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AddCartItemRequest"];
+            };
+        };
+        responses: {
+            /** @description `CartResource` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["CartResource"];
+                    };
+                };
+            };
+            /** @description The Authorization header does not carry a valid customer token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
+            /** @description The token is not a customer token */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
+            404: components["responses"]["ModelNotFoundException"];
+            409: components["responses"]["ConflictException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "carts.items.destroy": {
+        parameters: {
+            query?: never;
+            header: {
+                /**
+                 * @description Host of the storefront the request is made for.
+                 * @example multitenant.localhost
+                 */
+                "X-Store-Domain": string;
+            };
+            path: {
+                /** @description The cart ID */
+                cart: string;
+                product: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description `CartResource` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["CartResource"];
+                    };
+                };
+            };
+            /** @description The Authorization header does not carry a valid customer token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
+            /** @description The token is not a customer token */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
+            404: components["responses"]["ModelNotFoundException"];
+            409: components["responses"]["ConflictException"];
+        };
+    };
+    "carts.items.update": {
+        parameters: {
+            query?: never;
+            header: {
+                /**
+                 * @description Host of the storefront the request is made for.
+                 * @example multitenant.localhost
+                 */
+                "X-Store-Domain": string;
+            };
+            path: {
+                /** @description The cart ID */
+                cart: string;
+                product: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateCartItemRequest"];
+            };
+        };
+        responses: {
+            /** @description `CartResource` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["CartResource"];
+                    };
+                };
+            };
+            /** @description The Authorization header does not carry a valid customer token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
+            /** @description The token is not a customer token */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
+            404: components["responses"]["ModelNotFoundException"];
+            409: components["responses"]["ConflictException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
     "categories.index": {
         parameters: {
             query?: never;
@@ -786,6 +1699,18 @@ export interface operations {
                     };
                 };
             };
+            /** @description No store selected with the X-Store-Id header */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
             401: components["responses"]["AuthenticationException"];
         };
     };
@@ -809,13 +1734,25 @@ export interface operations {
         };
         responses: {
             /** @description `App.Http.Resources.Admin.CategoryResource` */
-            200: {
+            201: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
                     "application/json": {
                         data: components["schemas"]["App.Http.Resources.Admin.CategoryResource"];
+                    };
+                };
+            };
+            /** @description No store selected with the X-Store-Id header */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
                     };
                 };
             };
@@ -852,8 +1789,62 @@ export interface operations {
                     };
                 };
             };
+            /** @description No store selected with the X-Store-Id header */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
             401: components["responses"]["AuthenticationException"];
             404: components["responses"]["ModelNotFoundException"];
+        };
+    };
+    "admin.categories.destroy": {
+        parameters: {
+            query?: never;
+            header: {
+                /**
+                 * @description Store the request is made for.
+                 * @example 1
+                 */
+                "X-Store-Id": number;
+            };
+            path: {
+                /** @description The category ID */
+                category: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description No store selected with the X-Store-Id header */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            404: components["responses"]["ModelNotFoundException"];
+            409: components["responses"]["ConflictException"];
         };
     };
     "admin.categories.update": {
@@ -889,35 +1880,192 @@ export interface operations {
                     };
                 };
             };
+            /** @description No store selected with the X-Store-Id header */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
             401: components["responses"]["AuthenticationException"];
             404: components["responses"]["ModelNotFoundException"];
             422: components["responses"]["ValidationException"];
         };
     };
-    "admin.categories.destroy": {
+    checkout: {
         parameters: {
             query?: never;
             header: {
                 /**
-                 * @description Store the request is made for.
+                 * @description Host of the storefront the request is made for.
+                 * @example multitenant.localhost
+                 */
+                "X-Store-Domain": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CheckoutRequest"];
+            };
+        };
+        responses: {
+            /** @description `OrderResource` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["OrderResource"] & Record<string, unknown>;
+                    };
+                };
+            };
+            /** @description `OrderResource` */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["OrderResource"] & Record<string, unknown>;
+                    };
+                };
+            };
+            /** @description The Authorization header does not carry a valid customer token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
+            /** @description The token is not a customer token */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
+            404: components["responses"]["ModelNotFoundException"];
+            409: components["responses"]["ConflictException"];
+            422: components["responses"]["ValidationException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
+        };
+    };
+    "admin.customers.index": {
+        parameters: {
+            query?: {
+                search?: string | null;
+                page?: number | null;
+                per_page?: number | null;
+            };
+            header?: {
+                /**
+                 * @description Limits the request to one store. Without it the request covers all stores.
                  * @example 1
                  */
-                "X-Store-Id": number;
+                "X-Store-Id"?: number;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Paginated set of `App.Http.Resources.Admin.CustomerResource` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: (components["schemas"]["App.Http.Resources.Admin.CustomerResource"] & Record<string, unknown>)[];
+                        links: {
+                            first: string | null;
+                            last: string | null;
+                            prev: string | null;
+                            next: string | null;
+                        };
+                        meta: {
+                            current_page: number;
+                            from: number | null;
+                            last_page: number;
+                            /** @description Generated paginator links. */
+                            links: {
+                                url: string | null;
+                                label: string;
+                                active: boolean;
+                            }[];
+                            /** @description Base path for paginator generated URLs. */
+                            path: string | null;
+                            /** @description Number of items shown per page. */
+                            per_page: number;
+                            /** @description Number of the last item in the slice. */
+                            to: number | null;
+                            /** @description Total number of items being paginated. */
+                            total: number;
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "admin.customers.show": {
+        parameters: {
+            query?: never;
+            header?: {
+                /**
+                 * @description Limits the request to one store. Without it the request covers all stores.
+                 * @example 1
+                 */
+                "X-Store-Id"?: number;
             };
             path: {
-                /** @description The category ID */
-                category: number;
+                /** @description The customer ID */
+                customer: number;
             };
             cookie?: never;
         };
         requestBody?: never;
         responses: {
-            /** @description No content */
-            204: {
+            /** @description `App.Http.Resources.Admin.CustomerResource` */
+            200: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["App.Http.Resources.Admin.CustomerResource"] & Record<string, unknown>;
+                    };
+                };
             };
             401: components["responses"]["AuthenticationException"];
             404: components["responses"]["ModelNotFoundException"];
@@ -1059,6 +2207,263 @@ export interface operations {
                 content?: never;
             };
             401: components["responses"]["AuthenticationException"];
+        };
+    };
+    "admin.dashboard": {
+        parameters: {
+            query?: {
+                days?: number | null;
+            };
+            header?: {
+                /**
+                 * @description Limits the request to one store. Without it the request covers all stores.
+                 * @example 1
+                 */
+                "X-Store-Id"?: number;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description `DashboardResource` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["DashboardResource"];
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "me.orders.index": {
+        parameters: {
+            query?: {
+                page?: number | null;
+                per_page?: number | null;
+            };
+            header: {
+                /**
+                 * @description Host of the storefront the request is made for.
+                 * @example multitenant.localhost
+                 */
+                "X-Store-Domain": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Paginated set of `OrderResource` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: (components["schemas"]["OrderResource"] & Record<string, unknown>)[];
+                        links: {
+                            first: string | null;
+                            last: string | null;
+                            prev: string | null;
+                            next: string | null;
+                        };
+                        meta: {
+                            current_page: number;
+                            from: number | null;
+                            last_page: number;
+                            /** @description Generated paginator links. */
+                            links: {
+                                url: string | null;
+                                label: string;
+                                active: boolean;
+                            }[];
+                            /** @description Base path for paginator generated URLs. */
+                            path: string | null;
+                            /** @description Number of items shown per page. */
+                            per_page: number;
+                            /** @description Number of the last item in the slice. */
+                            to: number | null;
+                            /** @description Total number of items being paginated. */
+                            total: number;
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "me.orders.show": {
+        parameters: {
+            query?: never;
+            header: {
+                /**
+                 * @description Host of the storefront the request is made for.
+                 * @example multitenant.localhost
+                 */
+                "X-Store-Domain": string;
+            };
+            path: {
+                number: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description `OrderResource` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["OrderResource"] & Record<string, unknown>;
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            404: components["responses"]["ModelNotFoundException"];
+        };
+    };
+    "admin.orders.index": {
+        parameters: {
+            query?: {
+                status?: components["schemas"]["OrderStatus"] | null;
+                date_from?: string | null;
+                date_to?: string | null;
+                search?: string | null;
+                customer_id?: number | null;
+                page?: number | null;
+                per_page?: number | null;
+            };
+            header?: {
+                /**
+                 * @description Limits the request to one store. Without it the request covers all stores.
+                 * @example 1
+                 */
+                "X-Store-Id"?: number;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Paginated set of `App.Http.Resources.Admin.OrderResource` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: (components["schemas"]["App.Http.Resources.Admin.OrderResource"] & Record<string, unknown>)[];
+                        links: {
+                            first: string | null;
+                            last: string | null;
+                            prev: string | null;
+                            next: string | null;
+                        };
+                        meta: {
+                            current_page: number;
+                            from: number | null;
+                            last_page: number;
+                            /** @description Generated paginator links. */
+                            links: {
+                                url: string | null;
+                                label: string;
+                                active: boolean;
+                            }[];
+                            /** @description Base path for paginator generated URLs. */
+                            path: string | null;
+                            /** @description Number of items shown per page. */
+                            per_page: number;
+                            /** @description Number of the last item in the slice. */
+                            to: number | null;
+                            /** @description Total number of items being paginated. */
+                            total: number;
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "admin.orders.show": {
+        parameters: {
+            query?: never;
+            header?: {
+                /**
+                 * @description Limits the request to one store. Without it the request covers all stores.
+                 * @example 1
+                 */
+                "X-Store-Id"?: number;
+            };
+            path: {
+                /** @description The order ID */
+                order: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description `App.Http.Resources.Admin.OrderResource` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["App.Http.Resources.Admin.OrderResource"] & Record<string, unknown>;
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            404: components["responses"]["ModelNotFoundException"];
+        };
+    };
+    "admin.orders.status.update": {
+        parameters: {
+            query?: never;
+            header?: {
+                /**
+                 * @description Limits the request to one store. Without it the request covers all stores.
+                 * @example 1
+                 */
+                "X-Store-Id"?: number;
+            };
+            path: {
+                /** @description The order ID */
+                order: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateOrderStatusRequest"];
+            };
+        };
+        responses: {
+            /** @description `App.Http.Resources.Admin.OrderResource` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["App.Http.Resources.Admin.OrderResource"] & Record<string, unknown>;
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            404: components["responses"]["ModelNotFoundException"];
+            409: components["responses"]["ConflictException"];
+            422: components["responses"]["ValidationException"];
         };
     };
     "products.index": {
@@ -1231,7 +2636,7 @@ export interface operations {
         };
         responses: {
             /** @description `App.Http.Resources.Admin.ProductResource` */
-            200: {
+            201: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -1278,6 +2683,35 @@ export interface operations {
             404: components["responses"]["ModelNotFoundException"];
         };
     };
+    "admin.products.destroy": {
+        parameters: {
+            query?: never;
+            header?: {
+                /**
+                 * @description Limits the request to one store. Without it the request covers all stores.
+                 * @example 1
+                 */
+                "X-Store-Id"?: number;
+            };
+            path: {
+                /** @description The product ID */
+                product: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["AuthenticationException"];
+            404: components["responses"]["ModelNotFoundException"];
+        };
+    };
     "admin.products.update": {
         parameters: {
             query?: never;
@@ -1316,35 +2750,6 @@ export interface operations {
             422: components["responses"]["ValidationException"];
         };
     };
-    "admin.products.destroy": {
-        parameters: {
-            query?: never;
-            header?: {
-                /**
-                 * @description Limits the request to one store. Without it the request covers all stores.
-                 * @example 1
-                 */
-                "X-Store-Id"?: number;
-            };
-            path: {
-                /** @description The product ID */
-                product: number;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description No content */
-            204: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            401: components["responses"]["AuthenticationException"];
-            404: components["responses"]["ModelNotFoundException"];
-        };
-    };
     "admin.products.images.store": {
         parameters: {
             query?: never;
@@ -1368,7 +2773,7 @@ export interface operations {
         };
         responses: {
             /** @description `ProductImageResource` */
-            200: {
+            201: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -1491,7 +2896,7 @@ export interface operations {
         };
         responses: {
             /** @description `App.Http.Resources.Admin.StoreResource` */
-            200: {
+            201: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -1502,6 +2907,7 @@ export interface operations {
                 };
             };
             401: components["responses"]["AuthenticationException"];
+            409: components["responses"]["ConflictException"];
             422: components["responses"]["ValidationException"];
         };
     };
@@ -1536,6 +2942,36 @@ export interface operations {
             };
             401: components["responses"]["AuthenticationException"];
             404: components["responses"]["ModelNotFoundException"];
+        };
+    };
+    "admin.stores.destroy": {
+        parameters: {
+            query?: never;
+            header?: {
+                /**
+                 * @description Limits the request to one store. Without it the request covers all stores.
+                 * @example 1
+                 */
+                "X-Store-Id"?: number;
+            };
+            path: {
+                /** @description The store ID */
+                store: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["AuthenticationException"];
+            404: components["responses"]["ModelNotFoundException"];
+            409: components["responses"]["ConflictException"];
         };
     };
     "admin.stores.update": {
@@ -1573,36 +3009,8 @@ export interface operations {
             };
             401: components["responses"]["AuthenticationException"];
             404: components["responses"]["ModelNotFoundException"];
+            409: components["responses"]["ConflictException"];
             422: components["responses"]["ValidationException"];
-        };
-    };
-    "admin.stores.destroy": {
-        parameters: {
-            query?: never;
-            header?: {
-                /**
-                 * @description Limits the request to one store. Without it the request covers all stores.
-                 * @example 1
-                 */
-                "X-Store-Id"?: number;
-            };
-            path: {
-                /** @description The store ID */
-                store: number;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description No content */
-            204: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            401: components["responses"]["AuthenticationException"];
-            404: components["responses"]["ModelNotFoundException"];
         };
     };
 }

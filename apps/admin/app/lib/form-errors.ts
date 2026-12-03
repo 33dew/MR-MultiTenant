@@ -14,16 +14,6 @@ export interface FormFailure {
 
 const INVALID_FORM = "Popraw zaznaczone pola i spróbuj ponownie.";
 
-const conflictMessages: Record<string, string> = {
-  "The primary store cannot be deleted. Make another store primary first.":
-    "Nie można usunąć sklepu głównego. Najpierw ustaw inny sklep jako główny.",
-  "The primary store cannot be demoted. Make another store primary instead.":
-    "Sklep główny nie może stracić tego statusu. Ustaw jako główny inny sklep.",
-  "The primary store must be active.": "Sklep główny musi być aktywny.",
-  "The category has subcategories. Move or delete them first.":
-    "Kategoria ma podkategorie. Najpierw je przenieś albo usuń.",
-};
-
 export function fieldErrors(errors: ValidationErrors): FieldErrors {
   const fields: FieldErrors = {};
 
@@ -81,10 +71,7 @@ export function toFormFailure(error: unknown, values?: FormData): FormFailure | 
   }
 
   if (error.status === 409) {
-    return withValues(
-      { status: 409, message: conflictMessages[error.message] ?? error.message, errors: {} },
-      values,
-    );
+    return withValues({ status: 409, message: error.message, errors: {} }, values);
   }
 
   return null;

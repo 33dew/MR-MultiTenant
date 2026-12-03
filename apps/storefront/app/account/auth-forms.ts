@@ -31,10 +31,6 @@ type Parsed<Payload, Field extends string> =
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const INVALID_FORM = "Popraw zaznaczone pola i spróbuj ponownie.";
 const WRONG_CREDENTIALS = "Nieprawidłowy e-mail lub hasło.";
-const EMAIL_TAKEN = "Konto z tym adresem e-mail już istnieje. Zaloguj się albo użyj innego adresu.";
-const WEAK_PASSWORD =
-  "Hasło nie spełnia wymagań. Użyj co najmniej 10 znaków, w tym małych i wielkich liter oraz cyfr.";
-const LEAKED_PASSWORD = "To hasło pojawiło się w wycieku danych. Wybierz inne.";
 
 function text(form: FormData, name: string): string {
   const value = form.get(name);
@@ -137,21 +133,6 @@ export function loginFailure(
   return null;
 }
 
-function registrationFieldError(field: RegistrationField, messages: readonly string[]): string {
-  const joined = messages.join(" ");
-
-  switch (field) {
-    case "email":
-      return /taken/i.test(joined) ? EMAIL_TAKEN : "Podaj poprawny adres e-mail.";
-    case "password":
-      return /leak|compromised/i.test(joined) ? LEAKED_PASSWORD : WEAK_PASSWORD;
-    case "first_name":
-      return `Podaj imię (najwyżej ${MAX_NAME_LENGTH} znaków).`;
-    case "last_name":
-      return `Podaj nazwisko (najwyżej ${MAX_NAME_LENGTH} znaków).`;
-  }
-}
-
 const REGISTRATION_FIELDS: readonly RegistrationField[] = [
   "first_name",
   "last_name",
@@ -176,15 +157,12 @@ export function registrationFailure(
   for (const field of REGISTRATION_FIELDS) {
     const messages = error.validationErrors[field] ?? [];
 
-    if (messages.length > 0) {
-      errors[field] = registrationFieldError(field, messages);
+    const [message] = messages;
+
+    if (message !== undefined) {
+      errors[field] = message;
     }
   }
 
-  return {
-    message:
-      errors.email === EMAIL_TAKEN && Object.keys(errors).length === 1 ? EMAIL_TAKEN : INVALID_FORM,
-    errors,
-    values,
-  };
+  return { message: INVALID_FORM, errors, values };
 }

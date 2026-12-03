@@ -1,11 +1,10 @@
-import { Button } from "@multitenant/ui";
-
 import { fetchProduct } from "~/catalogue/catalogue.server";
 import { categoryHref, categoryPath } from "~/catalogue/categories";
 import { pageMeta } from "~/catalogue/meta";
 import { excerpt, sortedImages } from "~/catalogue/product";
 import { AvailabilityBadge } from "~/components/availability-badge";
 import { Breadcrumbs, type Crumb } from "~/components/breadcrumbs";
+import { AddToCart } from "~/components/cart/add-to-cart";
 import { Price } from "~/components/price";
 import { ProductGallery } from "~/components/product-gallery";
 import { storefrontOf } from "~/store/storefront.server";
@@ -41,7 +40,6 @@ export default function ProductPage({ loaderData }: Route.ComponentProps) {
     ...path.map((category) => ({ label: category.name, to: categoryHref(category) })),
     { label: product.name },
   ];
-  const purchasable = product.availability !== "out_of_stock";
 
   return (
     <main className="mx-auto flex w-full max-w-content flex-col gap-8 px-4 py-10 sm:px-6 sm:py-14">
@@ -57,20 +55,7 @@ export default function ProductPage({ loaderData }: Route.ComponentProps) {
             <Price money={product.price} className="text-display-md text-ink" />
             <AvailabilityBadge value={product.availability} />
           </div>
-          <div className="flex flex-col gap-2">
-            <Button
-              disabled
-              aria-describedby="cart-note"
-              className="w-full sm:w-auto sm:self-start"
-            >
-              Dodaj do koszyka
-            </Button>
-            <p id="cart-note" className="text-caption text-ink-mute">
-              {purchasable
-                ? "Koszyk będzie dostępny wkrótce."
-                : "Produkt jest chwilowo niedostępny."}
-            </p>
-          </div>
+          <AddToCart product={product} />
           {product.description !== null && product.description.trim() !== "" && (
             <section
               aria-labelledby="product-description"

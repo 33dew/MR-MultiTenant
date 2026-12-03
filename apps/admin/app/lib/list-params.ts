@@ -32,3 +32,17 @@ export function pageHref(params: URLSearchParams, page: number): string {
 
   return query === "" ? "?" : `?${query}`;
 }
+
+export interface CustomerFilters {
+  search: string;
+  page: number;
+}
+
+export function parseCustomerFilters(params: URLSearchParams): CustomerFilters {
+  const page = params.get("page") ?? "";
+
+  return {
+    search: (params.get("q") ?? "").trim().replace(/\s+/g, " ").slice(0, 100),
+    page: /^[1-9]\d{0,5}$/.test(page) ? Number(page) : 1,
+  };
+}

@@ -86,7 +86,7 @@ export async function action({ request, context, params }: Route.ActionArgs) {
     }
 
     await unwrap(
-      api.PUT("/v1/admin/categories/{category}", {
+      api.PATCH("/v1/admin/categories/{category}", {
         params: { header, path: { category: id } },
         body: parsed.payload,
       }),

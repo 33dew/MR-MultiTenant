@@ -5,6 +5,8 @@ import { data, Link, redirect } from "react-router";
 
 import { loginFailure, parseLogin } from "~/account/auth-forms";
 import { LOGIN_PATH, nextPathOptions, REGISTER_PATH, withNext } from "~/account/paths";
+import { claimNotice } from "~/cart/cart";
+import { claimCartAfterSignIn } from "~/cart/cart-session.server";
 import { pageMeta } from "~/catalogue/meta";
 import { AuthCard } from "~/components/auth-card";
 import { storefrontOf } from "~/store/storefront.server";
@@ -28,6 +30,10 @@ export function meta({ matches }: Route.MetaArgs): Route.MetaDescriptors {
 export async function action({ request, context, url }: Route.ActionArgs) {
   const customer = storefrontOf(context);
   const form = await request.formData();
+
+  if (customer.signedIn) {
+    throw redirect(requestedNextPath(form, url, nextPathOptions));
+  }
   const parsed = parseLogin(form);
 
   if (!parsed.ok) {
@@ -39,10 +45,11 @@ export async function action({ request, context, url }: Route.ActionArgs) {
       customer.api.POST("/v1/auth/login", { body: parsed.payload, signal: request.signal }),
     );
 
-    customer.signIn(issued.token);
+    const claimed = await claimCartAfterSignIn(customer.cart, customer.signIn(issued.token));
+
     customer.flash({
       tone: "success",
-      message: `Witaj ponownie, ${issued.customer.first_name}!`,
+      message: `Witaj ponownie, ${issued.customer.first_name}!${claimNotice(claimed)}`,
     });
 
     return redirect(requestedNextPath(form, url, nextPathOptions));
