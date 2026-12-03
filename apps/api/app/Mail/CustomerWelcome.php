@@ -4,6 +4,7 @@ namespace App\Mail;
 
 use App\Models\Customer;
 use App\Models\Store;
+use App\Support\Markdown;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Mail\Mailable;
@@ -27,7 +28,7 @@ final class CustomerWelcome extends Mailable implements ShouldQueue
     public static function for(Customer $customer, Store $store): self
     {
         return new self(
-            firstName: $customer->first_name,
+            firstName: Markdown::escape($customer->first_name),
             storeName: $store->name,
             storeLocale: $store->locale,
             storeUrl: $store->loadMissing('domains')->url(),

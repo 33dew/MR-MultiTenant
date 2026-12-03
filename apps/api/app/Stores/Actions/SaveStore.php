@@ -2,8 +2,11 @@
 
 namespace App\Stores\Actions;
 
+use App\Models\Order;
+use App\Models\Scopes\StoreScope;
 use App\Models\Store;
 use App\Stores\PrimaryStoreRequired;
+use App\Stores\StoreHasOrders;
 use App\Support\AdvisoryLock;
 use Illuminate\Support\Facades\DB;
 
@@ -21,6 +24,7 @@ final readonly class SaveStore
             AdvisoryLock::forTransaction(self::LOCK);
 
             if ($store->exists) {
+                Store::query()->whereKey($store->id)->lockForUpdate()->sole();
                 $store->refresh();
             }
 
@@ -29,6 +33,7 @@ final readonly class SaveStore
             $store->fill($attributes);
 
             $this->guardPrimary($store, $currentPrimary);
+            $this->guardOrderNumbers($store);
 
             if ($store->is_primary && $currentPrimary !== null && ! $currentPrimary->is($store)) {
                 $currentPrimary->update(['is_primary' => false]);
@@ -56,6 +61,17 @@ final readonly class SaveStore
 
         if ($store->is_primary && ! $store->is_active) {
             throw PrimaryStoreRequired::mustBeActive();
+        }
+    }
+
+    private function guardOrderNumbers(Store $store): void
+    {
+        if (! $store->exists || ! $store->isDirty('order_number_prefix')) {
+            return;
+        }
+
+        if (Order::query()->withoutGlobalScope(StoreScope::class)->where('store_id', $store->id)->exists()) {
+            throw StoreHasOrders::cannotChangePrefix();
         }
     }
 

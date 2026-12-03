@@ -1,5 +1,6 @@
 <?php
 
+use App\Models\Order;
 use App\Models\Store;
 use App\Models\StoreDomain;
 
@@ -145,6 +146,39 @@ it('refuses to delete the primary store', function () {
     deleteJson("/api/v1/admin/stores/{$primary->id}")->assertConflict();
 
     assertDatabaseHas('stores', ['id' => $primary->id]);
+});
+
+it('refuses to delete a store with orders', function () {
+    Store::factory()->primary()->create();
+    $store = Store::factory()->create();
+    Order::factory()->forStore($store)->create();
+
+    deleteJson("/api/v1/admin/stores/{$store->id}")
+        ->assertConflict()
+        ->assertJsonPath('message', 'A store with orders cannot be deleted. Deactivate it instead.');
+
+    assertDatabaseHas('stores', ['id' => $store->id]);
+});
+
+it('keeps the order number prefix once the store has orders', function () {
+    Store::factory()->primary()->create();
+    $store = Store::factory()->create(['order_number_prefix' => 'AUTO']);
+    $fresh = Store::factory()->create(['order_number_prefix' => 'NEW']);
+    Order::factory()->forStore($store)->create();
+
+    patchJson("/api/v1/admin/stores/{$store->id}", ['order_number_prefix' => 'CAR'])
+        ->assertConflict()
+        ->assertJsonPath('message', 'The order number prefix cannot change once the store has orders.');
+    patchJson("/api/v1/admin/stores/{$store->id}", ['order_number_prefix' => 'AUTO', 'name' => 'Auto'])->assertOk();
+    patchJson("/api/v1/admin/stores/{$fresh->id}", ['order_number_prefix' => 'FRESH'])->assertOk();
+
+    expect($store->refresh()->order_number_prefix)->toBe('AUTO');
+});
+
+it('accepts only the currency products are priced in', function () {
+    patchJson('/api/v1/admin/stores/'.Store::factory()->primary()->create()->id, ['currency' => 'EUR'])
+        ->assertUnprocessable()
+        ->assertJsonValidationErrors('currency');
 });
 
 it('deletes a store with its domains', function () {

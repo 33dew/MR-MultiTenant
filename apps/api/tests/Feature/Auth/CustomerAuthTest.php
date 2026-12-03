@@ -39,15 +39,6 @@ function registration(array $overrides = []): array
     ];
 }
 
-/** @return array<string, string> */
-function storefront(string $host, ?string $token = null): array
-{
-    return array_filter([
-        'X-Store-Domain' => $host,
-        'Authorization' => $token === null ? null : "Bearer {$token}",
-    ]);
-}
-
 function loginToken(string $host, string $email = 'anna.nowak@example.com', string $password = 'sekretne-haslo'): string
 {
     $token = postJson('/api/v1/auth/login', ['email' => $email, 'password' => $password], storefront($host))

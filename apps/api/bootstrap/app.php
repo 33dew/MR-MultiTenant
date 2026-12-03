@@ -1,6 +1,7 @@
 <?php
 
 use App\Exceptions\ConflictException;
+use App\Http\Middleware\AuthenticateCustomerIfPresent;
 use App\Http\Middleware\EnsureStoreIsSelected;
 use App\Http\Middleware\ResolveStoreFromDomain;
 use App\Http\Middleware\ResolveStoreFromHeader;
@@ -27,6 +28,7 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->prependToPriorityList(SubstituteBindings::class, ResolveStoreFromDomain::class);
         $middleware->prependToPriorityList(SubstituteBindings::class, ResolveStoreFromHeader::class);
         $middleware->prependToPriorityList(SubstituteBindings::class, EnsureStoreIsSelected::class);
+        $middleware->prependToPriorityList(SubstituteBindings::class, AuthenticateCustomerIfPresent::class);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         $exceptions->shouldRenderJsonWhen(

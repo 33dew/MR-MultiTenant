@@ -30,6 +30,7 @@ flowchart LR
 | Money | Integer minor units with a `Money` value object and cast | No floating point errors; currency travels with the amount |
 | API contract | OpenAPI generated from the code (Scramble), TypeScript types generated from the spec | The contract cannot drift from the implementation; frontends get typed clients |
 | Stock | `stock_quantity` nullable, `null` means made to order | Printed products are often produced on demand |
+| Shipping | One flat rate per currency in `config/shop.php` (PLN 14.99 by default), not per store | One owner ships every store from the same workshop with the same carrier, so the cost does not depend on the storefront; a per-store override can be added later without changing the checkout |
 
 ## Data model
 
@@ -82,14 +83,34 @@ erDiagram
 
 | Table | Columns |
 |---|---|
-| `carts` | `id` uuid, `store_id`, `customer_id` nullable, `expires_at`, timestamps |
-| `cart_items` | `id`, `cart_id`, `product_id`, `quantity`; unique on `cart_id` + `product_id` |
-| `orders` | `id`, `number` unique (store prefix + year + sequence, e.g. `AUTO-2026-000042`), `store_id`, `customer_id` nullable, `email`, `status`, `currency`, `subtotal`, `shipping_total`, `total`, `shipping_address` jsonb, `placed_at`, `paid_at` nullable, timestamps |
-| `order_items` | `id`, `order_id`, `product_id` nullable (set null on delete), `name`, `sku`, `unit_price`, `quantity`, `total` |
+| `carts` | `id` uuid, `store_id`, `customer_id` nullable, `expires_at` (indexed), `checked_out_at` nullable, timestamps |
+| `cart_items` | `id`, `cart_id`, `product_id`, `quantity`, timestamps; unique on `cart_id` + `product_id` |
+| `orders` | `id`, `number` unique (store prefix + year + sequence, e.g. `AUTO-2026-000042`), `store_id` (restrict on delete), `customer_id` nullable, `cart_id` uuid unique nullable (idempotency key, no foreign key so pruning carts keeps it), `email`, `status` (check constraint), `currency`, `subtotal`, `shipping_total`, `total`, `shipping_address` jsonb, `placed_at`, `paid_at` nullable, timestamps |
+| `order_items` | `id`, `order_id`, `product_id` nullable (set null on delete), `name`, `sku`, `currency`, `unit_price`, `quantity`, `total`, `stock_reserved` |
+| `order_number_sequences` | `store_id`, `year`, `last_number`; primary key on `store_id` + `year` |
 
 Order statuses: `pending` → `paid` → `processing` → `shipped` → `completed`, and `cancelled` from `pending`, `paid` or `processing`. Transitions live in one place, an enum with a `canTransitionTo()` method.
 
 Order items and addresses are snapshots: editing or deleting a product never changes a placed order.
+
+## Carts, checkout and orders
+
+- Carts are store-owned and addressed by a random uuid. A guest cart is reachable with its id alone; a cart with `customer_id` only with that customer's token. Cart routes run `AuthenticateCustomerIfPresent`: no `Authorization` header means a guest, any present header without a valid customer token is a `401` (never a silent guest), a token without the `customer` ability a `403`. The middleware has priority over `SubstituteBindings`, and `Cart::resolveRouteBindingQuery` returns only open carts (not expired, not checked out) the caller may see, so everything else is a `404`.
+- `POST /carts` for a signed in customer returns their latest open cart in this store (`200`) instead of creating another; a guest always gets a new one (`201`). Every change extends `expires_at` (30 days, `shop.cart.lifetime_days`); the scheduler runs `model:prune` for `Cart` daily, outside the store scope.
+- Totals are never stored. `CartPricing` loads the products (with trashed ones) and the ids visible in the store and builds a `CartSummary`: lines with the current price, a `problem` (`unavailable` or `insufficient_stock`) for lines that cannot be bought any more, and the subtotal, shipping and total of the available lines. An `unavailable` line keeps only `product_id`, `name` and `quantity` (`product`, `unit_price` and `total` are `null`), so a product that left the store does not leak its live price or images. Shipping is charged when at least one line can be bought, even if it is free. The same summary feeds the cart response and the checkout.
+- Adding or changing a line locks the cart row and accepts the product only when it is active, visible in this store and priced in the store currency. The quantity per line is 1–99 and, for tracked stock, at most `stock_quantity`; made to order products have only the per-line cap.
+- `POST /checkout` (`PlaceOrder`, one transaction):
+  1. takes a shared lock on the store row, then locks the cart row (store → cart → products is the lock order everywhere, so checkout cannot deadlock with deleting the store or changing it), and looks up an order with the same `cart_id`. If one exists, it returns that order with `200` (same response, no second mail); this makes retries and double clicks safe, and the unique `orders.cart_id` backs it up. A customer order is replayed only to its customer (`404` otherwise), a guest order only to a retry with the same email (`409` otherwise), so a leaked cart id alone does not reveal the buyer's address;
+  2. rejects an empty cart (`422` on `cart_id`) and lines with a problem (`422` on `items.{product_id}`, the value is the problem code);
+  3. locks the product rows in id order, so two checkouts never deadlock, and decrements tracked stock; `order_items.stock_reserved` records which lines did;
+  4. takes the next number (prefix from the locked store row) with `INSERT … ON CONFLICT (store_id, year) DO UPDATE SET last_number = last_number + 1 RETURNING last_number`. The row lock is held until commit, so numbers are gap-free per store and year and race-safe;
+  5. snapshots items and the address, ties a guest cart to the customer who checks it out, empties the cart and marks it checked out.
+
+  A guest must give `email` and `shipping_address`; the checkout and address requests read their fields from the body only; a customer may use `address_id` (their own address, otherwise `422`) and defaults to the account email. After the commit the `OrderConfirmation` mail is queued with a snapshot (number, lines and totals formatted with `NumberFormatter` in the store locale, address, store name and URL); customer-supplied text in Markdown mails is escaped, so an address cannot add links or images to a store-branded mail; a queue failure is reported and does not fail the checkout. Checkout is limited to 10 requests per minute per IP.
+- Statuses: `OrderStatus::canTransitionTo()` is the only source of allowed transitions; the admin response lists them as `allowed_transitions`. `ChangeOrderStatus` locks the order, answers `409` to an invalid transition, sets `paid_at` on `paid`, and on `cancelled` locks the products and returns the reserved stock (only lines with `stock_reserved`, only products that still track stock).
+- Revenue counts orders in `paid`, `processing`, `shipped` and `completed`. The dashboard groups money by currency (`sales`, `daily[].revenue` are lists), so stores in different currencies are never summed together; with PLN only every list has one entry.
+- A store with orders cannot be deleted and cannot change its `order_number_prefix` (`409`): numbers are globally unique, and a prefix freed by one store and reused by another would collide with existing numbers forever. Both checks run under the store row lock that checkout also takes. Without orders, deleting a store removes its carts and number sequences.
+- Amounts on orders are `bigint`, so a valid cart (price up to 1,000,000.00 × 99) never overflows. Stores accept only `PLN` for now, because product prices are entered in PLN; a store in another currency would list products nobody can buy.
 
 ## Store scoping
 
@@ -134,17 +155,19 @@ Images are stored on the `public` disk. Nginx serves `storage/app/public` under 
 | GET | `/categories` | — | Category tree of the store |
 | GET | `/products` | — | Active products visible in the store; `category` (slug, includes subcategories), `search` (name or SKU), `sort` (`position`, `newest`, `price`, `-price`, `name`), `page`, `per_page` (max 48); only the main image |
 | GET | `/products/{slug}` | — | Product details with images |
-| POST | `/carts` | optional | Create a cart, returns its id |
-| GET | `/carts/{cart}` | optional | Cart with items and totals |
-| POST | `/carts/{cart}/items` | optional | Add a product |
-| PATCH | `/carts/{cart}/items/{product}` | optional | Change quantity |
-| DELETE | `/carts/{cart}/items/{product}` | optional | Remove a product |
-| POST | `/checkout` | optional | Place an order from a cart; sends a confirmation email |
+| POST | `/carts` | optional | Create a cart (`201`), or return the customer's open cart (`200`) |
+| GET | `/carts/{cart}` | optional | Cart with lines (`product`, `quantity`, `unit_price`, `total`, `is_available`, `problem`), `items_count`, `subtotal`, `shipping`, `total`, `expires_at` |
+| POST | `/carts/{cart}/items` | optional | Add `quantity` of `product_id` to the line; returns the cart |
+| PATCH | `/carts/{cart}/items/{product}` | optional | Set the quantity; returns the cart |
+| DELETE | `/carts/{cart}/items/{product}` | optional | Remove the line; returns the cart |
+| POST | `/checkout` | optional | `cart_id`, `email`, `address_id` or `shipping_address`; `201` with the order, `200` with the same order on a retry |
 | POST | `/auth/register` | — | Create a customer account |
 | POST | `/auth/login` | — | Customer token |
 | POST | `/auth/logout` | customer | Revoke the token |
 | GET | `/me` | customer | Profile |
-| GET | `/me/orders` | customer | Orders in this store |
+| GET, POST | `/me/addresses` | customer | Saved addresses; the first one becomes the default, `is_default: true` moves the default |
+| PATCH, DELETE | `/me/addresses/{address}` | customer | Edit or delete; deleting the default promotes the newest remaining address, unsetting it directly is a `422` |
+| GET | `/me/orders` | customer | Orders of the customer in this store, newest first, paginated |
 | GET | `/me/orders/{number}` | customer | Order details |
 
 ### Admin (prefix `/admin`, admin token, optional `X-Store-Id`)
@@ -158,14 +181,14 @@ Writes that guard an invariant are serialised: store writes take a PostgreSQL ad
 | POST | `/auth/login` | Admin token |
 | POST | `/auth/logout` | Revoke the token |
 | GET | `/me` | Current admin |
-| GET | `/dashboard` | Revenue, order counts and top products, per store or across all |
+| GET | `/dashboard` | `days` (1–365, default 30): order count, `sales` per currency (revenue, paid orders, average order value), `orders_by_status`, top 5 products, `daily` series with empty days filled; per store or across all |
 | GET, POST, PATCH, DELETE | `/stores`, `/stores/{store}` | Stores with their domains |
 | GET, POST, PATCH, DELETE | `/products`, `/products/{product}` | Products with store assignment |
 | POST, DELETE | `/products/{product}/images`, `/products/{product}/images/{image}` | Image upload and removal |
 | GET, POST, PATCH, DELETE | `/categories`, `/categories/{category}` | Categories of the selected store |
-| GET | `/orders`, `/orders/{order}` | Orders, filter by status, store, date |
-| PATCH | `/orders/{order}/status` | Status transition |
-| GET | `/customers`, `/customers/{customer}` | Customers with their orders |
+| GET | `/orders`, `/orders/{order}` | Orders, newest first; filters `status`, `date_from`, `date_to` (`Y-m-d`, on `placed_at`), `search` (number or email), `customer_id`, store via `X-Store-Id` |
+| PATCH | `/orders/{order}/status` | Status transition, `409` when not allowed |
+| GET | `/customers`, `/customers/{customer}` | Customers with `orders_count`; `search` on email and name. With `X-Store-Id` the list keeps customers who ordered in or registered at that store, and counts and recent orders are limited to it |
 
 The OpenAPI spec is generated by Scramble: the UI is served at `/docs/api`, the JSON spec at `/docs/api.json`, which `make api-types` turns into TypeScript types in `packages/api-client` (`src/schema.d.ts`, committed). Both are available only in the local environment or behind the `viewApiDocs` gate.
 
@@ -185,4 +208,4 @@ Headers are set once per request, not per call. `createApiClient({ scope })` sen
 | Auto gadżety | `auto.multitenant.localhost` | niche |
 | Zabawki | `zabawki.multitenant.localhost` | niche |
 
-An admin account `admin@multitenant.localhost` / `password`, a customer `klient@multitenant.localhost` / `password`, and a catalogue where some products appear in more than one store.
+An admin account `admin@multitenant.localhost` / `password`, a customer `klient@multitenant.localhost` / `password`, a catalogue where some products appear in more than one store, and about 50 orders from the last 30 days across all stores and statuses (every third one by the demo customer, the rest by guests). Seeded orders do not change stock and send no mail; the order seeder runs only when there are no orders yet.

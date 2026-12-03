@@ -30,6 +30,7 @@ class AppServiceProvider extends ServiceProvider
             : Password::min(8));
 
         RateLimiter::for('auth', fn (Request $request): Limit => Limit::perMinute(30)->by((string) $request->ip()));
+        RateLimiter::for('checkout', fn (Request $request): Limit => Limit::perMinute(10)->by((string) $request->ip()));
         RateLimiter::for('registration', fn (Request $request): Limit => Limit::perHour(10)->by((string) $request->ip()));
 
         Scramble::configure()

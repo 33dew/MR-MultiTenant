@@ -4,6 +4,7 @@ namespace App\Support\Money;
 
 use App\Enums\Currency;
 use JsonSerializable;
+use NumberFormatter;
 
 final readonly class Money implements JsonSerializable
 {
@@ -54,6 +55,14 @@ final readonly class Money implements JsonSerializable
     public function isNegative(): bool
     {
         return $this->amount < 0;
+    }
+
+    public function format(string $locale): string
+    {
+        $formatted = (new NumberFormatter($locale, NumberFormatter::CURRENCY))
+            ->formatCurrency($this->amount / 100, $this->currency->value);
+
+        return $formatted === false ? sprintf('%.2f %s', $this->amount / 100, $this->currency->value) : $formatted;
     }
 
     /** @return array{amount: int, currency: string} */

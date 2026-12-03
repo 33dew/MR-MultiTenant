@@ -1,10 +1,17 @@
 <?php
 
 use App\Auth\TokenAbility;
+use App\Http\Controllers\Api\V1\Account\AddressController;
+use App\Http\Controllers\Api\V1\Account\OrderController;
 use App\Http\Controllers\Api\V1\Auth\CustomerAuthController;
+use App\Http\Controllers\Api\V1\CartController;
+use App\Http\Controllers\Api\V1\CartItemController;
 use App\Http\Controllers\Api\V1\CategoryController;
+use App\Http\Controllers\Api\V1\CheckoutController;
 use App\Http\Controllers\Api\V1\ProductController;
 use App\Http\Controllers\Api\V1\StoreController;
+use App\Http\Middleware\AuthenticateCustomerIfPresent;
+use App\Http\RouteParameter;
 use Illuminate\Support\Facades\Route;
 
 Route::get('store', [StoreController::class, 'show'])->name('store.show');
@@ -17,6 +24,29 @@ Route::prefix('auth')->name('auth.')->middleware(['throttle:auth'])->group(funct
     Route::post('login', [CustomerAuthController::class, 'login'])->name('login');
 });
 
-Route::get('me', [CustomerAuthController::class, 'me'])
-    ->middleware(TokenAbility::Customer->middleware())
-    ->name('me');
+Route::middleware([AuthenticateCustomerIfPresent::class])->group(function (): void {
+    Route::post('carts', [CartController::class, 'store'])->name('carts.store');
+
+    Route::prefix('carts/{cart}')->name('carts.')->whereUuid('cart')->group(function (): void {
+        Route::get('/', [CartController::class, 'show'])->name('show');
+        Route::post('items', [CartItemController::class, 'store'])->name('items.store');
+        Route::patch('items/{product}', [CartItemController::class, 'update'])->where('product', RouteParameter::ID)->name('items.update');
+        Route::delete('items/{product}', [CartItemController::class, 'destroy'])->where('product', RouteParameter::ID)->name('items.destroy');
+    });
+
+    Route::post('checkout', CheckoutController::class)->middleware('throttle:checkout')->name('checkout');
+});
+
+Route::middleware(TokenAbility::Customer->middleware())->group(function (): void {
+    Route::get('me', [CustomerAuthController::class, 'me'])->name('me');
+
+    Route::prefix('me')->name('me.')->group(function (): void {
+        Route::get('addresses', [AddressController::class, 'index'])->name('addresses.index');
+        Route::post('addresses', [AddressController::class, 'store'])->name('addresses.store');
+        Route::patch('addresses/{address}', [AddressController::class, 'update'])->where('address', RouteParameter::ID)->name('addresses.update');
+        Route::delete('addresses/{address}', [AddressController::class, 'destroy'])->where('address', RouteParameter::ID)->name('addresses.destroy');
+
+        Route::get('orders', [OrderController::class, 'index'])->name('orders.index');
+        Route::get('orders/{number}', [OrderController::class, 'show'])->where('number', '[A-Z0-9]{2,16}-[0-9]{4}-[0-9]{6,}')->name('orders.show');
+    });
+});

@@ -2,6 +2,9 @@
 
 use App\Http\Controllers\Api\V1\Admin\AuthController;
 use App\Http\Controllers\Api\V1\Admin\CategoryController;
+use App\Http\Controllers\Api\V1\Admin\CustomerController;
+use App\Http\Controllers\Api\V1\Admin\DashboardController;
+use App\Http\Controllers\Api\V1\Admin\OrderController;
 use App\Http\Controllers\Api\V1\Admin\ProductController;
 use App\Http\Controllers\Api\V1\Admin\ProductImageController;
 use App\Http\Controllers\Api\V1\Admin\StoreController;
@@ -14,12 +17,21 @@ Route::patterns([
     'product' => RouteParameter::ID,
     'image' => RouteParameter::ID,
     'category' => RouteParameter::ID,
+    'order' => RouteParameter::ID,
+    'customer' => RouteParameter::ID,
 ]);
 
 Route::get('me', [AuthController::class, 'me'])->name('me');
 
 Route::apiResource('stores', StoreController::class);
 Route::apiResource('products', ProductController::class);
+
+Route::get('dashboard', DashboardController::class)->name('dashboard');
+
+Route::apiResource('orders', OrderController::class)->only(['index', 'show']);
+Route::patch('orders/{order}/status', [OrderController::class, 'updateStatus'])->name('orders.status.update');
+
+Route::apiResource('customers', CustomerController::class)->only(['index', 'show']);
 
 Route::scopeBindings()->group(function (): void {
     Route::post('products/{product}/images', [ProductImageController::class, 'store'])->name('products.images.store');

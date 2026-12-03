@@ -28,7 +28,7 @@ abstract class SaveStoreRequest extends FormRequest
             'name' => [$presence, 'string', 'max:255'],
             'is_primary' => ['sometimes', 'boolean'],
             'is_active' => ['sometimes', 'boolean'],
-            'currency' => ['sometimes', Rule::enum(Currency::class)],
+            'currency' => ['sometimes', Rule::enum(Currency::class)->only([Currency::PLN])],
             'locale' => ['sometimes', 'string', 'regex:/^[a-z]{2}(?:-[A-Z]{2})?$/'],
             'order_number_prefix' => [$presence, 'string', 'regex:/^[A-Z0-9]{2,16}$/', Rule::unique('stores', 'order_number_prefix')->ignore($store)],
             'theme' => ['sometimes', 'array:accent,accent_dark'],

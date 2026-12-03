@@ -15,6 +15,13 @@ trait ValidatesBodyOnly
         return $this->getInputSource()->all();
     }
 
+    protected function validatedInteger(string $key): int
+    {
+        $value = $this->validated($key);
+
+        return is_numeric($value) ? (int) $value : 0;
+    }
+
     protected function validatedString(string $key): string
     {
         $value = $this->validated($key);

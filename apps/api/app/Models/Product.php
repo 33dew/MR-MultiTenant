@@ -7,6 +7,7 @@ use App\Enums\Currency;
 use App\Enums\ProductAvailability;
 use App\Enums\ProductStatus;
 use App\Stores\CurrentStore;
+use App\Support\Money\Money;
 use Database\Factories\ProductFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Scope;
@@ -18,6 +19,9 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Database\Query\JoinClause;
 
+/**
+ * @property Money $price
+ */
 #[Fillable(['name', 'slug', 'sku', 'description', 'status', 'price', 'stock_quantity'])]
 class Product extends Model
 {
