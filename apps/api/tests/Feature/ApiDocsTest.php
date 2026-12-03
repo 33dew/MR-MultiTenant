@@ -91,11 +91,11 @@ it('documents the types the resources really return', function () {
         ->and(data_get($schemas, 'DashboardResource.properties.daily.items.$ref'))->toBe('#/components/schemas/DailySalesResource');
 });
 
-it('still accepts PUT for updates while clients move to PATCH', function () {
+it('accepts updates only as PATCH', function () {
     actingAsAdmin();
     $store = Store::factory()->primary()->create();
 
-    putJson("/api/v1/admin/stores/{$store->id}", ['name' => 'Nowa nazwa'])->assertOk();
+    putJson("/api/v1/admin/stores/{$store->id}", ['name' => 'Nowa nazwa'])->assertMethodNotAllowed();
 });
 
 it('never documents a successful JSON response as a bare string', function () {
@@ -181,4 +181,27 @@ it('documents the guest and the customer checkout as separate variants', functio
         ->and(array_key_exists('address_id', (array) data_get($schemas, 'GuestCheckoutRequest.properties')))->toBeFalse()
         ->and(data_get($schemas, 'CustomerCheckoutRequest.required'))->toBe(['cart_id'])
         ->and(array_keys((array) data_get($schemas, 'CustomerCheckoutRequest.properties')))->toContain('address_id', 'shipping_address', 'email');
+});
+
+it('documents the cart idempotency key and version', function () {
+    Gate::define('viewApiDocs', fn (mixed $user = null): bool => true);
+
+    $spec = getJson('/docs/api.json')->assertOk();
+    $header = collect((array) $spec->json('paths./v1/carts.post.parameters'))->firstWhere('name', 'Idempotency-Key');
+
+    expect(data_get($header, 'in'))->toBe('header')
+        ->and(data_get($header, 'required'))->toBeFalsy()
+        ->and($spec->json('paths./v1/carts.post.requestBody'))->toBeNull()
+        ->and($spec->json('components.schemas.CartResource.properties.version.type'))->toBe('integer')
+        ->and(array_keys((array) $spec->json('components.schemas.CustomerCheckoutRequest.properties')))->toContain('cart_version')
+        ->and($spec->json('components.responses.ConflictException.content.application/json.schema.required'))->toBe(['message', 'reason']);
+});
+
+it('documents whether the storefront store is the primary one', function () {
+    Gate::define('viewApiDocs', fn (mixed $user = null): bool => true);
+
+    $schema = getJson('/docs/api.json')->assertOk()->json('components.schemas.StoreResource');
+
+    expect(data_get($schema, 'properties.is_primary.type'))->toBe('boolean')
+        ->and(data_get($schema, 'required'))->toContain('is_primary');
 });

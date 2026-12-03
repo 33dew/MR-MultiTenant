@@ -24,7 +24,8 @@ final class ConflictExceptionToResponse extends ExceptionToResponseExtension
     {
         $body = new OpenApiObjectType;
         $body->addProperty('message', (new StringType)->setDescription('Why the request conflicts with the current state.'));
-        $body->setRequired(['message']);
+        $body->addProperty('reason', (new StringType)->setDescription('Stable code of the rule that was broken, e.g. `cart_changed` or `cart_checked_out`.'));
+        $body->setRequired(['message', 'reason']);
 
         $schema = Schema::fromType($body);
         assert($schema instanceof Schema);

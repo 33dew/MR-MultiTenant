@@ -42,7 +42,7 @@ return Application::configure(basePath: dirname(__DIR__))
             ? new JsonResponse(['message' => __('errors.unauthenticated')], Response::HTTP_UNAUTHORIZED)
             : null);
         $exceptions->render(fn (ConflictException $exception): JsonResponse => new JsonResponse(
-            ['message' => $exception->getMessage()],
+            ['message' => $exception->getMessage(), 'reason' => $exception->reason],
             Response::HTTP_CONFLICT,
         ));
     })->create();

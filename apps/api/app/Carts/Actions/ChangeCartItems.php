@@ -58,8 +58,9 @@ final readonly class ChangeCartItems
 
             $change($cart);
 
+            $cart->version++;
             $cart->extendLifetime();
-            $cart->touch();
+            $cart->save();
 
             return $cart;
         });

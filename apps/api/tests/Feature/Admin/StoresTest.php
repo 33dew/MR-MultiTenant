@@ -143,7 +143,7 @@ it('refuses to make an inactive store primary', function () {
 it('refuses to delete the primary store', function () {
     $primary = Store::factory()->primary()->create();
 
-    deleteJson("/api/v1/admin/stores/{$primary->id}")->assertConflict();
+    deleteJson("/api/v1/admin/stores/{$primary->id}")->assertConflict()->assertJsonPath('reason', 'primary_store_required');
 
     assertDatabaseHas('stores', ['id' => $primary->id]);
 });

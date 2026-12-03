@@ -18,6 +18,7 @@ final class StoreResource extends JsonResource
             'id' => $this->id,
             'slug' => $this->slug,
             'name' => $this->name,
+            'is_primary' => $this->is_primary,
             'currency' => $this->currency,
             'locale' => $this->locale,
             'theme' => [

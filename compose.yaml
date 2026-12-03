@@ -57,12 +57,14 @@ services:
   queue:
     <<: *php
     command: ["php", "artisan", "queue:listen", "--tries=3"]
+    restart: unless-stopped
     depends_on:
       - api
 
   scheduler:
     <<: *php
     command: ["php", "artisan", "schedule:work"]
+    restart: unless-stopped
     depends_on:
       - api
 
@@ -101,6 +103,24 @@ services:
       timeout: 3s
       retries: 20
 
+  e2e:
+    build:
+      context: docker/playwright
+    profiles: ["e2e"]
+    user: "${HOST_UID:-1000}:${HOST_GID:-1000}"
+    network_mode: service:nginx
+    environment:
+      APP_DOMAIN: ${APP_DOMAIN}
+      CI: ${CI:-}
+    volumes:
+      - .:/app
+      - node_modules:/app/node_modules
+      - playwright_browsers:/ms-playwright
+    depends_on:
+      - nginx
+    working_dir: /app/e2e
+    command: ["sh", "-c", "node_modules/.bin/playwright install --only-shell chromium && node_modules/.bin/playwright test $${E2E_ARGS:-}"]
+
   mailpit:
     image: axllent/mailpit:v1.34
     environment:
@@ -117,3 +137,4 @@ volumes:
   api_client_node_modules:
   session_node_modules:
   pnpm_store:
+  playwright_browsers:

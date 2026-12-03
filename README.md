@@ -54,6 +54,7 @@ make dev         # start the stack
 make reload-db   # drop, migrate and seed the database
 make shell       # shell in the PHP container
 make test        # API tests and frontend type checks
+make e2e         # Playwright end-to-end tests (resets the dev database to seed data)
 make lint        # Pint, PHPStan, Biome, TypeScript
 make fix         # auto-fix code style
 make api-types   # regenerate API types after an API change

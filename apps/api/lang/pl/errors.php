@@ -21,6 +21,7 @@ return [
         'foreign_store' => 'Kategorie muszą należeć do sklepów, do których przypisano produkt.',
     ],
     'cart' => [
+        'changed' => 'Koszyk zmienił się od chwili otwarcia podsumowania (wersja :expected, teraz :actual). Sprawdź go i złóż zamówienie ponownie.',
         'checked_out' => 'To zamówienie zostało już złożone.',
         'empty' => 'Koszyk jest pusty.',
         'product_unavailable' => 'Ten produkt nie jest dostępny w tym sklepie.',

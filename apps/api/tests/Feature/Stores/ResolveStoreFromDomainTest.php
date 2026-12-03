@@ -7,17 +7,18 @@ use Illuminate\Support\Facades\Storage;
 use function Pest\Laravel\getJson;
 use function Pest\Laravel\seed;
 
-it('returns the store for each seeded host', function (string $host, string $slug) {
+it('returns the store for each seeded host', function (string $host, string $slug, bool $primary) {
     seed(StoreSeeder::class);
 
     getJson('/api/v1/store', ['X-Store-Domain' => $host])
         ->assertOk()
         ->assertJsonPath('data.slug', $slug)
+        ->assertJsonPath('data.is_primary', $primary)
         ->assertJsonPath('data.currency', 'PLN');
 })->with([
-    'main store' => ['multitenant.localhost', 'druk-3d'],
-    'car gadgets' => ['auto.multitenant.localhost', 'auto-gadzety'],
-    'toys' => ['zabawki.multitenant.localhost', 'zabawki'],
+    'main store' => ['multitenant.localhost', 'druk-3d', true],
+    'car gadgets' => ['auto.multitenant.localhost', 'auto-gadzety', false],
+    'toys' => ['zabawki.multitenant.localhost', 'zabawki', false],
 ]);
 
 it('returns the store resource shape', function () {
@@ -32,6 +33,7 @@ it('returns the store resource shape', function () {
             'id' => $store->id,
             'slug' => $store->slug,
             'name' => 'Shop',
+            'is_primary' => false,
             'currency' => 'PLN',
             'locale' => 'pl',
             'theme' => ['accent' => '#000000', 'accent_dark' => null],

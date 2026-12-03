@@ -12,5 +12,6 @@ final readonly class CheckoutDetails
         public ?string $email,
         public ?int $addressId,
         public ?ShippingAddress $shippingAddress,
+        public ?int $cartVersion = null,
     ) {}
 }

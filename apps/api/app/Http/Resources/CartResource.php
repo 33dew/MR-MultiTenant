@@ -18,6 +18,7 @@ final class CartResource extends JsonResource
 
         return [
             'id' => $cart->id,
+            'version' => $cart->version,
             'is_guest' => $cart->customer_id === null,
             'currency' => $this->resource->currency,
             'items' => CartLineResource::collection($this->resource->lines),

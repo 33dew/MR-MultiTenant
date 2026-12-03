@@ -12,10 +12,13 @@
       "packages/ui/**",
       "packages/api-client/**",
       "packages/session/**",
+      "e2e/**",
       "*.json",
       "!**/.react-router",
       "!packages/api-client/src/schema.d.ts",
-      "!**/build"
+      "!**/build",
+      "!e2e/playwright-report",
+      "!e2e/test-results"
     ]
   },
   "formatter": {

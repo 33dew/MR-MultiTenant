@@ -23,6 +23,16 @@ class Cart extends Model
     /** @use HasFactory<CartFactory> */
     use HasFactory;
 
+    /** @var array<string, mixed> */
+    protected $attributes = [
+        'version' => 1,
+    ];
+
+    /** @var list<string> */
+    protected $hidden = [
+        'idempotency_key',
+    ];
+
     public static function lifetimeInDays(): int
     {
         return config()->integer('shop.cart.lifetime_days');
@@ -98,6 +108,7 @@ class Cart extends Model
         return [
             'expires_at' => 'datetime',
             'checked_out_at' => 'datetime',
+            'version' => 'integer',
         ];
     }
 }

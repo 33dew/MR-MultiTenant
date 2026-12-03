@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Api\V1;
 
+use App\Carts\CartChanged;
 use App\Carts\CartClosed;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\CheckoutRequest;
@@ -17,6 +18,7 @@ final class CheckoutController extends Controller
     /**
      * @throws ModelNotFoundException
      * @throws CartClosed
+     * @throws CartChanged
      */
     public function __invoke(CheckoutRequest $request, PlaceOrder $placeOrder, CurrentStore $currentStore): JsonResponse
     {

@@ -16,7 +16,7 @@ PORT_SUFFIX := $(if $(filter 80,$(HTTP_PORT)),,:$(HTTP_PORT))
 
 .PHONY: help init env build install key wait-db dev up down stop restart ps logs urls \
 	shell shell-node psql redis-cli tinker artisan composer pnpm \
-	migrate seed reload-db api-types test test-api test-web typecheck lint lint-api lint-web fix clean
+	migrate seed reload-db api-types test test-api test-web typecheck e2e lint lint-api lint-web fix clean
 
 help: ## Show available commands
 	@awk 'BEGIN {FS = ":.*## "} /^[a-zA-Z_-]+:.*## / {printf "  \033[36m%-12s\033[0m %s\n", $$1, $$2}' $(MAKEFILE_LIST)
@@ -115,6 +115,11 @@ test-web: ## Run the frontend unit tests
 
 typecheck: ## Type-check the frontend apps
 	$(COMPOSE) exec storefront pnpm typecheck
+
+e2e: up ## Reset the dev database and run the Playwright tests, e.g. make e2e c="--grep guest"
+	$(PHP) php artisan migrate:fresh --seed --force
+	$(PHP) php artisan cache:clear
+	E2E_ARGS='$(c)' $(COMPOSE) run --rm --build -e E2E_ARGS e2e
 
 lint: lint-api lint-web ## Run all linters and static analysis
 

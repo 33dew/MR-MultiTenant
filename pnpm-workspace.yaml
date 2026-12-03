@@ -4,3 +4,4 @@ packages:
   - packages/ui
   - packages/api-client
   - packages/session
+  - e2e

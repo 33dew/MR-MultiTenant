@@ -19,6 +19,7 @@ use Illuminate\Support\Str;
 
 use function Pest\Laravel\assertDatabaseCount;
 use function Pest\Laravel\getJson;
+use function Pest\Laravel\patchJson;
 use function Pest\Laravel\postJson;
 use function Pest\Laravel\travelTo;
 
@@ -345,4 +346,48 @@ it('escapes markdown in customer data of the confirmation mail', function () {
     expect($html)->not->toContain('href="https://evil.test"')
         ->and($html)->not->toContain('<img src="https://evil.test')
         ->and(html_entity_decode($html))->toContain('[Odbierz nagrodę](https://evil.test)');
+});
+
+it('refuses to check out a cart that changed since the given version', function () {
+    $product = Product::factory()->inStore(shopStore('main'))->create(['stock_quantity' => null]);
+    $cart = filledCart('main.test', [$product->id => 1]);
+    $version = getJson("/api/v1/carts/{$cart}", storefront('main.test'))->json('data.version');
+    assert(is_int($version));
+
+    patchJson("/api/v1/carts/{$cart}/items/{$product->id}", ['quantity' => 2], storefront('main.test'))->assertOk();
+
+    postJson('/api/v1/checkout', [...guestCheckout($cart), 'cart_version' => $version], storefront('main.test'))
+        ->assertConflict()
+        ->assertJsonPath('reason', 'cart_changed');
+    expect(Order::query()->count())->toBe(0);
+
+    postJson('/api/v1/checkout', [...guestCheckout($cart), 'cart_version' => $version + 1], storefront('main.test'))
+        ->assertCreated()
+        ->assertJsonPath('data.items.0.quantity', 2);
+});
+
+it('accepts the cart version only as a JSON integer', function (mixed $version) {
+    $product = Product::factory()->inStore(shopStore('main'))->create(['stock_quantity' => null]);
+    $cart = filledCart('main.test', [$product->id => 1]);
+
+    postJson('/api/v1/checkout', [...guestCheckout($cart), 'cart_version' => $version], storefront('main.test'))
+        ->assertUnprocessable()
+        ->assertJsonValidationErrors('cart_version');
+    expect(Order::query()->count())->toBe(0);
+})->with([
+    'boolean' => [true],
+    'numeric string' => ['1'],
+    'zero' => [0],
+]);
+
+it('names the broken rule in every conflict', function () {
+    $product = Product::factory()->inStore(shopStore('main'))->create(['stock_quantity' => null]);
+    $cart = filledCart('main.test', [$product->id => 1]);
+    postJson('/api/v1/checkout', guestCheckout($cart), storefront('main.test'))->assertCreated();
+
+    postJson("/api/v1/carts/{$cart}/items", ['product_id' => $product->id, 'quantity' => 1], storefront('main.test'))
+        ->assertNotFound();
+    postJson('/api/v1/checkout', [...guestCheckout($cart), 'email' => 'someone@example.com'], storefront('main.test'))
+        ->assertConflict()
+        ->assertJson(['reason' => 'cart_checked_out']);
 });

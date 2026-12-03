@@ -197,6 +197,8 @@ return [
         'quantity' => 'ilość',
         'cart_id' => 'koszyk',
         'address_id' => 'adres',
+        'cart_version' => 'wersja koszyka',
+        'idempotency_key' => 'klucz idempotencji',
         'shipping_address' => 'adres dostawy',
         'shipping_address.full_name' => 'imię i nazwisko',
         'shipping_address.street' => 'ulica',

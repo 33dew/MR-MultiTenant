@@ -121,3 +121,34 @@ jobs:
 
       - name: Build
         run: pnpm -r build
+
+  e2e:
+    name: E2E
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Let the containers write to the checkout
+        run: chmod -R a+rwX .
+
+      - name: Start the stack
+        run: make init
+
+      - name: Playwright
+        run: make e2e
+
+      - name: Upload the Playwright report
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-report
+          path: |
+            e2e/playwright-report
+            e2e/test-results
+          retention-days: 7
+
+      - name: Show the stack logs
+        if: failure()
+        run: docker compose logs --no-color --tail=200

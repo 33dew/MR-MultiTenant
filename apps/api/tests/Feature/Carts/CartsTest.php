@@ -261,3 +261,76 @@ it('does not revive a cart that expired while waiting for the lock', function ()
 it('rejects a malformed authorization header on carts', function () {
     postJson('/api/v1/carts', [], ['X-Store-Domain' => 'main.test', 'Authorization' => 'Bearer'])->assertUnauthorized();
 });
+
+it('returns the same guest cart for the same idempotency key', function () {
+    $headers = [...storefront('main.test'), 'Idempotency-Key' => '5d0f7c1e-2b9a-4c3e-8f1d-6a7b8c9d0e1f'];
+
+    $first = postJson('/api/v1/carts', [], $headers)->assertCreated()->json('data.id');
+
+    postJson('/api/v1/carts', [], $headers)->assertOk()->assertJsonPath('data.id', $first);
+    postJson('/api/v1/carts', [], [...storefront('main.test'), 'Idempotency-Key' => 'a3c1e2f4-6b8d-4e0a-9c2b-1d3f5a7b9c0e'])
+        ->assertCreated()
+        ->assertJsonMissingPath('data.idempotency_key');
+    expect(Cart::query()->count())->toBe(2);
+});
+
+it('scopes the idempotency key to the store', function () {
+    Store::factory()->withDomain('other.test')->create();
+
+    $main = postJson('/api/v1/carts', [], [...storefront('main.test'), 'Idempotency-Key' => '0b6f4c1e-7c55-4c1f-9d0a-2f3b6f1c9a10'])->assertCreated()->json('data.id');
+    $other = postJson('/api/v1/carts', [], [...storefront('other.test'), 'Idempotency-Key' => '0b6f4c1e-7c55-4c1f-9d0a-2f3b6f1c9a10'])->assertCreated()->json('data.id');
+
+    expect($other)->not->toBe($main);
+});
+
+it('opens a new cart for the key once the previous one is checked out or expired', function () {
+    $headers = [...storefront('main.test'), 'Idempotency-Key' => '5d0f7c1e-2b9a-4c3e-8f1d-6a7b8c9d0e1f'];
+    $first = postJson('/api/v1/carts', [], $headers)->json('data.id');
+    Cart::query()->whereKey($first)->update(['checked_out_at' => now()]);
+
+    $second = postJson('/api/v1/carts', [], $headers)->assertCreated()->json('data.id');
+    expect($second)->not->toBe($first);
+
+    travel(Cart::lifetimeInDays() + 1)->days();
+
+    $third = postJson('/api/v1/carts', [], $headers)->assertCreated()->json('data.id');
+    expect($third)->not->toBe($second)
+        ->and(Cart::query()->whereKey($second)->value('idempotency_key'))->toBeNull();
+});
+
+it('ignores the idempotency key for a customer, who always gets the open customer cart', function () {
+    $token = customerToken(Customer::factory()->create());
+    $customerCart = newCart($token);
+
+    postJson('/api/v1/carts', [], [...storefront('main.test', $token), 'Idempotency-Key' => '5d0f7c1e-2b9a-4c3e-8f1d-6a7b8c9d0e1f'])
+        ->assertOk()
+        ->assertJsonPath('data.id', $customerCart);
+});
+
+it('validates the idempotency key', function (string $key) {
+    postJson('/api/v1/carts', [], [...storefront('main.test'), 'Idempotency-Key' => $key])
+        ->assertUnprocessable()
+        ->assertJsonValidationErrors('idempotency_key');
+})->with([
+    'not a uuid' => ['tab-session-1'],
+    'too long' => [str_repeat('a', 256)],
+]);
+
+it('stores only a digest of the idempotency key', function () {
+    $key = '5d0f7c1e-2b9a-4c3e-8f1d-6a7b8c9d0e1f';
+    $cart = postJson('/api/v1/carts', [], [...storefront('main.test'), 'Idempotency-Key' => $key])->json('data.id');
+
+    expect(Cart::query()->whereKey($cart)->value('idempotency_key'))->toBe(hash('sha256', $key));
+});
+
+it('bumps the cart version on every change of its items', function () {
+    $product = Product::factory()->inStore(cartStore())->create(['stock_quantity' => null]);
+    $cart = newCart();
+
+    getJson("/api/v1/carts/{$cart}", storefront('main.test'))->assertJsonPath('data.version', 1);
+    postJson("/api/v1/carts/{$cart}/items", ['product_id' => $product->id, 'quantity' => 1], storefront('main.test'))->assertJsonPath('data.version', 2);
+    patchJson("/api/v1/carts/{$cart}/items/{$product->id}", ['quantity' => 3], storefront('main.test'))->assertJsonPath('data.version', 3);
+    postJson("/api/v1/carts/{$cart}/items", ['product_id' => $product->id + 1000, 'quantity' => 1], storefront('main.test'))->assertUnprocessable();
+    deleteJson("/api/v1/carts/{$cart}/items/{$product->id}", [], storefront('main.test'))->assertJsonPath('data.version', 4);
+    getJson("/api/v1/carts/{$cart}", storefront('main.test'))->assertJsonPath('data.version', 4);
+});

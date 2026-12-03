@@ -28,8 +28,9 @@ final class CheckoutRequestVariants implements DocumentTransformer
         $email = $properties['email'] ?? null;
         $addressId = $properties['address_id'] ?? null;
         $address = $properties['shipping_address'] ?? null;
+        $cartVersion = $properties['cart_version'] ?? null;
 
-        if (! $cartId instanceof Type || ! $email instanceof Type || ! $addressId instanceof Type || ! $address instanceof ObjectType) {
+        if (! $cartVersion instanceof Type || ! $cartId instanceof Type || ! $email instanceof Type || ! $addressId instanceof Type || ! $address instanceof ObjectType) {
             return;
         }
 
@@ -38,12 +39,14 @@ final class CheckoutRequestVariants implements DocumentTransformer
 
         $guest = $this->object([
             'cart_id' => $cartId,
+            'cart_version' => $cartVersion,
             'email' => $email,
             'shipping_address' => $address,
         ], ['cart_id', 'email', 'shipping_address'], 'Guest checkout: email and a shipping address are required.');
 
         $customer = $this->object([
             'cart_id' => $cartId,
+            'cart_version' => $cartVersion,
             'email' => $email,
             'address_id' => $addressId,
             'shipping_address' => $address,

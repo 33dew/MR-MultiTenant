@@ -20,6 +20,7 @@ final class CheckoutRequest extends FormRequest
 
         return [
             'cart_id' => ['required', 'uuid'],
+            'cart_version' => ['nullable', 'integer:strict', 'min:1'],
             'email' => [$guest ? 'required' : 'nullable', 'string', 'email:rfc', 'max:255'],
             'address_id' => [$guest ? 'prohibited' : 'nullable', 'integer', 'min:1'],
             'shipping_address' => ['required_without:address_id', 'prohibits:address_id', 'array:full_name,street,city,postal_code,country_code,phone'],
@@ -37,6 +38,7 @@ final class CheckoutRequest extends FormRequest
         $email = trim($this->validatedString('email'));
         $address = $this->validated('shipping_address');
         $addressId = $this->validated('address_id');
+        $cartVersion = $this->validated('cart_version');
 
         return new CheckoutDetails(
             cartId: mb_strtolower($this->validatedString('cart_id')),
@@ -47,6 +49,7 @@ final class CheckoutRequest extends FormRequest
                 fn (mixed $value): mixed => is_string($value) ? trim($value) : $value,
                 $address,
             )) : null,
+            cartVersion: is_numeric($cartVersion) ? (int) $cartVersion : null,
         );
     }
 

@@ -21,6 +21,7 @@ return [
         'foreign_store' => 'Categories must belong to the stores the product is assigned to.',
     ],
     'cart' => [
+        'changed' => 'The cart has changed since the summary was shown (version :expected, now :actual). Review it and place the order again.',
         'checked_out' => 'This cart has already been checked out.',
         'empty' => 'The cart is empty.',
         'product_unavailable' => 'This product is not available in this store.',

@@ -2,6 +2,7 @@
 
 namespace App\Orders\Actions;
 
+use App\Carts\CartChanged;
 use App\Carts\CartClosed;
 use App\Carts\CartLine;
 use App\Carts\CartPricing;
@@ -67,6 +68,10 @@ final readonly class PlaceOrder
 
         if ($cart->checked_out_at !== null) {
             throw CartClosed::alreadyCheckedOut();
+        }
+
+        if ($details->cartVersion !== null && $details->cartVersion !== $cart->version) {
+            throw CartChanged::sinceVersion($details->cartVersion, $cart->version);
         }
 
         $summary = $this->pricing->summarize($cart, $store, lockProducts: true);
