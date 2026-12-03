@@ -1,0 +1,160 @@
+# Architecture
+
+## Overview
+
+One owner, one API, one database, many storefronts. The main 3D printing store hosts the admin panel and the API; niche stores (car gadgets, toys, …) are separate storefronts on their own domains, served by the same storefront application.
+
+```mermaid
+flowchart LR
+    B[Browser] -->|druk3d / auto / zabawki| SF[Storefront SSR]
+    B -->|admin| AD[Admin SSR]
+    SF -->|Bearer token + X-Store-Domain| API[Laravel API]
+    AD -->|Bearer token + optional X-Store-Id| API
+    API --> PG[(PostgreSQL)]
+    API --> RD[(Redis: cache, queue, sessions)]
+    API -->|SMTP| MP[Mailpit]
+```
+
+## Key decisions
+
+| Decision | Choice | Why |
+|---|---|---|
+| Tenancy model | Multi-storefront, single database, `store_id` on store-owned data | One owner and shared catalogue; separate schemas or databases add cost without isolation benefits here |
+| Store resolution | By host, through a `store_domains` table | A store can have a production domain and a local subdomain at the same time |
+| Store scoping | Global Eloquent scope driven by a `CurrentStore` service | Scoping cannot be forgotten in a single query; admin "all stores" view is the absence of a store context |
+| Catalogue | Global products, assigned to stores through `product_store` | One product can be sold in the main store and a niche store without duplication |
+| Categories | Per store | Each niche store has its own navigation |
+| Customers | One global account, carts and orders per store | Same company, one identity, order history across stores |
+| Admins vs customers | Separate models (`User` for staff, `Customer` for shoppers) | Different lifecycles, fields and permissions |
+| Auth | Sanctum personal access tokens, kept by the SSR server in an encrypted httpOnly cookie (BFF) | Works across unrelated production domains; the browser never sees the token |
+| Money | Integer minor units with a `Money` value object and cast | No floating point errors; currency travels with the amount |
+| API contract | OpenAPI generated from the code (Scramble), TypeScript types generated from the spec | The contract cannot drift from the implementation; frontends get typed clients |
+| Stock | `stock_quantity` nullable, `null` means made to order | Printed products are often produced on demand |
+
+## Data model
+
+```mermaid
+erDiagram
+    stores ||--o{ store_domains : has
+    stores ||--o{ categories : has
+    stores ||--o{ carts : has
+    stores ||--o{ orders : has
+    stores }o--o{ products : product_store
+    categories }o--o{ products : category_product
+    categories ||--o{ categories : parent
+    products ||--o{ product_images : has
+    customers ||--o{ addresses : has
+    customers ||--o{ carts : owns
+    customers ||--o{ orders : places
+    carts ||--o{ cart_items : contains
+    orders ||--o{ order_items : contains
+    products ||--o{ cart_items : in
+    products ||--o{ order_items : in
+```
+
+### Stores
+
+| Table | Columns |
+|---|---|
+| `stores` | `id`, `slug` unique, `name`, `is_primary` (exactly one), `is_active`, `currency` (default `PLN`), `locale`, `order_number_prefix` unique, `theme` jsonb (colours, logo path), timestamps |
+| `store_domains` | `id`, `store_id`, `host` unique, `is_primary`, timestamps |
+
+### Catalogue
+
+| Table | Columns |
+|---|---|
+| `products` | `id`, `name`, `slug` unique, `sku` unique, `description`, `status` (`draft`, `active`, `archived`), `price` (minor units), `stock_quantity` nullable, timestamps, soft deletes |
+| `product_store` | `product_id`, `store_id`, `is_visible`, `position`; primary key on both ids |
+| `categories` | `id`, `store_id`, `parent_id` nullable, `name`, `slug` unique per store, `position`, timestamps |
+| `category_product` | `category_id`, `product_id`; primary key on both ids |
+| `product_images` | `id`, `product_id`, `path`, `alt`, `position`, timestamps |
+
+### Customers and staff
+
+| Table | Columns |
+|---|---|
+| `users` | staff accounts for the admin panel |
+| `customers` | `id`, `email` unique, `password`, `first_name`, `last_name`, `phone` nullable, `registered_store_id`, `email_verified_at`, timestamps |
+| `addresses` | `id`, `customer_id`, `full_name`, `street`, `city`, `postal_code`, `country_code`, `is_default`, timestamps |
+| `personal_access_tokens` | Sanctum, polymorphic: tokens belong to a `User` or a `Customer` |
+
+### Carts and orders
+
+| Table | Columns |
+|---|---|
+| `carts` | `id` uuid, `store_id`, `customer_id` nullable, `expires_at`, timestamps |
+| `cart_items` | `id`, `cart_id`, `product_id`, `quantity`; unique on `cart_id` + `product_id` |
+| `orders` | `id`, `number` unique (store prefix + year + sequence, e.g. `AUTO-2026-000042`), `store_id`, `customer_id` nullable, `email`, `status`, `currency`, `subtotal`, `shipping_total`, `total`, `shipping_address` jsonb, `placed_at`, `paid_at` nullable, timestamps |
+| `order_items` | `id`, `order_id`, `product_id` nullable (set null on delete), `name`, `sku`, `unit_price`, `quantity`, `total` |
+
+Order statuses: `pending` → `paid` → `processing` → `shipped` → `completed`, and `cancelled` from `pending`, `paid` or `processing`. Transitions live in one place, an enum with a `canTransitionTo()` method.
+
+Order items and addresses are snapshots: editing or deleting a product never changes a placed order.
+
+## Store scoping
+
+- `CurrentStore` is a request-scoped service holding the resolved `Store` or nothing.
+- `ResolveStoreFromDomain` middleware (storefront routes) reads `X-Store-Domain`, finds the `store_domains` row, and fails with `404` for an unknown or inactive store.
+- `ResolveStoreFromHeader` middleware (admin routes) reads the optional `X-Store-Id`; without it the admin works across all stores.
+- `BelongsToStore` trait on store-owned models adds a global scope (`where store_id = current`) when a store is set, and fills `store_id` on create.
+- Products are scoped through `product_store` with a dedicated `visibleIn(Store)` scope, because they are not owned by one store.
+
+## Authentication
+
+- Admin: `POST /api/v1/admin/auth/login` returns a token whose tokenable is a `User`.
+- Customer: `POST /api/v1/auth/login` returns a token whose tokenable is a `Customer`.
+- An `EnsureTokenFor` middleware rejects a customer token on admin routes and the other way round.
+- Both React Router apps keep the token in their own encrypted session cookie (`createCookieSessionStorage`) and call the API from loaders and actions. The browser talks only to its own domain.
+
+## API contract
+
+Base path `/api/v1`. JSON only. Laravel API Resources, standard Laravel validation errors (`422` with `message` and `errors`), paginated lists with `data`, `links` and `meta`.
+
+### Storefront (header `X-Store-Domain` required)
+
+| Method | Path | Auth | Purpose |
+|---|---|---|---|
+| GET | `/store` | — | Current store: name, theme, currency, locale |
+| GET | `/categories` | — | Category tree of the store |
+| GET | `/products` | — | Visible products; `category`, `search`, `sort`, `page` |
+| GET | `/products/{slug}` | — | Product details with images |
+| POST | `/carts` | optional | Create a cart, returns its id |
+| GET | `/carts/{cart}` | optional | Cart with items and totals |
+| POST | `/carts/{cart}/items` | optional | Add a product |
+| PATCH | `/carts/{cart}/items/{product}` | optional | Change quantity |
+| DELETE | `/carts/{cart}/items/{product}` | optional | Remove a product |
+| POST | `/checkout` | optional | Place an order from a cart; sends a confirmation email |
+| POST | `/auth/register` | — | Create a customer account |
+| POST | `/auth/login` | — | Customer token |
+| POST | `/auth/logout` | customer | Revoke the token |
+| GET | `/me` | customer | Profile |
+| GET | `/me/orders` | customer | Orders in this store |
+| GET | `/me/orders/{number}` | customer | Order details |
+
+### Admin (prefix `/admin`, admin token, optional `X-Store-Id`)
+
+| Method | Path | Purpose |
+|---|---|---|
+| POST | `/auth/login` | Admin token |
+| POST | `/auth/logout` | Revoke the token |
+| GET | `/me` | Current admin |
+| GET | `/dashboard` | Revenue, order counts and top products, per store or across all |
+| GET, POST, PATCH, DELETE | `/stores`, `/stores/{store}` | Stores with their domains |
+| GET, POST, PATCH, DELETE | `/products`, `/products/{product}` | Products with store assignment |
+| POST, DELETE | `/products/{product}/images`, `/products/{product}/images/{image}` | Image upload and removal |
+| GET, POST, PATCH, DELETE | `/categories`, `/categories/{category}` | Categories of the selected store |
+| GET | `/orders`, `/orders/{order}` | Orders, filter by status, store, date |
+| PATCH | `/orders/{order}/status` | Status transition |
+| GET | `/customers`, `/customers/{customer}` | Customers with their orders |
+
+The generated OpenAPI spec is served at `/docs/api` (Scramble) and turned into TypeScript types for both frontends.
+
+## Seed data
+
+| Store | Local host | Role |
+|---|---|---|
+| Druk 3D | `multitenant.localhost` | primary |
+| Auto gadżety | `auto.multitenant.localhost` | niche |
+| Zabawki | `zabawki.multitenant.localhost` | niche |
+
+An admin account `admin@multitenant.localhost` / `password`, a customer `klient@multitenant.localhost` / `password`, and a catalogue where some products appear in more than one store.

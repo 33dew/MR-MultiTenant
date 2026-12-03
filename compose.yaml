@@ -1,0 +1,104 @@
+name: ${COMPOSE_PROJECT_NAME:-multitenant}
+
+x-node: &node
+  build:
+    context: docker/node
+  environment:
+    APP_DOMAIN: ${APP_DOMAIN}
+    HTTP_PORT: ${HTTP_PORT}
+  volumes:
+    - .:/app
+    - node_modules:/app/node_modules
+    - storefront_node_modules:/app/apps/storefront/node_modules
+    - admin_node_modules:/app/apps/admin/node_modules
+    - pnpm_store:/pnpm-store
+  depends_on:
+    - nginx
+
+x-php: &php
+  build:
+    context: docker/php
+    args:
+      UID: ${HOST_UID:-1000}
+      GID: ${HOST_GID:-1000}
+  volumes:
+    - ./apps/api:/var/www/api
+  depends_on:
+    postgres:
+      condition: service_healthy
+    redis:
+      condition: service_healthy
+
+services:
+  nginx:
+    image: nginx:1.29-alpine
+    ports:
+      - "${HTTP_PORT}:80"
+    environment:
+      APP_DOMAIN: ${APP_DOMAIN}
+    volumes:
+      - ./docker/nginx/default.conf.template:/etc/nginx/templates/default.conf.template:ro
+      - ./docker/nginx/proxy.conf:/etc/nginx/snippets/proxy.conf:ro
+      - ./apps/api/public:/var/www/api/public:ro
+    networks:
+      default:
+        aliases:
+          - api.${APP_DOMAIN}
+
+  api:
+    <<: *php
+
+  queue:
+    <<: *php
+    command: ["php", "artisan", "queue:listen", "--tries=3"]
+    depends_on:
+      - api
+
+  storefront:
+    <<: *node
+    command: ["pnpm", "--filter", "storefront", "dev"]
+
+  admin:
+    <<: *node
+    command: ["pnpm", "--filter", "admin", "dev"]
+
+  postgres:
+    image: postgres:18-alpine
+    ports:
+      - "${DB_FORWARD_PORT}:5432"
+    environment:
+      POSTGRES_DB: ${DB_DATABASE}
+      POSTGRES_USER: ${DB_USERNAME}
+      POSTGRES_PASSWORD: ${DB_PASSWORD}
+    volumes:
+      - postgres_data:/var/lib/postgresql
+      - ./docker/postgres/create-testing-database.sh:/docker-entrypoint-initdb.d/create-testing-database.sh:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${DB_USERNAME} -d ${DB_DATABASE}"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+
+  redis:
+    image: redis:8-alpine
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+
+  mailpit:
+    image: axllent/mailpit:v1.34
+    environment:
+      MP_SMTP_AUTH_ACCEPT_ANY: 1
+      MP_SMTP_AUTH_ALLOW_INSECURE: 1
+
+volumes:
+  postgres_data:
+  redis_data:
+  node_modules:
+  storefront_node_modules:
+  admin_node_modules:
+  pnpm_store:
