@@ -1,4 +1,5 @@
 import { isApiError } from "@multitenant/api-client";
+import { tooManyAttemptsMessage } from "@multitenant/session";
 
 export interface LoginFailure {
   message: string;
@@ -28,14 +29,6 @@ export function parseLogin(
     : { ok: false, failure: { message: "Popraw zaznaczone pola.", email, errors } };
 }
 
-function waitLabel(seconds: number): string {
-  if (seconds < 60) {
-    return `${seconds} s`;
-  }
-
-  return `${Math.ceil(seconds / 60)} min`;
-}
-
 export function loginFailure(error: unknown, email: string): LoginFailure | null {
   if (isApiError(error, 422)) {
     return { message: "Nieprawidłowy e-mail lub hasło.", email, errors: {} };
@@ -43,10 +36,7 @@ export function loginFailure(error: unknown, email: string): LoginFailure | null
 
   if (isApiError(error, 429)) {
     return {
-      message:
-        error.retryAfter === null
-          ? "Zbyt wiele prób logowania. Spróbuj ponownie za chwilę."
-          : `Zbyt wiele prób logowania. Spróbuj ponownie za ${waitLabel(error.retryAfter)}.`,
+      message: tooManyAttemptsMessage(error.retryAfter),
       email,
       errors: {},
     };

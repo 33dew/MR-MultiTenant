@@ -1,10 +1,11 @@
 import { isApiError, unwrap } from "@multitenant/api-client";
+import { requestedNextPath, safeNextPath } from "@multitenant/session";
 import { Alert, Button, TextField } from "@multitenant/ui";
 import { data, Form, redirect, useNavigation, useSearchParams } from "react-router";
 
 import { adminApi } from "~/lib/api.server";
 import { loginFailure, parseLogin } from "~/lib/login";
-import { safeNextPath } from "~/lib/redirects";
+import { nextPathOptions } from "~/lib/redirects";
 import {
   commitSession,
   commitStoreScope,
@@ -20,7 +21,7 @@ export async function loader({ request, url }: Route.LoaderArgs) {
   const session = await sessionFrom(request);
 
   if (tokenOf(session) !== null) {
-    throw redirect(safeNextPath(url.searchParams.get("next")));
+    throw redirect(safeNextPath(url.searchParams.get("next"), nextPathOptions));
   }
 
   return null;
@@ -30,7 +31,7 @@ export function meta() {
   return [{ title: pageTitle("Logowanie") }];
 }
 
-export async function action({ request }: Route.ActionArgs) {
+export async function action({ request, url }: Route.ActionArgs) {
   const form = await request.formData();
   const parsed = parseLogin(form);
 
@@ -56,7 +57,7 @@ export async function action({ request }: Route.ActionArgs) {
     headers.append("Set-Cookie", await commitSession(session));
     headers.append("Set-Cookie", await commitStoreScope(null));
 
-    return redirect(safeNextPath(form.get("next")), { headers });
+    return redirect(requestedNextPath(form, url, nextPathOptions), { headers });
   } catch (error) {
     const failure = loginFailure(error, parsed.email);
 

@@ -15,6 +15,7 @@ x-node: &node
     - admin_node_modules:/app/apps/admin/node_modules
     - ui_node_modules:/app/packages/ui/node_modules
     - api_client_node_modules:/app/packages/api-client/node_modules
+    - session_node_modules:/app/packages/session/node_modules
     - pnpm_store:/pnpm-store
   depends_on:
     - nginx
@@ -114,4 +115,5 @@ volumes:
   admin_node_modules:
   ui_node_modules:
   api_client_node_modules:
+  session_node_modules:
   pnpm_store:

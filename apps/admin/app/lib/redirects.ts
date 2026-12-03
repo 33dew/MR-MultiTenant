@@ -1,28 +1,9 @@
-function hasUnsafeCharacter(value: string): boolean {
-  return [...value].some((character) => {
-    const code = character.charCodeAt(0);
+import { type NextPathOptions, loginHref as sharedLoginHref } from "@multitenant/session";
 
-    return code < 0x20 || code === 0x7f || character === "\\";
-  });
-}
+export const LOGIN_PATH = "/login";
 
-export function safeNextPath(value: FormDataEntryValue | string | null | undefined): string {
-  if (
-    typeof value !== "string" ||
-    !value.startsWith("/") ||
-    value.startsWith("//") ||
-    hasUnsafeCharacter(value) ||
-    value.startsWith("/login") ||
-    value.startsWith("/logout")
-  ) {
-    return "/";
-  }
-
-  return value;
-}
+export const nextPathOptions: NextPathOptions = { blocked: [LOGIN_PATH, "/logout"] };
 
 export function loginHref(url: URL): string {
-  const next = `${url.pathname}${url.search}`;
-
-  return next === "/" ? "/login" : `/login?${new URLSearchParams({ next })}`;
+  return sharedLoginHref(url, LOGIN_PATH);
 }

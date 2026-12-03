@@ -1,5 +1,6 @@
 import { isApiError, unwrap } from "@multitenant/api-client";
-import { redirect } from "react-router";
+import { isSameOrigin } from "@multitenant/session";
+import { data, redirect } from "react-router";
 
 import { signOutHeaders } from "~/lib/admin.server";
 import { adminApi } from "~/lib/api.server";
@@ -25,7 +26,11 @@ async function revoke(request: Request, token: string): Promise<boolean> {
   }
 }
 
-export async function action({ request }: Route.ActionArgs) {
+export async function action({ request, url }: Route.ActionArgs) {
+  if (!isSameOrigin(request, url)) {
+    throw data(null, { status: 403, statusText: "Forbidden" });
+  }
+
   const session = await sessionFrom(request);
   const token = tokenOf(session);
 

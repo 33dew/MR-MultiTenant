@@ -16,10 +16,13 @@ function apiUrl(): string {
 
 const baseUrl = apiUrl();
 
-export function storefrontApi(host: string, request: Request): StorefrontApi {
+export function storefrontApi(host: string, request: Request, token: string | null): StorefrontApi {
   return createApiClient({
     baseUrl,
     scope: { "X-Store-Domain": host },
-    headers: { "X-Forwarded-For": request.headers.get("X-Forwarded-For") ?? undefined },
+    headers: {
+      Authorization: token === null ? undefined : `Bearer ${token}`,
+      "X-Forwarded-For": request.headers.get("X-Forwarded-For") ?? undefined,
+    },
   });
 }

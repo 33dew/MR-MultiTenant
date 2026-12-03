@@ -1,6 +1,6 @@
 import { type ApiClient, createApiClient } from "@multitenant/api-client";
 
-import { requiredEnv } from "./env.server";
+import { requiredEnv } from "@multitenant/session/server";
 
 export type AdminApi = ApiClient;
 

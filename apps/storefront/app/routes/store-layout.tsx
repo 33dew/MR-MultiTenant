@@ -1,4 +1,5 @@
-import { isRouteErrorResponse, Link, Outlet } from "react-router";
+import { Alert } from "@multitenant/ui";
+import { isRouteErrorResponse, Link, Outlet, useRouteLoaderData } from "react-router";
 
 import { skipRevalidationOnListingChanges } from "~/catalogue/revalidation";
 import { useCategories } from "~/catalogue/use-categories";
@@ -11,7 +12,9 @@ import { useStorefront } from "~/store/use-storefront";
 import type { Route } from "./+types/store-layout";
 
 export async function loader({ context }: Route.LoaderArgs) {
-  return { categories: await storefrontOf(context).categories() };
+  const { signedIn, categories, takeFlash } = storefrontOf(context);
+
+  return { categories: await categories(), signedIn, flash: takeFlash() };
 }
 
 export const shouldRevalidate = skipRevalidationOnListingChanges;
@@ -32,10 +35,17 @@ export function meta({ matches, error }: Route.MetaArgs): Route.MetaDescriptors 
 function StoreShell({ children }: { children: React.ReactNode }) {
   const store = useStorefront();
   const categories = useCategories();
+  const data = useRouteLoaderData<typeof loader>("routes/store-layout");
+  const flash = data?.flash ?? null;
 
   return (
     <div className="flex min-h-dvh flex-col">
-      <StoreHeader store={store} categories={categories} />
+      <StoreHeader store={store} categories={categories} signedIn={data?.signedIn ?? false} />
+      {flash !== null && (
+        <div className="mx-auto w-full max-w-content px-4 pt-6 sm:px-6">
+          <Alert tone={flash.tone}>{flash.message}</Alert>
+        </div>
+      )}
       <div className="flex flex-1 flex-col">{children}</div>
       <StoreFooter store={store} />
     </div>

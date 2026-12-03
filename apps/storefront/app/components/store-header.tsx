@@ -1,6 +1,7 @@
 import { StoreLogo } from "@multitenant/ui";
 import { Link, useLocation } from "react-router";
 
+import { ACCOUNT_PATH, loginLinkFor } from "~/account/paths";
 import type { Category } from "~/catalogue/categories";
 import type { Storefront } from "~/store/storefront";
 
@@ -10,9 +11,10 @@ import { SearchForm } from "./search-form";
 export interface StoreHeaderProps {
   store: Storefront;
   categories: readonly Category[];
+  signedIn: boolean;
 }
 
-export function StoreHeader({ store, categories }: StoreHeaderProps) {
+export function StoreHeader({ store, categories, signedIn }: StoreHeaderProps) {
   const location = useLocation();
 
   return (
@@ -25,7 +27,13 @@ export function StoreHeader({ store, categories }: StoreHeaderProps) {
           <StoreLogo name={store.name} logoUrl={store.logoUrl} />
         </Link>
         <SearchForm className="ml-auto hidden w-full max-w-sm md:flex" />
-        <details key={location.key} className="group ml-auto md:hidden">
+        <Link
+          to={signedIn ? ACCOUNT_PATH : loginLinkFor(location.pathname, location.search)}
+          className="ml-auto inline-flex h-9 shrink-0 items-center rounded-full px-3 text-body-sm font-medium text-ink hover:bg-canvas-soft focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent md:ml-0"
+        >
+          {signedIn ? "Moje konto" : "Zaloguj się"}
+        </Link>
+        <details key={location.key} className="group md:hidden">
           <summary className="inline-flex h-9 cursor-pointer list-none items-center rounded-full border border-hairline px-4 text-body-sm text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent [&::-webkit-details-marker]:hidden">
             <span className="group-open:hidden">Menu</span>
             <span className="hidden group-open:inline">Zamknij</span>

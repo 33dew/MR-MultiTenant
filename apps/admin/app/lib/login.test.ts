@@ -47,13 +47,13 @@ describe("loginFailure", () => {
 
   it("tells how long to wait after throttling", () => {
     expect(loginFailure(new ApiError(429, "Too many", {}, 42), "a@b.c")?.message).toBe(
-      "Zbyt wiele prób logowania. Spróbuj ponownie za 42 s.",
+      "Zbyt wiele prób. Spróbuj ponownie za 42 s.",
     );
     expect(loginFailure(new ApiError(429, "Too many", {}, 61), "a@b.c")?.message).toBe(
-      "Zbyt wiele prób logowania. Spróbuj ponownie za 2 min.",
+      "Zbyt wiele prób. Spróbuj ponownie za 2 min.",
     );
     expect(loginFailure(new ApiError(429, "Too many"), "a@b.c")?.message).toBe(
-      "Zbyt wiele prób logowania. Spróbuj ponownie za chwilę.",
+      "Zbyt wiele prób. Spróbuj ponownie za chwilę.",
     );
   });
 

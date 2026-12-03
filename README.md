@@ -22,6 +22,7 @@ apps/
 packages/
   ui/           design tokens and shared React components
   api-client/   typed API client, types generated from the OpenAPI spec
+  session/      shared BFF session: sealed token cookie, safe "next" redirects
 docker/         images and service configuration
 ```
 
