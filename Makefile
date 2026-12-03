@@ -16,7 +16,7 @@ PORT_SUFFIX := $(if $(filter 80,$(HTTP_PORT)),,:$(HTTP_PORT))
 
 .PHONY: help init env build install key wait-db dev up down stop restart ps logs urls \
 	shell shell-node psql redis-cli tinker artisan composer pnpm \
-	migrate seed reload-db test test-api typecheck lint lint-api lint-web fix clean
+	migrate seed reload-db test test-api test-web typecheck lint lint-api lint-web fix clean
 
 help: ## Show available commands
 	@awk 'BEGIN {FS = ":.*## "} /^[a-zA-Z_-]+:.*## / {printf "  \033[36m%-12s\033[0m %s\n", $$1, $$2}' $(MAKEFILE_LIST)
@@ -102,10 +102,13 @@ seed: ## Seed the database
 reload-db: ## Drop all tables, migrate and seed
 	$(PHP) php artisan migrate:fresh --seed
 
-test: test-api typecheck ## Run all tests and type checks
+test: test-api test-web typecheck ## Run all tests and type checks
 
 test-api: ## Run the API test suite, e.g. make test-api c="--filter=Product"
 	$(PHP) php artisan test $(c)
+
+test-web: ## Run the frontend unit tests
+	$(COMPOSE) exec storefront pnpm -r --if-present test
 
 typecheck: ## Type-check the frontend apps
 	$(COMPOSE) exec storefront pnpm typecheck
@@ -124,4 +127,4 @@ fix: ## Auto-fix code style everywhere
 
 clean: ## Remove containers, volumes and dependencies (destroys local data)
 	$(COMPOSE) down -v --remove-orphans
-	rm -rf apps/api/vendor node_modules apps/*/node_modules
+	rm -rf apps/api/vendor node_modules apps/*/node_modules packages/*/node_modules

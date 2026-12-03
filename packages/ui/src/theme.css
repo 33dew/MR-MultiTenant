@@ -1,0 +1,204 @@
+@source "./";
+
+@custom-variant dark {
+  &:where([data-theme="dark"], [data-theme="dark"] *):not(
+    :where([data-theme="dark"] [data-theme="light"], [data-theme="dark"] [data-theme="light"] *)
+  ) {
+    @slot;
+  }
+
+  @media (prefers-color-scheme: dark) {
+    &:where(:not([data-theme="light"], [data-theme="light"] *)) {
+      @slot;
+    }
+  }
+}
+
+:root {
+  color-scheme: light dark;
+
+  --canvas: light-dark(#ffffff, #0b1220);
+  --canvas-soft: light-dark(#f6f8fa, #111a2b);
+  --canvas-warm: light-dark(#f7ede3, #1d1813);
+  --surface: light-dark(#ffffff, #111a2b);
+  --surface-raised: light-dark(#ffffff, #162135);
+  --surface-inverse: light-dark(#0f1b2d, #e8edf4);
+
+  --ink: light-dark(#0f1b2d, #e8edf4);
+  --ink-secondary: light-dark(#2b3a4f, #c3cdd9);
+  --ink-mute: light-dark(#56637a, #97a3b6);
+  --ink-inverse: light-dark(#ffffff, #0f1b2d);
+  --ink-inverse-mute: light-dark(#b4bfcd, #4a5568);
+
+  --hairline: light-dark(#e3e8ee, #233047);
+  --hairline-strong: light-dark(#7d8a9c, #62738e);
+
+  --success: light-dark(#147545, #4cc38a);
+  --warning: light-dark(#8a5a00, #f5c451);
+  --danger: light-dark(#bd2a3c, #ff6b7a);
+  --info: light-dark(#0a63bd, #5aa9ff);
+  --danger-hover: color-mix(in oklab, var(--danger) 88%, var(--ink));
+  --danger-press: color-mix(in oklab, var(--danger) 76%, var(--ink));
+}
+
+:root,
+[data-brand] {
+  --brand-accent: #c2410c;
+  --brand-accent-foreground: #ffffff;
+  --brand-accent-hover: #ab390b;
+  --brand-accent-press: #933109;
+  --brand-accent-text: #b83e0b;
+  --brand-accent-dark: #ff7a33;
+  --brand-accent-dark-foreground: #0f1b2d;
+  --brand-accent-dark-hover: #ff8a4b;
+  --brand-accent-dark-press: #ff9a64;
+  --brand-accent-dark-text: #ff7a33;
+
+  --accent: light-dark(var(--brand-accent), var(--brand-accent-dark));
+  --accent-foreground: light-dark(
+    var(--brand-accent-foreground),
+    var(--brand-accent-dark-foreground)
+  );
+  --accent-hover: light-dark(var(--brand-accent-hover), var(--brand-accent-dark-hover));
+  --accent-press: light-dark(var(--brand-accent-press), var(--brand-accent-dark-press));
+  --accent-text: light-dark(var(--brand-accent-text), var(--brand-accent-dark-text));
+  --accent-soft: color-mix(in oklab, var(--accent) 12%, var(--canvas));
+  --focus-ring: color-mix(in oklab, var(--accent) 35%, transparent);
+}
+
+[data-theme="light"] {
+  color-scheme: light;
+}
+
+[data-theme="dark"] {
+  color-scheme: dark;
+}
+
+@theme inline {
+  --color-*: initial;
+  --color-white: #ffffff;
+  --color-black: #000000;
+
+  --color-canvas: var(--canvas);
+  --color-canvas-soft: var(--canvas-soft);
+  --color-canvas-warm: var(--canvas-warm);
+  --color-surface: var(--surface);
+  --color-surface-raised: var(--surface-raised);
+  --color-surface-inverse: var(--surface-inverse);
+
+  --color-ink: var(--ink);
+  --color-ink-secondary: var(--ink-secondary);
+  --color-ink-mute: var(--ink-mute);
+  --color-ink-inverse: var(--ink-inverse);
+  --color-ink-inverse-mute: var(--ink-inverse-mute);
+
+  --color-hairline: var(--hairline);
+  --color-hairline-strong: var(--hairline-strong);
+
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-accent-hover: var(--accent-hover);
+  --color-accent-press: var(--accent-press);
+  --color-accent-soft: var(--accent-soft);
+  --color-accent-text: var(--accent-text);
+
+  --color-success: var(--success);
+  --color-success-soft: color-mix(in oklab, var(--success) 12%, var(--canvas));
+  --color-warning: var(--warning);
+  --color-warning-soft: color-mix(in oklab, var(--warning) 14%, var(--canvas));
+  --color-danger: var(--danger);
+  --color-danger-hover: var(--danger-hover);
+  --color-danger-press: var(--danger-press);
+  --color-danger-soft: color-mix(in oklab, var(--danger) 12%, var(--canvas));
+  --color-info: var(--info);
+  --color-info-soft: color-mix(in oklab, var(--info) 12%, var(--canvas));
+
+  --color-focus-ring: var(--focus-ring);
+}
+
+@theme {
+  --font-sans:
+    "Inter", ui-sans-serif, system-ui, sans-serif, "Apple Color Emoji", "Segoe UI Emoji",
+    "Segoe UI Symbol", "Noto Color Emoji";
+  --font-display: "Inter", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: ui-monospace, "SF Mono", "JetBrains Mono", Menlo, Consolas, monospace;
+
+  --text-*: initial;
+  --text-display-2xl: 3.5rem;
+  --text-display-2xl--line-height: 1.03;
+  --text-display-2xl--letter-spacing: -0.025em;
+  --text-display-2xl--font-weight: 300;
+  --text-display-xl: 3rem;
+  --text-display-xl--line-height: 1.15;
+  --text-display-xl--letter-spacing: -0.02em;
+  --text-display-xl--font-weight: 300;
+  --text-display-lg: 2rem;
+  --text-display-lg--line-height: 1.1;
+  --text-display-lg--letter-spacing: -0.02em;
+  --text-display-lg--font-weight: 300;
+  --text-display-md: 1.625rem;
+  --text-display-md--line-height: 1.12;
+  --text-display-md--letter-spacing: -0.01em;
+  --text-display-md--font-weight: 300;
+  --text-heading-lg: 1.375rem;
+  --text-heading-lg--line-height: 1.2;
+  --text-heading-lg--letter-spacing: -0.01em;
+  --text-heading-lg--font-weight: 400;
+  --text-heading-md: 1.25rem;
+  --text-heading-md--line-height: 1.4;
+  --text-heading-md--letter-spacing: -0.01em;
+  --text-heading-md--font-weight: 500;
+  --text-heading-sm: 1.125rem;
+  --text-heading-sm--line-height: 1.4;
+  --text-heading-sm--font-weight: 500;
+  --text-body-lg: 1rem;
+  --text-body-lg--line-height: 1.5;
+  --text-body: 0.9375rem;
+  --text-body--line-height: 1.45;
+  --text-body-sm: 0.875rem;
+  --text-body-sm--line-height: 1.4;
+  --text-caption: 0.8125rem;
+  --text-caption--line-height: 1.4;
+  --text-micro: 0.6875rem;
+  --text-micro--line-height: 1.4;
+  --text-micro--letter-spacing: 0.04em;
+
+  --radius-*: initial;
+  --radius-xs: 0.25rem;
+  --radius-sm: 0.375rem;
+  --radius-md: 0.5rem;
+  --radius-lg: 0.75rem;
+  --radius-xl: 1rem;
+
+  --shadow-*: initial;
+  --shadow-raised: 0 1px 3px light-dark(rgb(15 27 45 / 0.08), rgb(0 0 0 / 0.4));
+  --shadow-floating:
+    0 8px 24px light-dark(rgb(15 27 45 / 0.08), rgb(0 0 0 / 0.45)),
+    0 2px 6px light-dark(rgb(15 27 45 / 0.04), rgb(0 0 0 / 0.3));
+
+  --container-content: 75rem;
+}
+
+@layer base {
+  html {
+    background-color: var(--canvas);
+    color: var(--ink);
+    font-family: var(--font-sans);
+    font-feature-settings: "cv11";
+    -webkit-font-smoothing: antialiased;
+  }
+
+  body {
+    font-size: var(--text-body);
+    line-height: var(--text-body--line-height);
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
+
+  ::selection {
+    background-color: var(--accent-soft);
+  }
+}

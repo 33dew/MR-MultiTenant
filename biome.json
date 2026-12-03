@@ -6,7 +6,14 @@
     "useIgnoreFile": true
   },
   "files": {
-    "includes": ["apps/storefront/**", "apps/admin/**", "*.json", "!**/.react-router", "!**/build"]
+    "includes": [
+      "apps/storefront/**",
+      "apps/admin/**",
+      "packages/ui/**",
+      "*.json",
+      "!**/.react-router",
+      "!**/build"
+    ]
   },
   "formatter": {
     "indentStyle": "space",

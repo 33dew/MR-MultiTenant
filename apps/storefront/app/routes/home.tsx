@@ -11,8 +11,8 @@ export function loader({ request }: Route.LoaderArgs) {
 export default function Home({ loaderData }: Route.ComponentProps) {
   return (
     <main className="mx-auto max-w-3xl px-4 py-16">
-      <h1 className="text-3xl font-semibold">Storefront</h1>
-      <p className="mt-2 text-gray-600 dark:text-gray-400">{loaderData.host}</p>
+      <h1 className="text-display-lg">Storefront</h1>
+      <p className="mt-2 text-body text-ink-mute">{loaderData.host}</p>
     </main>
   );
 }

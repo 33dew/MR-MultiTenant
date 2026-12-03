@@ -9,6 +9,7 @@
     "typecheck": "react-router typegen && tsc"
   },
   "dependencies": {
+    "@multitenant/ui": "workspace:*",
     "@react-router/node": "^8.5.3",
     "@react-router/serve": "^8.5.3",
     "isbot": "^5.1.36",
