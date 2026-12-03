@@ -1,0 +1,41 @@
+<?php
+
+namespace App\Http\Requests;
+
+use App\Catalogue\ProductFilters;
+use App\Enums\ProductSort;
+use App\Stores\CurrentStore;
+use Illuminate\Contracts\Validation\ValidationRule;
+use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
+
+final class ListProductsRequest extends FormRequest
+{
+    /** @return array<string, ValidationRule|array<mixed>|string> */
+    public function rules(): array
+    {
+        return [
+            'category' => [
+                'nullable',
+                'string',
+                Rule::exists('categories', 'slug')->where('store_id', app(CurrentStore::class)->id()),
+            ],
+            'search' => ['nullable', 'string', 'max:100'],
+            'sort' => ['nullable', Rule::enum(ProductSort::class)],
+            'page' => ['nullable', 'integer', 'min:1'],
+            'per_page' => ['nullable', 'integer', 'min:1', 'max:48'],
+        ];
+    }
+
+    public function filters(): ProductFilters
+    {
+        $search = $this->string('search')->trim()->toString();
+
+        return new ProductFilters(
+            category: $this->filled('category') ? $this->string('category')->toString() : null,
+            search: $search === '' ? null : $search,
+            sort: $this->enum('sort', ProductSort::class) ?? ProductSort::Position,
+            perPage: $this->filled('per_page') ? $this->integer('per_page') : 24,
+        );
+    }
+}

@@ -41,6 +41,7 @@ services:
       - ./docker/nginx/default.conf.template:/etc/nginx/templates/default.conf.template:ro
       - ./docker/nginx/proxy.conf:/etc/nginx/snippets/proxy.conf:ro
       - ./apps/api/public:/var/www/api/public:ro
+      - ./apps/api/storage/app/public:/var/www/api/storage/app/public:ro
     networks:
       default:
         aliases:

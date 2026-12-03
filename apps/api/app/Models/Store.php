@@ -9,7 +9,9 @@ use Illuminate\Database\Eloquent\Attributes\Scope;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Facades\Storage;
 
 #[Fillable(['slug', 'name', 'is_primary', 'is_active', 'currency', 'locale', 'order_number_prefix', 'theme'])]
 class Store extends Model
@@ -30,6 +32,35 @@ class Store extends Model
     public function domains(): HasMany
     {
         return $this->hasMany(StoreDomain::class);
+    }
+
+    /** @return BelongsToMany<Product, $this, ProductStore, 'pivot'> */
+    public function products(): BelongsToMany
+    {
+        return $this->belongsToMany(Product::class)
+            ->using(ProductStore::class)
+            ->withPivot(['is_visible', 'position']);
+    }
+
+    /** @return HasMany<Category, $this> */
+    public function categories(): HasMany
+    {
+        return $this->hasMany(Category::class);
+    }
+
+    public function themeValue(string $key): ?string
+    {
+        $theme = $this->getAttribute('theme');
+        $value = is_array($theme) ? ($theme[$key] ?? null) : null;
+
+        return is_string($value) ? $value : null;
+    }
+
+    public function logoUrl(): ?string
+    {
+        $path = $this->themeValue('logo_path');
+
+        return $path === null ? null : Storage::disk('public')->url($path);
     }
 
     /** @param  Builder<self>  $query */

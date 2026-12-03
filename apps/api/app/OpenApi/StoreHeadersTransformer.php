@@ -2,6 +2,7 @@
 
 namespace App\OpenApi;
 
+use App\Http\Middleware\EnsureStoreIsSelected;
 use App\Http\Middleware\ResolveStoreFromDomain;
 use App\Http\Middleware\ResolveStoreFromHeader;
 use Dedoc\Scramble\Contracts\OperationTransformer;
@@ -33,8 +34,10 @@ final class StoreHeadersTransformer implements OperationTransformer
             $operation->addParameters([self::header(
                 name: ResolveStoreFromHeader::HEADER,
                 type: new IntegerType,
-                required: false,
-                description: 'Limits the request to one store. Without it the request covers all stores.',
+                required: $storeRequired = in_array(EnsureStoreIsSelected::class, $middleware, true),
+                description: $storeRequired
+                    ? 'Store the request is made for.'
+                    : 'Limits the request to one store. Without it the request covers all stores.',
                 example: 1,
             )]);
         }

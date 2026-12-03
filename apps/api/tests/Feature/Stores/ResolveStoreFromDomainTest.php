@@ -2,6 +2,7 @@
 
 use App\Models\Store;
 use Database\Seeders\StoreSeeder;
+use Illuminate\Support\Facades\Storage;
 
 use function Pest\Laravel\getJson;
 use function Pest\Laravel\seed;
@@ -22,7 +23,7 @@ it('returns the store for each seeded host', function (string $host, string $slu
 it('returns the store resource shape', function () {
     $store = Store::factory()->withDomain('shop.test')->create([
         'name' => 'Shop',
-        'theme' => ['accent' => '#000000'],
+        'theme' => ['accent' => '#000000', 'logo_path' => 'logos/shop.svg'],
     ]);
 
     getJson('/api/v1/store', ['X-Store-Domain' => 'shop.test'])
@@ -33,7 +34,8 @@ it('returns the store resource shape', function () {
             'name' => 'Shop',
             'currency' => 'PLN',
             'locale' => 'pl',
-            'theme' => ['accent' => '#000000'],
+            'theme' => ['accent' => '#000000', 'accent_dark' => null],
+            'logo_url' => Storage::disk('public')->url('logos/shop.svg'),
         ]]);
 });
 

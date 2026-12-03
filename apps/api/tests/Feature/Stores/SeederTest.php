@@ -1,7 +1,9 @@
 <?php
 
+use App\Models\Store;
 use App\Models\User;
 use Database\Seeders\AdminSeeder;
+use Database\Seeders\StoreSeeder;
 use Illuminate\Support\Facades\Hash;
 
 use function Pest\Laravel\seed;
@@ -17,4 +19,15 @@ it('creates the admin account once and keeps a changed password', function () {
 
     expect(Hash::check('rotated-secret', $admin->refresh()->password))->toBeTrue()
         ->and(User::query()->count())->toBe(1);
+});
+
+it('keeps the primary store chosen in the admin when seeding again', function () {
+    seed(StoreSeeder::class);
+
+    Store::query()->where('slug', 'druk-3d')->update(['is_primary' => false]);
+    Store::query()->where('slug', 'auto-gadzety')->update(['is_primary' => true]);
+
+    seed(StoreSeeder::class);
+
+    expect(Store::query()->where('is_primary', true)->pluck('slug')->all())->toBe(['auto-gadzety']);
 });

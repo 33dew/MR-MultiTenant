@@ -13,7 +13,6 @@ class StoreSeeder extends Seeder
         foreach ($this->stores() as $data) {
             $store = Store::query()->updateOrCreate(['slug' => $data['slug']], [
                 'name' => $data['name'],
-                'is_primary' => $data['is_primary'],
                 'is_active' => true,
                 'currency' => Currency::PLN,
                 'locale' => 'pl',
@@ -23,10 +22,14 @@ class StoreSeeder extends Seeder
 
             $store->domains()->updateOrCreate(['host' => $data['host']], ['is_primary' => true]);
         }
+
+        if (! Store::query()->where('is_primary', true)->exists()) {
+            Store::query()->where('slug', 'druk-3d')->update(['is_primary' => true]);
+        }
     }
 
     /**
-     * @return list<array{slug: string, name: string, host: string, is_primary: bool, order_number_prefix: string, theme: array<string, string>}>
+     * @return list<array{slug: string, name: string, host: string, order_number_prefix: string, theme: array<string, string>}>
      */
     private function stores(): array
     {
@@ -35,25 +38,22 @@ class StoreSeeder extends Seeder
                 'slug' => 'druk-3d',
                 'name' => 'Druk 3D',
                 'host' => 'multitenant.localhost',
-                'is_primary' => true,
                 'order_number_prefix' => 'DRUK',
-                'theme' => ['accent' => '#ff6b2c'],
+                'theme' => ['accent' => '#c2410c', 'accent_dark' => '#ff7a33'],
             ],
             [
                 'slug' => 'auto-gadzety',
                 'name' => 'Auto gadżety',
                 'host' => 'auto.multitenant.localhost',
-                'is_primary' => false,
                 'order_number_prefix' => 'AUTO',
-                'theme' => ['accent' => '#1f6feb'],
+                'theme' => ['accent' => '#0f5fa8'],
             ],
             [
                 'slug' => 'zabawki',
                 'name' => 'Zabawki',
                 'host' => 'zabawki.multitenant.localhost',
-                'is_primary' => false,
                 'order_number_prefix' => 'ZAB',
-                'theme' => ['accent' => '#e5484d'],
+                'theme' => ['accent' => '#ffc21a'],
             ],
         ];
     }

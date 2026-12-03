@@ -56,16 +56,16 @@ erDiagram
 
 | Table | Columns |
 |---|---|
-| `stores` | `id`, `slug` unique, `name`, `is_primary` (exactly one), `is_active`, `currency` (default `PLN`), `locale`, `order_number_prefix` unique, `theme` jsonb (colours, logo path), timestamps |
+| `stores` | `id`, `slug` unique, `name`, `is_primary` (exactly one), `is_active`, `currency` (default `PLN`), `locale`, `order_number_prefix` unique, `theme` jsonb (`accent`, `accent_dark` as `#rrggbb`, `logo_path`), timestamps |
 | `store_domains` | `id`, `store_id`, `host` unique, `is_primary`, timestamps |
 
 ### Catalogue
 
 | Table | Columns |
 |---|---|
-| `products` | `id`, `name`, `slug` unique, `sku` unique, `description`, `status` (`draft`, `active`, `archived`), `price` (minor units), `stock_quantity` nullable, timestamps, soft deletes |
+| `products` | `id`, `name`, `slug` unique, `sku` unique, `description`, `status` (`draft`, `active`, `archived`), `price` (minor units), `currency` (default `PLN`), `stock_quantity` nullable, timestamps, soft deletes |
 | `product_store` | `product_id`, `store_id`, `is_visible`, `position`; primary key on both ids |
-| `categories` | `id`, `store_id`, `parent_id` nullable, `name`, `slug` unique per store, `position`, timestamps |
+| `categories` | `id`, `store_id`, `parent_id` nullable, `name`, `slug` unique per store, `position`, timestamps; foreign key (`parent_id`, `store_id`) → (`id`, `store_id`), so a parent always belongs to the same store |
 | `category_product` | `category_id`, `product_id`; primary key on both ids |
 | `product_images` | `id`, `product_id`, `path`, `alt`, `position`, timestamps |
 
@@ -103,7 +103,7 @@ Order items and addresses are snapshots: editing or deleting a product never cha
   - rejects moving a row to another store and updating or deleting a model that belongs to another store than the current one.
 - Bulk writes (`insert`, `upsert`) skip model events, and PostgreSQL `ON CONFLICT` ignores the scope. Store-owned models use them only with an explicit `store_id` and a conflict key containing it.
 - Queued jobs carry the store id and record ids, not serialized store-owned models, and query inside `runAs()`.
-- Exactly one primary store: the partial unique index prevents two; store management (M2) moves the flag atomically and refuses to delete or demote the current primary.
+- Exactly one primary store, always active: the partial unique index prevents two, and `SaveStore` / `DeleteStore` move the flag in a locked transaction, make the first store primary and answer `409` to deleting, demoting or deactivating the current primary.
 - Products are scoped through `product_store` with a dedicated `visibleIn(Store)` scope, because they are not owned by one store.
 
 ## Authentication
@@ -115,15 +115,19 @@ Order items and addresses are snapshots: editing or deleting a product never cha
 
 ## API contract
 
-Base path `/api/v1`. JSON only. Laravel API Resources, standard Laravel validation errors (`422` with `message` and `errors`), paginated lists with `data`, `links` and `meta`.
+Base path `/api/v1`. JSON only. Laravel API Resources, standard Laravel validation errors (`422` with `message` and `errors`), `409` with `message` for a request that breaks a business rule (e.g. deleting the primary store), paginated lists with `data`, `links` and `meta`. Stores and categories are short lists and are not paginated.
+
+Money is `{"amount": <minor units>, "currency": "PLN"}`. Product `availability` is `in_stock`, `out_of_stock` or `made_to_order` (`stock_quantity` is `null`).
+
+Images are stored on the `public` disk. Nginx serves `storage/app/public` under `/storage/` through an `alias` (the directory is mounted read-only into the nginx container), so no `storage:link` symlink is needed. Uploads accept JPEG, PNG and WebP up to 5 MB.
 
 ### Storefront (header `X-Store-Domain` required)
 
 | Method | Path | Auth | Purpose |
 |---|---|---|---|
-| GET | `/store` | — | Current store: name, theme, currency, locale |
+| GET | `/store` | — | Current store: name, currency, locale, `theme` (`accent`, `accent_dark`), `logo_url` |
 | GET | `/categories` | — | Category tree of the store |
-| GET | `/products` | — | Visible products; `category`, `search`, `sort`, `page` |
+| GET | `/products` | — | Active products visible in the store; `category` (slug, includes subcategories), `search` (name or SKU), `sort` (`position`, `newest`, `price`, `-price`, `name`), `page`, `per_page` (max 48); only the main image |
 | GET | `/products/{slug}` | — | Product details with images |
 | POST | `/carts` | optional | Create a cart, returns its id |
 | GET | `/carts/{cart}` | optional | Cart with items and totals |
@@ -139,6 +143,10 @@ Base path `/api/v1`. JSON only. Laravel API Resources, standard Laravel validati
 | GET | `/me/orders/{number}` | customer | Order details |
 
 ### Admin (prefix `/admin`, admin token, optional `X-Store-Id`)
+
+Admin routes live in `routes/api/admin.php`, loaded by one group in `routes/api.php`; M3 adds the admin token middleware to that group. Category routes require `X-Store-Id` and answer `400` without it. With `X-Store-Id`, the product list and the single product routes (including images) only see products assigned to that store; stores ignore the header. Product payloads carry the full set of `category_ids` across stores; each category must belong to a store the product is assigned to. Create and update use separate Form Requests, so the spec shows all fields of an update as optional. Route ids are numeric; anything else is a `404`.
+
+Writes that guard an invariant are serialised: store writes take a PostgreSQL advisory lock (`stores`), category writes a per-store lock (`categories:{store_id}`, covers cycles in the tree and deleting a category that just got a child), product writes lock the product row and recheck the category assignment inside the transaction.
 
 | Method | Path | Purpose |
 |---|---|---|

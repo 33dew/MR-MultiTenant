@@ -20,7 +20,11 @@ final class StoreResource extends JsonResource
             'name' => $this->name,
             'currency' => $this->currency,
             'locale' => $this->locale,
-            'theme' => $this->theme,
+            'theme' => [
+                'accent' => $this->themeValue('accent'),
+                'accent_dark' => $this->themeValue('accent_dark'),
+            ],
+            'logo_url' => $this->logoUrl(),
         ];
     }
 }

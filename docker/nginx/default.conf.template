@@ -18,6 +18,12 @@ server {
         try_files $uri $uri/ /index.php?$query_string;
     }
 
+    location ^~ /storage/ {
+        alias /var/www/api/storage/app/public/;
+        add_header X-Content-Type-Options nosniff always;
+        expires 7d;
+    }
+
     location ~ \.php$ {
         set $php_upstream api:9000;
         fastcgi_pass $php_upstream;
