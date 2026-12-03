@@ -1,0 +1,61 @@
+<?php
+
+namespace App\Models;
+
+use App\Enums\Currency;
+use Database\Factories\StoreFactory;
+use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Attributes\Scope;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+
+#[Fillable(['slug', 'name', 'is_primary', 'is_active', 'currency', 'locale', 'order_number_prefix', 'theme'])]
+class Store extends Model
+{
+    /** @use HasFactory<StoreFactory> */
+    use HasFactory;
+
+    /** @var array<string, mixed> */
+    protected $attributes = [
+        'is_primary' => false,
+        'is_active' => true,
+        'currency' => 'PLN',
+        'locale' => 'pl',
+        'theme' => '{}',
+    ];
+
+    /** @return HasMany<StoreDomain, $this> */
+    public function domains(): HasMany
+    {
+        return $this->hasMany(StoreDomain::class);
+    }
+
+    /** @param  Builder<self>  $query */
+    #[Scope]
+    protected function active(Builder $query): void
+    {
+        $query->where('is_active', true);
+    }
+
+    /** @param  Builder<self>  $query */
+    #[Scope]
+    protected function forHost(Builder $query, string $host): void
+    {
+        $query->whereHas('domains', function (Builder $domains) use ($host): void {
+            $domains->where('host', StoreDomain::normalizeHost($host));
+        });
+    }
+
+    /** @return array<string, string> */
+    protected function casts(): array
+    {
+        return [
+            'is_primary' => 'boolean',
+            'is_active' => 'boolean',
+            'currency' => Currency::class,
+            'theme' => 'array',
+        ];
+    }
+}

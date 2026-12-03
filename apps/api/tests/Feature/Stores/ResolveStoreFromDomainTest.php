@@ -1,0 +1,64 @@
+<?php
+
+use App\Models\Store;
+use Database\Seeders\StoreSeeder;
+
+use function Pest\Laravel\getJson;
+use function Pest\Laravel\seed;
+
+it('returns the store for each seeded host', function (string $host, string $slug) {
+    seed(StoreSeeder::class);
+
+    getJson('/api/v1/store', ['X-Store-Domain' => $host])
+        ->assertOk()
+        ->assertJsonPath('data.slug', $slug)
+        ->assertJsonPath('data.currency', 'PLN');
+})->with([
+    'main store' => ['multitenant.localhost', 'druk-3d'],
+    'car gadgets' => ['auto.multitenant.localhost', 'auto-gadzety'],
+    'toys' => ['zabawki.multitenant.localhost', 'zabawki'],
+]);
+
+it('returns the store resource shape', function () {
+    $store = Store::factory()->withDomain('shop.test')->create([
+        'name' => 'Shop',
+        'theme' => ['accent' => '#000000'],
+    ]);
+
+    getJson('/api/v1/store', ['X-Store-Domain' => 'shop.test'])
+        ->assertOk()
+        ->assertExactJson(['data' => [
+            'id' => $store->id,
+            'slug' => $store->slug,
+            'name' => 'Shop',
+            'currency' => 'PLN',
+            'locale' => 'pl',
+            'theme' => ['accent' => '#000000'],
+        ]]);
+});
+
+it('matches the host case-insensitively and ignores the port', function () {
+    $store = Store::factory()->withDomain('shop.test')->create();
+
+    getJson('/api/v1/store', ['X-Store-Domain' => 'Shop.TEST:3000'])
+        ->assertOk()
+        ->assertJsonPath('data.id', $store->id);
+});
+
+it('responds with 404 for an unknown domain', function () {
+    Store::factory()->withDomain('shop.test')->create();
+
+    getJson('/api/v1/store', ['X-Store-Domain' => 'unknown.test'])->assertNotFound();
+});
+
+it('responds with 404 without the domain header', function () {
+    Store::factory()->withDomain('shop.test')->create();
+
+    getJson('/api/v1/store')->assertNotFound();
+});
+
+it('responds with 404 for an inactive store', function () {
+    Store::factory()->inactive()->withDomain('shop.test')->create();
+
+    getJson('/api/v1/store', ['X-Store-Domain' => 'shop.test'])->assertNotFound();
+});
