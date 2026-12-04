@@ -89,6 +89,9 @@ async function storefront(browser: Browser): Promise<void> {
   await page.goto(`${hosts.auto}/`);
   await shoot(browser, page, "storefront-niche-home");
 
+  await page.goto(`${hosts.toys}/`);
+  await shoot(browser, page, "storefront-toys-home");
+
   await page.goto(`${hosts.main}/p/${product.slug}`);
   await shoot(browser, page, "storefront-product");
 
@@ -142,8 +145,19 @@ async function admin(browser: Browser): Promise<void> {
 
   await section("Sklepy").click();
   await page.getByRole("link", { name: "Auto gadżety" }).first().click();
-  await page.getByRole("heading", { level: 1, name: /Auto gadżety/ }).waitFor();
+  await page.getByRole("heading", { level: 2, name: /Motyw/ }).waitFor();
   await shoot(browser, page, "admin-store-theme", true);
+
+  await section("Strony").click();
+  await page.getByRole("heading", { level: 1, name: "Strony" }).waitFor();
+
+  await page
+    .getByRole("form", { name: "Strony sklepu" })
+    .getByRole("button", { name: "Auto gadżety" })
+    .click();
+  await page.getByRole("link", { name: "Edytuj: Strona główna" }).click();
+  await page.frameLocator("#preview-frame").getByRole("heading", { level: 1 }).waitFor();
+  await shoot(browser, page, "admin-page-editor");
   await page.context().close();
 }
 

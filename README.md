@@ -6,14 +6,18 @@ A multi-storefront e-commerce platform. One owner runs a main 3D printing shop a
 
 The problem it solves: niche shops sell partly the same products as the main shop. A separate install per shop would duplicate the catalogue, stock and customer accounts, and the owner would have to log in to several admin panels. Here products and stock are shared, while carts, orders, categories and themes belong to a store. The admin works across all stores or switches to one.
 
+The shops do not differ only by colour. Each one has a theme preset that changes the radii, the heading style and the navigation, and a home page that the owner builds from blocks in a visual editor.
+
 ![Main store home page](docs/screenshots/storefront-home-light.webp)
 
 ## Screenshots
 
 | | |
 |---|---|
-| ![Main store, dark mode](docs/screenshots/storefront-home-dark.webp) | ![Niche store home page](docs/screenshots/storefront-niche-home.webp) |
-| Main store, dark mode | Niche store with its own theme and categories |
+| ![Car gadgets store](docs/screenshots/storefront-niche-home.webp) | ![Toy store](docs/screenshots/storefront-toys-home.webp) |
+| Car gadgets store: `auto` preset, dark hero | Toy store: `zabawki` preset |
+| ![Main store, dark mode](docs/screenshots/storefront-home-dark.webp) | ![Page editor](docs/screenshots/admin-page-editor.webp) |
+| Main store, dark mode | Home page editor (Puck) in the admin |
 | ![Product page](docs/screenshots/storefront-product.webp) | ![Cart](docs/screenshots/storefront-cart.webp) |
 | Product page | Cart |
 | ![Checkout](docs/screenshots/storefront-checkout.webp) | ![Order confirmation](docs/screenshots/storefront-confirmation.webp) |
@@ -21,19 +25,20 @@ The problem it solves: niche shops sell partly the same products as the main sho
 | ![Admin dashboard](docs/screenshots/admin-dashboard.webp) | ![Admin orders](docs/screenshots/admin-orders.webp) |
 | Admin dashboard, all stores | Orders with filters |
 | ![Admin product](docs/screenshots/admin-product.webp) | ![Admin store theme](docs/screenshots/admin-store-theme.webp) |
-| Product with store assignment | Store settings with a live theme preview |
+| Product with store assignment | Store settings with a preset and a live theme preview |
 
 <p>
   <img src="docs/screenshots/storefront-home-phone.webp" alt="Main store home page on a phone" width="260">
   <img src="docs/screenshots/storefront-product-phone.webp" alt="Product page on a phone" width="260">
 </p>
 
-Screenshots are generated from seed data with `make screenshots`. The photographs on the main store's home page come from Wikimedia Commons under Creative Commons licences and are credited on the store's `/zdjecia` page. Product images are generated placeholders.
+Screenshots are generated from seed data with `make screenshots`. Product images are generated placeholders.
 
 ## Features
 
 **Storefront** (one React Router app for every store, the store is resolved from the host)
-- Per-store theme (accent colour for light and dark mode, logo), categories and catalogue.
+- Per-store theme: a preset (`druk`, `auto`, `zabawki`) that sets radii, heading style and navigation, an accent colour for light and dark mode, and a logo.
+- Home pages built from blocks (hero, category tiles, product grids, banners, link tiles), with a default layout per preset when no page is published.
 - Category listings with sorting and pagination, search, product pages with stock status.
 - Cart for guests and customers; a guest cart is merged into the customer's cart on sign-in.
 - Checkout for guests and signed-in customers with saved addresses; the order confirmation is sent by e-mail.
@@ -43,11 +48,13 @@ Screenshots are generated from seed data with `make screenshots`. The photograph
 - Store switcher: all stores at once or one store, kept in the session.
 - Dashboard with revenue, order counts and a daily revenue chart.
 - Products with images, stock or made-to-order, and assignment to stores and their categories.
-- Per-store category trees, orders with status changes (cancelling returns stock), customers, stores with domains and themes.
+- Per-store category trees, orders with status changes (cancelling returns stock), customers, stores with domains, presets and themes.
+- Page editor (Puck) with a live preview in the edited store's preset and accent: drafts, publishing, unpublishing, an unsaved changes guard and conflict handling when two people edit one page.
 
 **API** (`/api/v1`, documented with OpenAPI at `/docs/api`)
 - Storefront endpoints scoped by the `X-Store-Domain` header, admin endpoints with an optional `X-Store-Id`.
 - Separate token types for customers and staff (Sanctum), rate-limited login with lockout.
+- Store pages: drafts with an optimistic version, publishing, a cached public endpoint for the published version.
 - Validation and business rule errors in Polish or English. Conflicts are `409` with a stable `reason` code.
 
 ## Architecture
@@ -67,7 +74,7 @@ flowchart LR
 |---|---|
 | API | Laravel 13, PHP 8.5, PostgreSQL 18, Redis 8, Sanctum, Scramble |
 | Storefront and admin | React Router 8 (framework mode, SSR), Tailwind CSS 4 |
-| Shared packages | design tokens and components, typed API client, BFF session helpers |
+| Shared packages | design tokens and components, page blocks (Puck), typed API client, BFF session helpers |
 | Quality | Pest, PHPStan (Larastan, level max), Pint, Biome, TypeScript strict, Vitest, Playwright |
 | Local infrastructure | Docker Compose, nginx, Mailpit |
 
@@ -87,16 +94,22 @@ The full design (data model, scoping rules, auth, API contract) is in [`docs/arc
 
 **OpenAPI from the code, TypeScript types from the spec.** Scramble generates the spec from controllers, form requests and resources, with a few extensions for headers, conflict responses and checkout variants. `openapi-typescript` turns the spec into the types of the shared API client (`make api-types`). A test fails when a response is documented loosely, so the frontends do not drift from the API.
 
+**One block configuration for the editor and the storefront.** `packages/blocks` holds the Puck configuration and the block components. The admin passes it to the editor, the storefront passes it to `Render` and imports nothing else from Puck, so the editor never reaches the shop's bundle. The admin loads the editor only in the browser, after hydration. Blocks are styled only with theme tokens, so the same block looks different in each preset. Block data (products, categories) is fetched on the server before rendering: the loader collects the sources from the page, fetches hand-picked products with a single `slugs[]` request and passes the results in. A failing source hides its block instead of failing the page. Links in blocks are limited to storefront paths and fragments.
+
+**Pages as draft and published JSON.** A page keeps its draft and its published document, with the title snapshotted at publication. Saving a draft sends the version the editor loaded, and a different version is `409 page_changed`, also after the page was deleted and recreated, because deletion is soft and the version keeps growing. The API checks the document's structure and allows only known block types. The public endpoint reads through a cache keyed by a per-page generation. Publishing, unpublishing and deleting bump the generation after the commit, so a late cache write cannot bring back an unpublished page.
+
 ## Tests and quality
 
-- 320 API tests in Pest (feature tests on PostgreSQL, unit tests).
-- 425 frontend unit tests in Vitest across both apps and the shared packages.
-- 5 Playwright end-to-end scenarios on the running stack:
+- 372 API tests in Pest (feature tests on PostgreSQL, unit tests).
+- 550 frontend unit tests in Vitest across both apps and the shared packages.
+- 8 Playwright end-to-end scenarios on the running stack:
   - guest checkout with the confirmation mail checked in Mailpit;
   - customer checkout to a saved address;
   - admin order handling with restocking on cancellation;
   - a product visible only in the store it was added to;
-  - `404` for a product of another store.
+  - `404` for a product of another store;
+  - an admin publishes a new hero heading that only the edited store shows;
+  - a stale editor tab gets a conflict instead of overwriting the page, also after the page reloaded behind it.
 - PHPStan at level max, Pint, Biome and strict TypeScript with no warnings.
 - GitHub Actions runs three jobs:
   - API: Pint, PHPStan, tests;
@@ -155,7 +168,8 @@ apps/
   storefront/   customer-facing stores, resolved by domain
   admin/        admin panel with a per-store switcher
 packages/
-  ui/           design tokens and shared React components
+  ui/           design tokens, store presets and shared React components
+  blocks/       page blocks: Puck configuration, block data loading
   api-client/   typed API client, types generated from the OpenAPI spec
   session/      shared BFF session: sealed token cookie, safe "next" redirects
 e2e/            Playwright end-to-end tests and the screenshot script
@@ -168,6 +182,7 @@ docs/           architecture, roadmap, design system, screenshots
 The MVP is complete ([roadmap](docs/roadmap.md)). Planned next:
 - payments with Stripe Checkout and webhooks;
 - product variants (material, colour) and per-store prices;
+- more page types than the home page and image picking in blocks;
 - single sign-on across the stores' domains;
 - real product photography;
 - concurrency tests on separate database connections;

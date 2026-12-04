@@ -1,6 +1,6 @@
 # Roadmap
 
-Status: M0–M8 are done; the MVP is complete. Every task ended with `make lint` and `make test` passing and a code review. Tests were written together with the code they cover.
+Status: M0–M9 are done; the MVP is complete and redesigned. Every task ended with `make lint` and `make test` passing and a code review. Tests were written together with the code they cover.
 
 ## M0. Foundations — done
 
@@ -61,11 +61,11 @@ Built: `DESIGN.md`, Tailwind 4 tokens and React components in `packages/ui`, lig
 
 ## M6. Storefront UI — done
 
-Built: host-resolved stores with their themes, home pages (a photographic one for the main store), category, search and product pages, cart, checkout for guests and customers, order confirmation, account with orders and addresses, photo credits page.
+Built: host-resolved stores with their themes, home pages built from Puck blocks (`packages/blocks`) with a per-preset default layout, category, search and product pages, cart, checkout for guests and customers, order confirmation, account with orders and addresses, three presets (druk, auto, zabawki) in light and dark.
 
 - Store resolved by host on the server, theme applied per store.
 - Home, category listing, product page, cart, checkout, order confirmation, account with orders.
-- A photography-led home page for the main store.
+- Home pages rendered from the published page JSON, or a default layout per preset.
 
 ## M7. Admin UI — done
 
@@ -81,13 +81,18 @@ Built: Playwright end-to-end tests in `e2e/` run by `make e2e` in a Compose serv
 - Playwright end-to-end tests: browse, add to cart, checkout, see the order in the admin.
 - GitHub Actions: lint, static analysis, tests, type checks, build.
 
+## M9. Redesign and page builder — done
+
+Built: a new design system (Archivo and IBM Plex Mono, tokens in `light-dark()`), store presets `druk`, `auto` and `zabawki`, every storefront and admin screen redesigned, store pages with drafts, publishing and a generation-keyed cache, `packages/blocks` shared by the Puck editor in the admin and the server-side render in the storefront, a batch `slugs[]` product filter, end-to-end tests for publishing and edit conflicts.
+
 ## Later
 
 - Stripe Checkout and webhooks (`payments` table, `paid` transition from the webhook).
 - Variants for material and colour.
 - Per-store price overrides on `product_store`.
 - Single sign-on across unrelated domains.
-- Real product photography instead of the generated placeholders and the illustrative Wikimedia Commons photos on the home page.
+- Real product photography instead of the generated placeholders.
 - Concurrency tests on separate database connections (checkout, cart idempotency, store deletion), outside the per-test transaction.
 - A transactional outbox for e-mails: the mail is written in the order's transaction and sent by a relay, so an unavailable queue delays it instead of dropping it.
+- Page types other than the home page, image picking in blocks.
 - Full-text search, image processing, deployment.
