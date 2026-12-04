@@ -1,10 +1,10 @@
 import { isApiError, unwrap } from "@multitenant/api-client";
 import { requestedNextPath, safeNextPath } from "@multitenant/session";
 import { TextField } from "@multitenant/ui";
-import { data, Link, redirect } from "react-router";
+import { data, redirect } from "react-router";
 
 import { loginFailure, parseLogin } from "~/account/auth-forms";
-import { LOGIN_PATH, nextPathOptions, REGISTER_PATH, withNext } from "~/account/paths";
+import { nextPathOptions } from "~/account/paths";
 import { claimNotice } from "~/cart/cart";
 import { claimCartAfterSignIn } from "~/cart/cart-session.server";
 import { pageMeta } from "~/catalogue/meta";
@@ -67,24 +67,12 @@ export async function action({ request, context, url }: Route.ActionArgs) {
 export default function Login({ loaderData, actionData }: Route.ComponentProps) {
   return (
     <AuthCard
-      title="Zaloguj się"
-      description="Jedno konto działa we wszystkich naszych sklepach."
-      action={withNext(LOGIN_PATH, loaderData.next)}
+      mode="login"
       next={loaderData.next}
       failure={actionData?.message}
       submitLabel="Zaloguj się"
       pendingLabel="Logowanie…"
-      footer={
-        <>
-          Nie masz konta?{" "}
-          <Link
-            to={withNext(REGISTER_PATH, loaderData.next)}
-            className="text-accent-text underline-offset-4 hover:underline"
-          >
-            Załóż konto
-          </Link>
-        </>
-      }
+      footer="Nie masz konta? Możesz też zamówić jako gość — koszyk czeka na Ciebie."
     >
       <TextField
         label="E-mail"

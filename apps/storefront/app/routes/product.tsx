@@ -1,15 +1,21 @@
-import { fetchProduct } from "~/catalogue/catalogue.server";
+import { Breadcrumbs, cx, StockAvailability, stockStatus } from "@multitenant/ui";
+import { Link } from "react-router";
+
+import { fetchProduct, fetchProducts } from "~/catalogue/catalogue.server";
 import { categoryHref, categoryPath } from "~/catalogue/categories";
+import { DEFAULT_SORT } from "~/catalogue/listing";
 import { pageMeta } from "~/catalogue/meta";
 import { excerpt, sortedImages } from "~/catalogue/product";
-import { AvailabilityBadge } from "~/components/availability-badge";
-import { Breadcrumbs, type Crumb } from "~/components/breadcrumbs";
 import { AddToCart } from "~/components/cart/add-to-cart";
 import { Price } from "~/components/price";
+import { ProductGrid, productStock } from "~/components/product-card";
 import { ProductGallery } from "~/components/product-gallery";
 import { storefrontOf } from "~/store/storefront.server";
+import { useStorefront, useStorePreset } from "~/store/use-storefront";
 
 import type { Route } from "./+types/product";
+
+const RELATED_COUNT = 4;
 
 export async function loader({ context, request, params }: Route.LoaderArgs) {
   const { api, categories } = storefrontOf(context);
@@ -18,12 +24,23 @@ export async function loader({ context, request, params }: Route.LoaderArgs) {
     categories(),
   ]);
   const [primaryCategory] = product.categories ?? [];
+  const path = primaryCategory === undefined ? [] : categoryPath(tree, primaryCategory.slug);
+  const category = path.at(-1);
+  const related =
+    category === undefined
+      ? []
+      : (
+          await fetchProducts(
+            api,
+            { category: category.slug, sort: DEFAULT_SORT, page: 1 },
+            request.signal,
+            RELATED_COUNT + 1,
+          )
+        ).data
+          .filter((item) => item.id !== product.id)
+          .slice(0, RELATED_COUNT);
 
-  return {
-    product,
-    images: sortedImages(product.images),
-    categoryPath: primaryCategory === undefined ? [] : categoryPath(tree, primaryCategory.slug),
-  };
+  return { product, images: sortedImages(product.images), categoryPath: path, related };
 }
 
 export function meta({ loaderData, matches }: Route.MetaArgs): Route.MetaDescriptors {
@@ -33,44 +50,110 @@ export function meta({ loaderData, matches }: Route.MetaArgs): Route.MetaDescrip
   });
 }
 
+function StockNote({ status }: { status: ReturnType<typeof stockStatus> }) {
+  if (status === "order") {
+    return "Drukujemy po opłaceniu zamówienia. Czas liczymy od zaksięgowania płatności.";
+  }
+
+  if (status === "low") {
+    return "Ostatnie sztuki w magazynie.";
+  }
+
+  return status === "in" ? "Wysyłamy z magazynu." : "Chwilowo niedostępny.";
+}
+
 export default function ProductPage({ loaderData }: Route.ComponentProps) {
-  const { product, images, categoryPath: path } = loaderData;
-  const crumbs: Crumb[] = [
-    { label: "Strona główna", to: "/" },
-    ...path.map((category) => ({ label: category.name, to: categoryHref(category) })),
-    { label: product.name },
-  ];
+  const store = useStorefront();
+  const preset = useStorePreset();
+  const { product, images, categoryPath: path, related } = loaderData;
+  const stock = productStock(product);
+  const status = stockStatus(stock);
+  const category = path.at(-1);
+  const description = product.description?.trim() ?? "";
+  const purchase = (
+    <AddToCart
+      product={product}
+      className="max-md:fixed max-md:inset-x-0 max-md:bottom-0 max-md:z-20 max-md:border-t max-md:border-line max-md:bg-surface max-md:px-4 max-md:pt-3 max-md:pb-4"
+      formClassName="max-md:flex-nowrap"
+    />
+  );
 
   return (
-    <main className="mx-auto flex w-full max-w-content flex-col gap-8 px-4 py-10 sm:px-6 sm:py-14">
-      <Breadcrumbs items={crumbs} />
-      <div className="grid gap-10 lg:grid-cols-2 lg:gap-16">
-        <ProductGallery images={images} name={product.name} />
-        <div className="flex flex-col gap-6">
-          <div className="flex flex-col gap-3">
-            <h1 className="text-display-lg">{product.name}</h1>
-            <p className="text-caption text-ink-mute">SKU {product.sku}</p>
-          </div>
-          <div className="flex flex-wrap items-center gap-4">
-            <Price money={product.price} className="text-display-md text-ink" />
-            <AvailabilityBadge value={product.availability} />
-          </div>
-          <AddToCart product={product} />
-          {product.description !== null && product.description.trim() !== "" && (
-            <section
-              aria-labelledby="product-description"
-              className="flex flex-col gap-3 border-t border-hairline pt-6"
-            >
-              <h2 id="product-description" className="text-heading-sm">
-                Opis
-              </h2>
-              <p className="text-body-lg whitespace-pre-line text-ink-secondary">
-                {product.description}
-              </p>
-            </section>
-          )}
+    <main className="shell pt-4 max-md:pb-28 md:pt-8">
+      <Breadcrumbs
+        items={[
+          { label: store.name, href: "/" },
+          ...path.map((item) => ({ label: item.name, href: categoryHref(item) })),
+          { label: product.name },
+        ]}
+      />
+      <div className="mt-5 flex flex-wrap items-start gap-x-16 gap-y-8 md:mt-6">
+        <div className="min-w-0 flex-[7_1_560px] max-md:-mx-4 max-md:flex-[1_1_100%]">
+          <ProductGallery images={images} name={product.name} preset={preset} />
         </div>
+        <section
+          aria-labelledby="product-name"
+          className="flex min-w-0 flex-[5_1_420px] flex-col gap-6 md:gap-7"
+        >
+          <div className="flex flex-col gap-3">
+            <p className="mono text-xs text-ink-3">SKU {product.sku}</p>
+            <h1
+              id="product-name"
+              className="heading text-[2.125rem] leading-none md:text-[2.75rem] lg:text-[3.25rem] preset-zabawki:lg:text-[3.75rem] preset-auto:lg:text-[2.75rem]"
+            >
+              {product.name}
+            </h1>
+            {description !== "" && (
+              <p className="whitespace-pre-line text-ink-2 preset-zabawki:text-lg">{description}</p>
+            )}
+          </div>
+          <div
+            className={cx(
+              "flex flex-col gap-4",
+              preset === "zabawki"
+                ? "rounded-md border-2 border-ink bg-surface p-5 sm:px-6"
+                : "border-y border-line py-6 preset-auto:border-y-2 preset-auto:border-ink",
+            )}
+          >
+            <div className="flex flex-wrap items-baseline justify-between gap-3">
+              <Price
+                money={product.price}
+                className="price text-[1.625rem] md:text-[2.25rem] preset-auto:md:text-[2.125rem]"
+              />
+              {preset !== "druk" && (
+                <StockAvailability stock={stock} className="text-[0.9375rem]" />
+              )}
+            </div>
+            {preset === "druk" && (
+              <div
+                className={cx(
+                  "flex flex-col gap-1.5 rounded-sm px-4 py-3.5",
+                  status === "order" ? "bg-accent-soft" : "bg-sunk",
+                )}
+              >
+                <StockAvailability stock={stock} className="text-[0.9375rem]" />
+                <span className="text-sm text-ink-2">
+                  <StockNote status={status} />
+                </span>
+              </div>
+            )}
+            {purchase}
+          </div>
+        </section>
       </div>
+      {category !== undefined && related.length > 0 && (
+        <section aria-labelledby="related" className="mt-20 md:mt-30">
+          <div className="mb-7 flex flex-wrap items-baseline justify-between gap-4 border-b border-ink pb-4">
+            <h2 id="related" className="heading text-h3 md:text-h2">
+              Więcej z kategorii {category.name}
+            </h2>
+            <Link to={categoryHref(category)} className="link text-sm text-ink">
+              Wszystkie: {category.name}
+            </Link>
+          </div>
+          <ProductGrid products={related} />
+        </section>
+      )}
     </main>
   );
 }

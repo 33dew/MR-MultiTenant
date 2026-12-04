@@ -1,14 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { availability, excerpt, productHref, sortedImages } from "./product";
-
-describe("availability", () => {
-  it("has a Polish label for every state", () => {
-    expect(availability.in_stock.label).toBe("Dostępny");
-    expect(availability.out_of_stock.label).toBe("Niedostępny");
-    expect(availability.made_to_order.label).toBe("Na zamówienie");
-  });
-});
+import { excerpt, productHref, sortedImages } from "./product";
 
 describe("productHref", () => {
   it("links to the product page", () => {

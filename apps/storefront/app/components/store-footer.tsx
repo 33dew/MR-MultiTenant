@@ -1,32 +1,97 @@
+import { cx, StoreLogo, type StorePreset } from "@multitenant/ui";
+import type { ReactNode } from "react";
 import { Link } from "react-router";
 
-import { PHOTO_CREDITS_PATH } from "~/home/photos";
+import { ACCOUNT_PATH, LOGIN_PATH, REGISTER_PATH } from "~/account/paths";
+import { CART_PATH } from "~/cart/cart";
+import { type Category, categoryHref } from "~/catalogue/categories";
+import { CATALOGUE_PATH } from "~/catalogue/listing";
 import type { Storefront } from "~/store/storefront";
+
+const FOOTER_CATEGORIES = 6;
+
+function FooterNav({
+  label,
+  heading,
+  links,
+}: {
+  label: string;
+  heading: ReactNode;
+  links: ReadonlyArray<{ to: string; label: string }>;
+}) {
+  return (
+    <nav aria-label={label} className="flex flex-[1_1_160px] flex-col gap-2.5">
+      <p className="eyebrow mb-1 text-ink-3">{heading}</p>
+      {links.map((link) => (
+        <Link
+          key={link.to}
+          to={link.to}
+          className="self-start text-sm text-ink no-underline hover:underline hover:underline-offset-3"
+        >
+          {link.label}
+        </Link>
+      ))}
+    </nav>
+  );
+}
 
 export function StoreFooter({
   store,
-  photoCredits = false,
+  preset,
+  categories,
+  signedIn,
 }: {
   store: Storefront;
-  photoCredits?: boolean;
+  preset: StorePreset;
+  categories: readonly Category[];
+  signedIn: boolean;
 }) {
+  const shopLinks = [
+    ...categories
+      .slice(0, FOOTER_CATEGORIES)
+      .map((category) => ({ to: categoryHref(category), label: category.name })),
+    { to: CATALOGUE_PATH, label: "Wszystkie produkty" },
+  ];
+  const accountLinks = signedIn
+    ? [
+        { to: `${ACCOUNT_PATH}/zamowienia`, label: "Zamówienia" },
+        { to: `${ACCOUNT_PATH}/adresy`, label: "Adresy" },
+        { to: CART_PATH, label: "Koszyk" },
+      ]
+    : [
+        { to: LOGIN_PATH, label: "Zaloguj się" },
+        { to: REGISTER_PATH, label: "Załóż konto" },
+        { to: CART_PATH, label: "Koszyk" },
+      ];
+  const dark = preset === "druk";
+
   return (
-    <footer className="border-t border-hairline bg-canvas-soft">
-      <div className="mx-auto flex max-w-content flex-col gap-2 px-4 py-10 text-body-sm text-ink-mute sm:flex-row sm:flex-wrap sm:items-center sm:justify-between sm:gap-x-8 sm:px-6">
-        <p>
-          © <span className="text-ink">{store.name}</span>
-        </p>
-        {photoCredits && (
-          <p>
-            <Link
-              to={PHOTO_CREDITS_PATH}
-              className="underline-offset-4 hover:text-ink hover:underline focus-visible:underline"
-            >
-              Zdjęcia poglądowe z Wikimedia Commons
-            </Link>
+    <footer
+      data-theme={dark ? "dark" : undefined}
+      className={cx(
+        "mt-20 bg-bg text-ink md:mt-30",
+        dark ? "border-t border-line" : "border-t border-ink",
+      )}
+    >
+      <div className="shell flex flex-wrap gap-x-16 gap-y-10 pt-12 pb-8 md:pt-16">
+        <div className="flex flex-[2_1_320px] flex-col gap-4">
+          {dark ? (
+            <StoreLogo name={store.name} preset={preset} logoUrl={null} size="lg" mark={false} />
+          ) : (
+            <p className="heading text-h3">{store.name}</p>
+          )}
+          <p className="max-w-90 text-sm text-ink-2">
+            {store.isPrimary
+              ? "Wydruki 3D z magazynu i na zamówienie. Jedno konto działa we wszystkich naszych sklepach."
+              : "Część sieci sklepów z wydrukami 3D. Jedno konto działa we wszystkich naszych sklepach."}
           </p>
-        )}
-        <p>Ceny podane w {store.currency}</p>
+        </div>
+        <FooterNav label="Sklep" heading="Sklep" links={shopLinks} />
+        <FooterNav label="Konto w stopce" heading="Konto" links={accountLinks} />
+      </div>
+      <div className="shell mono flex flex-wrap justify-between gap-4 border-t border-line pt-5 pb-8 text-xs text-ink-3">
+        <span>© {store.name}</span>
+        <span>Ceny w {store.currency}</span>
       </div>
     </footer>
   );

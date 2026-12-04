@@ -5,7 +5,19 @@ import {
   isConflict,
   unwrap,
 } from "@multitenant/api-client";
-import { Alert, Button, Card, CardTitle, Checkbox, TextField } from "@multitenant/ui";
+import {
+  Alert,
+  Button,
+  buttonClassName,
+  Checkbox,
+  checkControlClassName,
+  cx,
+  FieldError,
+  ProductImage,
+  StockAvailability,
+  TextField,
+} from "@multitenant/ui";
+import { type ReactNode, useEffect, useRef } from "react";
 import {
   data,
   Form,
@@ -15,7 +27,7 @@ import {
   useNavigation,
 } from "react-router";
 
-import { LOGIN_PATH, withNext } from "~/account/paths";
+import { LOGIN_PATH, LOGOUT_PATH, withNext } from "~/account/paths";
 import {
   CART_PATH,
   CHECKOUT_PATH,
@@ -25,13 +37,16 @@ import {
   parseCartVersion,
 } from "~/cart/cart";
 import { pageMeta } from "~/catalogue/meta";
+import { sortedImages } from "~/catalogue/product";
 import { type AddressValues, addressLines } from "~/checkout/address";
 import {
   CART_CHANGED_SINCE_OPENED,
   CHECKOUT_UNAVAILABLE,
   type CheckoutFailure,
   checkoutFailure,
+  checkoutFieldId,
   checkoutRequest,
+  errorSummary,
   NEW_ADDRESS,
   parseCheckout,
   readCheckoutValues,
@@ -41,6 +56,7 @@ import { commitConfirmation } from "~/checkout/confirmation.server";
 import { AddressFields } from "~/components/address-fields";
 import { OrderTotals } from "~/components/cart/order-totals";
 import { Price } from "~/components/price";
+import { productStock } from "~/components/product-card";
 import type { StorefrontApi } from "~/lib/api.server";
 import { orSignedOut, storefrontOf } from "~/store/storefront.server";
 
@@ -240,8 +256,67 @@ function unavailable(form: FormData): CheckoutFailure {
   };
 }
 
+export const handle = { focused: true };
+
 export function meta({ matches }: Route.MetaArgs): Route.MetaDescriptors {
   return pageMeta(matches[0].loaderData?.store.name, { title: "Zamówienie", noindex: true });
+}
+
+function Step({
+  number,
+  title,
+  children,
+  className,
+  describedBy,
+}: {
+  number: string;
+  title: string;
+  children: ReactNode;
+  className?: string;
+  describedBy?: string;
+}) {
+  return (
+    <fieldset
+      aria-describedby={describedBy}
+      className={cx("m-0 flex min-w-0 flex-col gap-3.5 border-0 p-0", className)}
+    >
+      <legend className="mb-3.5 flex items-baseline gap-3.5 p-0">
+        <span className="mono text-xs text-ink-3">{number}</span>
+        <span className="heading text-h4 md:text-h3">{title}</span>
+      </legend>
+      {children}
+    </fieldset>
+  );
+}
+
+const choiceCard =
+  "flex cursor-pointer items-start gap-3 rounded-xs border border-line bg-surface p-4 has-checked:border-ink preset-zabawki:rounded-md preset-zabawki:border-2";
+
+function NewAddress({
+  failure,
+  signedIn,
+}: {
+  failure: CheckoutFailure | undefined;
+  signedIn: boolean;
+}) {
+  return (
+    <div className="flex flex-col gap-4">
+      <AddressFields
+        values={failure?.values}
+        errors={failure?.errors}
+        required={!signedIn}
+        idPrefix="checkout"
+      />
+      <PhoneField failure={failure} />
+      {signedIn && (
+        <Checkbox
+          name="save_address"
+          label="Zapisz w książce adresowej"
+          defaultChecked={failure?.values.save_address ?? true}
+        />
+      )}
+    </div>
+  );
 }
 
 function AddressChoice({
@@ -253,66 +328,65 @@ function AddressChoice({
 }) {
   const defaultId = (addresses.find((address) => address.is_default) ?? addresses[0])?.id;
   const selected = failure?.values.address_id ?? String(defaultId ?? NEW_ADDRESS);
+  const error = failure?.errors.address_id;
+  const errorId = `${checkoutFieldId("address_id")}-error`;
 
   return (
-    <fieldset className="group flex flex-col gap-4">
-      <legend className="mb-4 text-heading-sm">Adres dostawy</legend>
-      {failure?.errors.address_id !== undefined && (
-        <p role="alert" className="text-body-sm text-danger">
-          {failure.errors.address_id}
-        </p>
-      )}
-      <div className="grid gap-3 sm:grid-cols-2">
-        {addresses.map((address) => (
-          <label
-            key={address.id}
-            className="flex cursor-pointer gap-3 rounded-lg border border-hairline p-4 has-checked:border-accent has-checked:bg-accent-soft"
-          >
+    <Step
+      number="02"
+      title="Adres dostawy"
+      describedBy={error === undefined ? undefined : errorId}
+      className="group gap-2.5"
+    >
+      {error !== undefined && <FieldError id={errorId}>{error}</FieldError>}
+      {addresses.map((address, index) => {
+        const [name, ...rest] = addressLines(address);
+
+        return (
+          <label key={address.id} className={choiceCard}>
             <input
+              id={index === 0 ? checkoutFieldId("address_id") : undefined}
               type="radio"
               name="address_id"
               value={address.id}
+              aria-invalid={error === undefined ? undefined : true}
               defaultChecked={selected === String(address.id)}
-              className="mt-1 size-4 shrink-0 accent-accent"
+              className={checkControlClassName}
             />
-            <span className="flex flex-col text-body-sm text-ink-secondary">
-              {addressLines(address).map((line, index) => (
-                <span key={line} className={index === 0 ? "font-medium text-ink" : undefined}>
-                  {line}
-                </span>
-              ))}
+            <span className="flex flex-col gap-0.5">
+              <strong>{name}</strong>
+              <span className="text-sm text-ink-2">{rest.join(" · ")}</span>
             </span>
           </label>
-        ))}
-        <label className="flex cursor-pointer items-center gap-3 rounded-lg border border-dashed border-hairline-strong p-4 has-checked:border-accent has-checked:bg-accent-soft">
+        );
+      })}
+      <div className="rounded-xs border border-line bg-surface has-[#address-new:checked]:border-ink preset-zabawki:rounded-md preset-zabawki:border-2">
+        <label className="flex cursor-pointer items-center gap-3 p-4">
           <input
             id="address-new"
             type="radio"
             name="address_id"
             value={NEW_ADDRESS}
+            aria-invalid={error === undefined ? undefined : true}
             defaultChecked={selected === NEW_ADDRESS}
-            className="size-4 shrink-0 accent-accent"
+            className={checkControlClassName}
           />
-          <span className="text-body-sm font-medium text-ink">Nowy adres</span>
+          <strong>Nowy adres</strong>
         </label>
+        <div className="hidden px-4 pb-5 group-has-[#address-new:checked]:block sm:pl-12">
+          <NewAddress failure={failure} signedIn />
+        </div>
       </div>
-      <div className="hidden flex-col gap-5 pt-2 group-has-[#address-new:checked]:flex">
-        <AddressFields values={failure?.values} errors={failure?.errors} required={false} />
-        <PhoneField failure={failure} />
-        <Checkbox
-          name="save_address"
-          label="Zapisz ten adres na koncie"
-          defaultChecked={failure?.values.save_address ?? true}
-        />
-      </div>
-    </fieldset>
+    </Step>
   );
 }
 
 function PhoneField({ failure }: { failure: CheckoutFailure | undefined }) {
   return (
     <TextField
-      label="Telefon (opcjonalnie)"
+      label="Telefon"
+      optional="(dla kuriera)"
+      id={checkoutFieldId("phone")}
       name="phone"
       type="tel"
       autoComplete="shipping tel"
@@ -324,6 +398,62 @@ function PhoneField({ failure }: { failure: CheckoutFailure | undefined }) {
   );
 }
 
+function FailureSummary({ failure }: { failure: CheckoutFailure }) {
+  const summary = errorSummary(failure.errors);
+  const alert = useRef<HTMLDivElement>(null);
+
+  // biome-ignore lint/correctness/useExhaustiveDependencies: each failed submit moves focus back to the summary
+  useEffect(() => {
+    alert.current?.focus();
+  }, [failure]);
+
+  return (
+    <Alert
+      ref={alert}
+      tabIndex={-1}
+      tone="danger"
+      title={
+        summary.length > 0
+          ? `Popraw ${fieldCountLabel(summary.length)}, żeby złożyć zamówienie`
+          : failure.message
+      }
+    >
+      {summary.length > 0 ? (
+        <span className="flex flex-wrap gap-x-2">
+          {summary.map((item, index) => (
+            <span key={item.field}>
+              {index > 0 && <span aria-hidden="true">· </span>}
+              <a href={item.href} className="link text-ink">
+                {item.label}
+              </a>
+            </span>
+          ))}
+        </span>
+      ) : (
+        failure.cartChanged && (
+          <Link to={CART_PATH} className="link font-semibold text-ink">
+            Przejdź do koszyka
+          </Link>
+        )
+      )}
+    </Alert>
+  );
+}
+
+const fieldForms: Partial<Record<Intl.LDMLPluralRule, string>> = {
+  one: "pole",
+  few: "pola",
+  many: "pól",
+};
+
+const polishPlurals = new Intl.PluralRules("pl");
+
+function fieldCountLabel(count: number): string {
+  return count === 1
+    ? "jedno pole"
+    : `${count} ${fieldForms[polishPlurals.select(count)] ?? "pola"}`;
+}
+
 export default function CheckoutPage({ loaderData, actionData }: Route.ComponentProps) {
   const { cart, email, addresses } = loaderData;
   const navigation = useNavigation();
@@ -331,122 +461,125 @@ export default function CheckoutPage({ loaderData, actionData }: Route.Component
   const signedIn = email !== null;
 
   return (
-    <main className="mx-auto flex w-full max-w-content flex-col gap-8 px-4 py-10 sm:px-6 sm:py-14">
-      <div className="flex flex-col gap-2">
-        <h1 className="text-display-lg">Zamówienie</h1>
-        <Link
-          to={CART_PATH}
-          className="text-body-sm text-accent-text underline-offset-4 hover:underline"
-        >
-          ← Wróć do koszyka
-        </Link>
-      </div>
-      {actionData !== undefined && (
-        <Alert tone="danger">
-          {actionData.message}
-          {actionData.cartChanged && (
-            <>
-              {" "}
-              <Link to={CART_PATH} className="font-medium underline underline-offset-4">
-                Przejdź do koszyka
-              </Link>
-            </>
-          )}
-        </Alert>
-      )}
-      <div className="grid items-start gap-8 lg:grid-cols-[1fr_24rem] lg:gap-12">
+    <main className="shell max-w-310 pt-6 pb-16 md:pt-10 md:pb-24">
+      <h1 className="heading border-b border-ink pb-5 text-h2 md:pb-6 md:text-h1">Zamówienie</h1>
+      {signedIn && <Form id="checkout-logout" method="post" action={LOGOUT_PATH} hidden />}
+      <div className="mt-6 flex flex-wrap items-start gap-x-16 gap-y-10 md:mt-8">
         <Form
           method="post"
           action={CHECKOUT_PATH}
           noValidate
           aria-busy={submitting}
-          className="flex flex-col gap-10"
+          className="flex min-w-0 flex-[999_1_560px] flex-col gap-10"
           onSubmit={(event) => {
             if (submitting) {
               event.preventDefault();
             }
           }}
         >
+          {actionData !== undefined && <FailureSummary failure={actionData} />}
           <input type="hidden" name="cart_id" value={cart.id} />
           <input type="hidden" name="cart_version" value={cart.version} />
           <input type="hidden" name="cart_total" value={cart.total.amount} />
-          <section className="flex flex-col gap-4">
-            <h2 className="text-heading-sm">Kontakt</h2>
+          <Step number="01" title="Kontakt">
             {signedIn ? (
-              <p className="text-body text-ink-secondary">
-                Potwierdzenie wyślemy na <span className="font-medium text-ink">{email}</span>.
-              </p>
+              <div className="flex flex-wrap justify-between gap-4 rounded-xs border border-line bg-surface p-4 preset-zabawki:rounded-md preset-zabawki:border-2 preset-zabawki:border-ink">
+                <span>
+                  Zamawiasz jako <strong>{email}</strong>
+                </span>
+                <button
+                  type="submit"
+                  form="checkout-logout"
+                  className="link cursor-pointer text-sm"
+                >
+                  To nie Ty? Wyloguj się
+                </button>
+              </div>
             ) : (
               <>
+                <div className="flex flex-wrap items-center justify-between gap-3 rounded-xs border border-line bg-surface p-3 preset-zabawki:rounded-md preset-zabawki:border-2 preset-zabawki:border-ink">
+                  <span className="text-sm">Masz konto? Koszyk przejdzie razem z Tobą.</span>
+                  <Link
+                    to={withNext(LOGIN_PATH, CHECKOUT_PATH)}
+                    className={buttonClassName({ variant: "secondary", size: "sm" })}
+                  >
+                    Zaloguj się
+                  </Link>
+                </div>
                 <TextField
                   label="E-mail"
+                  id={checkoutFieldId("email")}
                   name="email"
                   type="email"
                   autoComplete="email"
                   required
                   maxLength={255}
-                  hint="Wyślemy na niego potwierdzenie zamówienia."
+                  placeholder="jan@przyklad.pl"
+                  hint="Tu wyślemy potwierdzenie i status zamówienia."
                   defaultValue={actionData?.values.email}
                   error={actionData?.errors.email}
                 />
-                <p className="text-body-sm text-ink-mute">
-                  Masz konto?{" "}
-                  <Link
-                    to={withNext(LOGIN_PATH, CHECKOUT_PATH)}
-                    className="text-accent-text underline-offset-4 hover:underline"
-                  >
-                    Zaloguj się
-                  </Link>
-                  , a koszyk przejdzie razem z Tobą.
-                </p>
               </>
             )}
-          </section>
+          </Step>
           {signedIn && addresses.length > 0 ? (
             <AddressChoice addresses={addresses} failure={actionData} />
           ) : (
-            <section className="flex flex-col gap-5">
-              <h2 className="text-heading-sm">Adres dostawy</h2>
-              <AddressFields values={actionData?.values} errors={actionData?.errors} />
-              <PhoneField failure={actionData} />
-              {signedIn && (
-                <Checkbox
-                  name="save_address"
-                  label="Zapisz ten adres na koncie"
-                  defaultChecked={actionData?.values.save_address ?? true}
-                />
-              )}
-            </section>
+            <Step number="02" title="Adres dostawy">
+              <NewAddress failure={actionData} signedIn={signedIn} />
+            </Step>
           )}
-          <div className="flex flex-col gap-3 border-t border-hairline pt-6">
-            <Button type="submit" disabled={submitting} className="sm:self-start">
-              {submitting ? "Składanie zamówienia…" : "Zamawiam z obowiązkiem zapłaty"}
-            </Button>
-            <p className="text-caption text-ink-mute">
+          <Step number="03" title="Płatność">
+            <p className="text-sm text-ink-2">
               Płatność online uruchomimy wkrótce. Zamówienie zostanie przyjęte ze statusem „Oczekuje
-              na płatność”.
+              na płatność”, a dane do przelewu wyślemy e-mailem.
             </p>
+          </Step>
+          <div className="flex flex-col gap-3.5 border-t border-line pt-6">
+            <Button type="submit" size="lg" disabled={submitting} className="sm:self-start">
+              {submitting ? (
+                "Składanie zamówienia…"
+              ) : (
+                <>
+                  Zamawiam z obowiązkiem zapłaty
+                  <span aria-hidden="true">·</span>
+                  <Price money={cart.total} />
+                </>
+              )}
+            </Button>
           </div>
         </Form>
-        <Card padding="lg" className="flex flex-col gap-6 lg:sticky lg:top-6">
-          <CardTitle>Twoje zamówienie</CardTitle>
-          <ul className="flex flex-col gap-3">
-            {cart.items.map((line) => (
-              <li key={line.product_id} className="flex justify-between gap-4 text-body-sm">
-                <span className="min-w-0 text-ink-secondary">
-                  <span className="text-ink">{line.name}</span> × {line.quantity}
-                </span>
-                <Price money={line.total} className="shrink-0" />
-              </li>
-            ))}
+        <aside
+          aria-labelledby="checkout-summary"
+          className="flex w-full flex-[1_1_320px] flex-col gap-4 md:max-w-100 lg:sticky lg:top-6"
+        >
+          <h2 id="checkout-summary" className="heading text-h4">
+            W zamówieniu
+          </h2>
+          <ul className="m-0 flex list-none flex-col border-b border-line p-0">
+            {cart.items.map((line) => {
+              const [image] = sortedImages(line.product?.images);
+
+              return (
+                <li key={line.product_id} className="flex gap-3 border-t border-line py-3">
+                  <ProductImage src={image?.url} alt="" className="size-14! shrink-0" />
+                  <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+                    <span className="text-sm font-semibold">{line.name}</span>
+                    <span className="mono text-xs text-ink-3">
+                      {line.quantity} ×{" "}
+                      {line.unit_price === null ? "—" : <Price money={line.unit_price} />}
+                    </span>
+                    {line.product?.availability === "made_to_order" && (
+                      <StockAvailability stock={productStock(line.product)} className="text-xs" />
+                    )}
+                  </span>
+                  <Price money={line.total} className="price shrink-0 text-sm" />
+                </li>
+              );
+            })}
           </ul>
-          <OrderTotals
-            subtotal={cart.subtotal}
-            shipping={cart.shipping}
-            total={cart.total}
-            className="border-t border-hairline pt-4"
-          />
-        </Card>
+          <OrderTotals subtotal={cart.subtotal} shipping={cart.shipping} total={cart.total} />
+        </aside>
       </div>
     </main>
   );

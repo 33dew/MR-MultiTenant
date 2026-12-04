@@ -12,7 +12,7 @@ export interface Storefront {
 }
 
 export function toStoreTheme(theme: StoreResource["theme"]): StoreTheme {
-  return { accent: theme.accent, accentDark: theme.accent_dark };
+  return { preset: theme.preset, accent: theme.accent, accentDark: theme.accent_dark };
 }
 
 export function toStorefront(store: StoreResource): Storefront {

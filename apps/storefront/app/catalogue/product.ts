@@ -1,16 +1,9 @@
 import type { Schemas } from "@multitenant/api-client";
-import type { BadgeTone } from "@multitenant/ui";
 
 export type ProductSummary = Schemas["ProductSummaryResource"];
 export type Product = Schemas["ProductResource"];
 export type ProductAvailability = Schemas["ProductAvailability"];
 export type ProductImage = Schemas["ProductImageResource"];
-
-export const availability: Record<ProductAvailability, { label: string; tone: BadgeTone }> = {
-  in_stock: { label: "Dostępny", tone: "success" },
-  out_of_stock: { label: "Niedostępny", tone: "neutral" },
-  made_to_order: { label: "Na zamówienie", tone: "info" },
-};
 
 export function productHref(product: Pick<ProductSummary, "slug">): string {
   return `/p/${encodeURIComponent(product.slug)}`;

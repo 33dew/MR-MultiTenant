@@ -1,50 +1,114 @@
-import { cx } from "@multitenant/ui";
+import { cx, ProductImage, type StorePreset } from "@multitenant/ui";
 import { useState } from "react";
 
-import type { ProductImage } from "~/catalogue/product";
+import type { ProductImage as Image } from "~/catalogue/product";
 
 export interface ProductGalleryProps {
-  images: readonly ProductImage[];
+  images: readonly Image[];
   name: string;
+  preset: StorePreset;
 }
 
-export function ProductGallery({ images, name }: ProductGalleryProps) {
+export function mosaicTileWide(index: number, count: number): boolean {
+  return index === 0 || (index === count - 1 && (count - 1) % 2 === 1);
+}
+
+function Mosaic({ images, name }: { images: readonly Image[]; name: string }) {
+  return (
+    <section aria-label="Galeria zdjęć" className="grid min-w-0 grid-cols-2 gap-2">
+      {images.map((image, index) => (
+        <ProductImage
+          key={image.id}
+          src={image.url}
+          alt={image.alt ?? (index === 0 ? name : `${name}, zdjęcie ${index + 1}`)}
+          loading={index === 0 ? "eager" : "lazy"}
+          className={cx(
+            "rounded-none",
+            mosaicTileWide(index, images.length) ? "col-span-2 aspect-video" : "aspect-square",
+          )}
+        />
+      ))}
+    </section>
+  );
+}
+
+export function ProductGallery({ images, name, preset }: ProductGalleryProps) {
   const [selectedId, setSelectedId] = useState(images[0]?.id);
-  const selected = images.find((image) => image.id === selectedId) ?? images[0];
+  const selectedIndex = Math.max(
+    0,
+    images.findIndex((image) => image.id === selectedId),
+  );
+  const selected = images[selectedIndex];
+  const playful = preset === "zabawki";
 
   if (selected === undefined) {
     return (
-      <div className="flex aspect-square items-center justify-center rounded-xl border border-hairline bg-canvas-soft text-body-sm text-ink-mute">
-        Brak zdjęcia
-      </div>
+      <section aria-label="Galeria zdjęć" className="min-w-0">
+        <ProductImage
+          tint={1}
+          caption="Brak zdjęcia"
+          className={cx(
+            "aspect-square",
+            playful && "aspect-4/3 rounded-lg border-2 border-ink",
+            preset === "auto" && "aspect-video rounded-none",
+          )}
+        />
+      </section>
     );
   }
 
-  return (
-    <div className="flex flex-col gap-4">
-      <div className="aspect-square overflow-hidden rounded-xl border border-hairline bg-canvas-soft">
-        <img src={selected.url} alt={selected.alt ?? name} className="size-full object-cover" />
-      </div>
-      {images.length > 1 && (
-        <ul className="grid grid-cols-5 gap-3">
-          {images.map((image, index) => (
-            <li key={image.id}>
-              <button
-                type="button"
-                onClick={() => setSelectedId(image.id)}
-                aria-pressed={image.id === selected.id}
-                aria-label={`Zdjęcie ${index + 1} z ${images.length}`}
-                className={cx(
-                  "block aspect-square w-full overflow-hidden rounded-md border bg-canvas-soft focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent",
-                  image.id === selected.id ? "border-accent ring-1 ring-accent" : "border-hairline",
-                )}
-              >
-                <img src={image.url} alt="" loading="lazy" className="size-full object-cover" />
-              </button>
-            </li>
-          ))}
-        </ul>
+  if (preset === "auto" && images.length > 1) {
+    return <Mosaic images={images} name={name} />;
+  }
+
+  const thumbnails = images.length > 1 && (
+    <ul
+      className={cx(
+        "m-0 flex list-none gap-2.5 p-0",
+        playful ? "grid grid-cols-4 gap-3" : "md:flex-col max-md:order-last",
       )}
-    </div>
+    >
+      {images.map((image, index) => (
+        <li key={image.id}>
+          <button
+            type="button"
+            onClick={() => setSelectedId(image.id)}
+            aria-current={image.id === selected.id ? "true" : undefined}
+            aria-label={`Zdjęcie ${index + 1} z ${images.length}`}
+            className={cx(
+              "block cursor-pointer overflow-hidden",
+              playful
+                ? "aspect-square w-full rounded-sm border-2 border-ink aria-[current]:border-3"
+                : "size-16 aria-[current]:outline-2 aria-[current]:outline-offset-2 aria-[current]:outline-ink md:size-19",
+            )}
+          >
+            <ProductImage src={image.url} className="size-full rounded-none" />
+          </button>
+        </li>
+      ))}
+    </ul>
+  );
+
+  return (
+    <section
+      aria-label="Galeria zdjęć"
+      className={cx("flex min-w-0 gap-4", playful ? "flex-col gap-3" : "max-md:flex-col")}
+    >
+      {!playful && thumbnails}
+      <figure className="m-0 flex min-w-0 flex-1 flex-col gap-2.5">
+        <ProductImage
+          src={selected.url}
+          alt={selected.alt ?? name}
+          loading="eager"
+          className={cx("aspect-square", playful && "aspect-4/3 rounded-lg border-2 border-ink")}
+        />
+        {images.length > 1 && !playful && (
+          <figcaption className="mono text-xs text-ink-3">
+            {selectedIndex + 1} / {images.length}
+          </figcaption>
+        )}
+      </figure>
+      {playful && thumbnails}
+    </section>
   );
 }

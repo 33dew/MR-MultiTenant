@@ -44,7 +44,10 @@ test("a guest buys a toy and gets a confirmation e-mail", async ({ page }) => {
     .click();
   await expect(page.getByRole("heading", { level: 1, name: "Puzzle 3D" })).toBeVisible();
 
-  await page.getByRole("button", { name: `Do koszyka: ${guestProduct}` }).click();
+  await page.getByRole("link", { name: new RegExp(guestProduct) }).click();
+  await expect(page.getByRole("heading", { level: 1, name: guestProduct })).toBeVisible();
+  await page.getByRole("button", { name: "Dodaj do koszyka" }).click();
+  await expect(page.getByRole("status").filter({ hasText: "Dodano do koszyka." })).toBeVisible();
   await expect(page.getByRole("link", { name: /Koszyk\s*1\s*szt/ })).toBeVisible();
 
   await page.getByRole("link", { name: /Koszyk\s*1\s*szt/ }).click();
@@ -78,7 +81,7 @@ test("a customer orders to a saved address and sees the order in the account", a
   await expect(page.getByRole("link", { name: "Edytuj adres: Jan Kowalski" })).toBeVisible();
 
   await page.getByRole("searchbox", { name: "Szukaj produktów" }).fill("MagSafe");
-  await page.getByRole("button", { name: "Szukaj", exact: true }).click();
+  await page.getByRole("searchbox", { name: "Szukaj produktów" }).press("Enter");
   await page.getByRole("link", { name: new RegExp(customerProduct) }).click();
   await expect(page.getByRole("heading", { level: 1, name: customerProduct })).toBeVisible();
   await page.getByRole("button", { name: "Dodaj do koszyka" }).click();

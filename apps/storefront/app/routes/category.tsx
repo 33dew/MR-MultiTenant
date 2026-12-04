@@ -1,14 +1,14 @@
-import { buttonClassName } from "@multitenant/ui";
-import { data, Link } from "react-router";
+import { EmptyState } from "@multitenant/ui";
+import { data } from "react-router";
 
 import { fetchProducts, redirectBeyondLastPage } from "~/catalogue/catalogue.server";
-import { categoryHref, categoryPath, childrenOf } from "~/catalogue/categories";
+import { categoryHref, categoryPath } from "~/catalogue/categories";
 import { parseListParams } from "~/catalogue/listing";
 import { pageMeta } from "~/catalogue/meta";
-import { Breadcrumbs } from "~/components/breadcrumbs";
-import { EmptyState } from "~/components/empty-state";
+import { CategoryChips, CategorySideNav, categoryLinks } from "~/components/category-links";
 import { ProductListing } from "~/components/product-listing";
 import { storefrontOf } from "~/store/storefront.server";
+import { useStorefront } from "~/store/use-storefront";
 
 import type { Route } from "./+types/category";
 
@@ -48,51 +48,32 @@ export function meta({ loaderData, matches }: Route.MetaArgs): Route.MetaDescrip
 }
 
 export default function CategoryPage({ loaderData }: Route.ComponentProps) {
+  const store = useStorefront();
   const { path, category, products, total, lastPage, params } = loaderData;
-  const children = childrenOf(category);
+  const links = categoryLinks(path);
 
   return (
-    <main className="mx-auto flex w-full max-w-content flex-col gap-10 px-4 py-10 sm:px-6 sm:py-14">
-      <header className="flex flex-col gap-4">
-        <Breadcrumbs
-          items={[
-            { label: "Strona główna", to: "/" },
-            ...path.map((item, index) =>
-              index === path.length - 1
-                ? { label: item.name }
-                : { label: item.name, to: categoryHref(item) },
-            ),
-          ]}
-        />
-        <h1 className="text-display-lg">{category.name}</h1>
-        {children.length > 0 && (
-          <nav aria-label="Podkategorie">
-            <ul className="flex flex-wrap gap-2">
-              {children.map((child) => (
-                <li key={child.id}>
-                  <Link
-                    to={categoryHref(child)}
-                    className={buttonClassName({ variant: "secondary", size: "sm" })}
-                  >
-                    {child.name}
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          </nav>
-        )}
-      </header>
-      <ProductListing
-        products={products}
-        params={params}
-        total={total}
-        lastPage={lastPage}
-        empty={
-          <EmptyState title="Brak produktów w tej kategorii">
-            Zajrzyj do innych kategorii albo wróć tu później.
-          </EmptyState>
-        }
-      />
-    </main>
+    <ProductListing
+      crumbs={[
+        { label: store.name, href: "/" },
+        ...path.map((item, index) =>
+          index === path.length - 1
+            ? { label: item.name }
+            : { label: item.name, href: categoryHref(item) },
+        ),
+      ]}
+      title={category.name}
+      chips={links === null ? undefined : <CategoryChips links={links} />}
+      aside={links === null ? undefined : <CategorySideNav links={links} current={category} />}
+      products={products}
+      params={params}
+      total={total}
+      lastPage={lastPage}
+      empty={
+        <EmptyState eyebrow="0 produktów" title="Brak produktów w tej kategorii">
+          Zajrzyj do innych kategorii albo wróć tu później.
+        </EmptyState>
+      }
+    />
   );
 }

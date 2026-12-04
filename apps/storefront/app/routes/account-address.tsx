@@ -1,5 +1,5 @@
 import { unwrap } from "@multitenant/api-client";
-import { Alert, Button, Card, CardTitle, Checkbox } from "@multitenant/ui";
+import { Alert, Button, Checkbox } from "@multitenant/ui";
 import { data, Form, Link, redirect, useNavigation } from "react-router";
 
 import { addressFailure, parseAddressForm } from "~/account/address-form";
@@ -61,30 +61,35 @@ export default function AccountAddress({ loaderData, actionData }: Route.Compone
   const busy = navigation.state === "submitting";
 
   return (
-    <div className="flex flex-col gap-6">
-      <Link
-        to={ACCOUNT_ADDRESSES_PATH}
-        className="self-start text-body-sm text-accent-text underline-offset-4 hover:underline"
-      >
-        ← Wszystkie adresy
+    <section aria-labelledby="address-heading" className="flex max-w-2xl flex-col gap-5">
+      <Link to={ACCOUNT_ADDRESSES_PATH} className="link self-start text-sm">
+        ‹ Książka adresowa
       </Link>
-      <Card padding="lg" className="flex flex-col gap-6">
-        <CardTitle>Edycja adresu</CardTitle>
-        {actionData !== undefined && <Alert tone="danger">{actionData.message}</Alert>}
-        <Form method="post" noValidate className="flex flex-col gap-5">
-          <AddressFields values={actionData?.values ?? address} errors={actionData?.errors} />
-          {address.is_default ? (
-            <p className="text-body-sm text-ink-mute">
-              To Twój adres domyślny. Aby to zmienić, ustaw jako domyślny inny adres.
-            </p>
-          ) : (
-            <Checkbox name="is_default" label="Ustaw jako adres domyślny" />
-          )}
-          <Button type="submit" disabled={busy} className="sm:self-start">
-            {busy ? "Zapisywanie…" : "Zapisz adres"}
-          </Button>
-        </Form>
-      </Card>
-    </div>
+      <h2 id="address-heading" className="heading text-h3">
+        Edycja adresu
+      </h2>
+      {actionData !== undefined && (
+        <Alert tone="danger" title="Nie zapisaliśmy zmian">
+          {actionData.message}
+        </Alert>
+      )}
+      <Form method="post" noValidate className="flex flex-col gap-5">
+        <AddressFields
+          idPrefix="address"
+          values={actionData?.values ?? address}
+          errors={actionData?.errors}
+        />
+        {address.is_default ? (
+          <p className="text-sm text-ink-2">
+            To Twój adres domyślny. Aby to zmienić, ustaw jako domyślny inny adres.
+          </p>
+        ) : (
+          <Checkbox name="is_default" label="Ustaw jako adres domyślny" />
+        )}
+        <Button type="submit" disabled={busy} className="sm:self-start">
+          {busy ? "Zapisywanie…" : "Zapisz adres"}
+        </Button>
+      </Form>
+    </section>
   );
 }

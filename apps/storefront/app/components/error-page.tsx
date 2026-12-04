@@ -1,27 +1,40 @@
+import { buttonClassName } from "@multitenant/ui";
 import type { ReactNode } from "react";
+import { useLocation } from "react-router";
 
 export interface ErrorPageProps {
   status: number;
   title: string;
   children: ReactNode;
-  action?: ReactNode;
+  actions?: ReactNode;
   stack?: string;
 }
 
-export function ErrorPage({ status, title, children, action, stack }: ErrorPageProps) {
+export function ErrorPage({ status, title, children, actions, stack }: ErrorPageProps) {
   return (
-    <main className="mx-auto flex w-full max-w-content flex-1 flex-col items-start justify-center gap-4 px-4 py-24 sm:px-6">
-      <p className="text-micro font-medium text-accent-text uppercase tabular-nums">
-        Błąd {status}
-      </p>
-      <h1 className="max-w-2xl text-display-lg">{title}</h1>
-      <p className="max-w-xl text-body-lg text-ink-secondary">{children}</p>
-      {action !== undefined && <div className="mt-4">{action}</div>}
+    <main className="shell flex flex-1 flex-col items-start gap-5 py-16 sm:py-24">
+      <p className="mono font-semibold text-err">BŁĄD {status}</p>
+      <h1 className="heading max-w-4xl text-h1 sm:text-d2">{title}</h1>
+      <p className="max-w-xl text-ink-2">{children}</p>
+      {actions !== undefined && <div className="flex flex-wrap gap-2.5">{actions}</div>}
       {stack !== undefined && (
-        <pre className="mt-8 w-full overflow-x-auto rounded-md bg-canvas-soft p-4 font-mono text-caption text-ink-secondary">
+        <pre className="mt-6 w-full overflow-x-auto rounded-xs border border-line bg-surface p-4 font-mono text-xs text-ink-2">
           <code>{stack}</code>
         </pre>
       )}
     </main>
+  );
+}
+
+export function ReloadLink() {
+  const location = useLocation();
+
+  return (
+    <a
+      href={`${location.pathname}${location.search}`}
+      className={buttonClassName({ variant: "ink" })}
+    >
+      Odśwież stronę
+    </a>
   );
 }

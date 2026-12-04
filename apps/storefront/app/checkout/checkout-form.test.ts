@@ -6,6 +6,7 @@ import {
   CART_CHANGED_SINCE_OPENED,
   checkoutFailure,
   checkoutRequest,
+  errorSummary,
   NEW_ADDRESS,
   parseCheckout,
   readCheckoutValues,
@@ -156,5 +157,18 @@ describe("checkoutFailure", () => {
     expect(
       checkoutFailure(new ApiError(409, "Dowolny komunikat", {}, null, "cart_changed"), values),
     ).toMatchObject({ cartChanged: true, message: CART_CHANGED_SINCE_OPENED, errors: {} });
+  });
+});
+
+describe("errorSummary", () => {
+  it("lists invalid fields in form order with links to them", () => {
+    expect(errorSummary({ postal_code: "Kod ma format 00-000.", email: "Podaj e-mail." })).toEqual([
+      { field: "email", label: "E-mail", href: "#checkout-email" },
+      { field: "postal_code", label: "Kod pocztowy", href: "#checkout-postal_code" },
+    ]);
+  });
+
+  it("is empty without errors", () => {
+    expect(errorSummary({})).toEqual([]);
   });
 });

@@ -17,5 +17,5 @@ export async function signInToStore(page: Page, store: string): Promise<void> {
   await page.getByLabel("E-mail").fill(customerAccount.email);
   await page.getByLabel("Hasło").fill(customerAccount.password);
   await page.getByRole("main").getByRole("button", { name: "Zaloguj się" }).click();
-  await expect(page.getByRole("link", { name: "Moje konto" })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Konto", exact: true })).toBeVisible();
 }

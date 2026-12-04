@@ -1,3 +1,4 @@
+import { type StorePreset, storeThemePreset } from "@multitenant/ui";
 import { useRouteLoaderData } from "react-router";
 
 import type { loader } from "~/root";
@@ -12,4 +13,8 @@ export function useStorefront(): Storefront {
   }
 
   return data.store;
+}
+
+export function useStorePreset(): StorePreset {
+  return storeThemePreset(useStorefront().theme);
 }

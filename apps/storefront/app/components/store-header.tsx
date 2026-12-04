@@ -1,4 +1,14 @@
-import { cx, StoreLogo } from "@multitenant/ui";
+import {
+  BagIcon,
+  buttonClassName,
+  CloseIcon,
+  cx,
+  MenuIcon,
+  StoreLogo,
+  type StorePreset,
+  UserIcon,
+} from "@multitenant/ui";
+import { useRef } from "react";
 import { Link, useLocation } from "react-router";
 
 import { ACCOUNT_PATH, loginLinkFor } from "~/account/paths";
@@ -6,83 +16,230 @@ import { CART_PATH } from "~/cart/cart";
 import type { Category } from "~/catalogue/categories";
 import type { Storefront } from "~/store/storefront";
 
-import { CategoryNav, CategoryTree } from "./category-nav";
-import { SearchForm } from "./search-form";
+import { CategoryBar, CategoryList, NEWEST_PATH, useDismissibleDetails } from "./category-nav";
+import { HeaderSearch } from "./search-form";
 
 export interface StoreHeaderProps {
   store: Storefront;
+  preset: StorePreset;
   categories: readonly Category[];
   signedIn: boolean;
   cartCount: number;
+  mobileSearch: boolean;
 }
 
-export function StoreHeader({ store, categories, signedIn, cartCount }: StoreHeaderProps) {
-  const location = useLocation();
-  const accountHref = signedIn ? ACCOUNT_PATH : loginLinkFor(location.pathname, location.search);
-  const accountLabel = signedIn ? "Moje konto" : "Zaloguj się";
+const headerTones: Record<StorePreset, string> = {
+  druk: "border-b border-line bg-surface",
+  auto: "border-b border-line bg-bg",
+  zabawki: "border-b-2 border-ink bg-surface",
+};
+
+function CartLink({
+  count,
+  preset,
+  compact,
+}: {
+  count: number;
+  preset: StorePreset;
+  compact: boolean;
+}) {
+  const labelled = preset === "druk" && !compact;
 
   return (
-    <header className="relative border-b border-hairline bg-canvas">
-      <div className="mx-auto flex h-16 max-w-content items-center gap-2 px-4 sm:gap-6 sm:px-6">
-        <Link
-          to="/"
-          className="shrink-0 rounded-xs focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-accent"
-        >
-          <StoreLogo name={store.name} logoUrl={store.logoUrl} />
-        </Link>
-        <SearchForm className="ml-auto hidden w-full max-w-sm md:flex" />
-        <Link
-          to={accountHref}
-          className="ml-auto hidden h-9 shrink-0 items-center rounded-full px-3 text-body-sm font-medium text-ink hover:bg-canvas-soft focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent sm:inline-flex md:ml-0"
-        >
-          {accountLabel}
-        </Link>
-        <Link
-          to={CART_PATH}
-          className="ml-auto inline-flex h-9 shrink-0 items-center gap-2 rounded-full sm:ml-0 px-3 text-body-sm font-medium text-ink hover:bg-canvas-soft focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
-        >
-          Koszyk
-          <span
-            className={cx(
-              "inline-flex min-w-5 items-center justify-center rounded-full px-1.5 text-caption tabular-nums",
-              cartCount > 0 ? "bg-accent text-accent-foreground" : "bg-canvas-soft text-ink-mute",
-            )}
-          >
-            {cartCount}
-            <span className="sr-only"> {cartCount === 1 ? "sztuka" : "szt."}</span>
-          </span>
-        </Link>
-        <details key={location.key} className="group md:hidden">
-          <summary className="inline-flex h-9 cursor-pointer list-none items-center rounded-full border border-hairline px-4 text-body-sm text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent [&::-webkit-details-marker]:hidden">
-            <span className="group-open:hidden">Menu</span>
-            <span className="hidden group-open:inline">Zamknij</span>
-          </summary>
-          <div className="absolute inset-x-0 top-16 z-30 max-h-[calc(100dvh-4rem)] overflow-y-auto border-b border-hairline bg-canvas px-4 pt-4 pb-6 shadow-floating">
-            <SearchForm />
-            <Link
-              to={accountHref}
-              className="mt-4 flex min-h-10 items-center rounded-sm px-2 text-body font-medium text-ink hover:bg-canvas-soft focus-visible:outline-2 focus-visible:outline-accent sm:hidden"
-            >
+    <Link
+      to={CART_PATH}
+      className={cx(
+        buttonClassName({
+          variant: preset === "zabawki" && !compact ? "secondary" : "ghost",
+          icon: compact,
+        }),
+        "relative font-medium",
+        preset === "zabawki" && "font-bold",
+      )}
+    >
+      <BagIcon />
+      <span className={labelled ? undefined : "sr-only"}>Koszyk</span>
+      <span
+        className={cx(
+          "inline-flex items-center justify-center font-bold tabular-nums",
+          preset === "zabawki" && !compact
+            ? "text-[0.9375rem]"
+            : "h-5.5 min-w-5.5 rounded-full bg-accent px-1.5 text-xs text-on-accent preset-auto:rounded-none",
+          compact && "absolute top-1.5 right-1 h-4.5 min-w-4.5 px-1 text-[0.6875rem]",
+          count === 0 && preset !== "zabawki" && "sr-only",
+        )}
+      >
+        {count}
+      </span>
+      <span className="sr-only">szt.</span>
+    </Link>
+  );
+}
+
+function MobileMenu({
+  store,
+  categories,
+  accountHref,
+  accountLabel,
+}: {
+  store: Storefront;
+  categories: readonly Category[];
+  accountHref: string;
+  accountLabel: string;
+}) {
+  const root = useRef<HTMLDetailsElement>(null);
+
+  useDismissibleDetails(root);
+
+  return (
+    <details ref={root} className="group">
+      <summary
+        aria-label="Menu kategorii"
+        className={cx(
+          buttonClassName({ variant: "ghost", icon: true }),
+          "list-none [&::-webkit-details-marker]:hidden",
+        )}
+      >
+        <MenuIcon size={20} className="group-open:hidden" />
+        <CloseIcon size={20} className="hidden group-open:block" />
+      </summary>
+      <div className="fixed inset-x-0 top-14 bottom-0 z-30 overflow-y-auto border-t border-line bg-bg text-ink">
+        <div className="flex flex-col gap-6 px-4 py-5">
+          <HeaderSearch />
+          {categories.length > 0 && (
+            <nav aria-label="Kategorie w menu">
+              <CategoryList categories={categories} />
+            </nav>
+          )}
+          <nav aria-label="Na skróty" className="flex flex-col gap-1">
+            <Link to={NEWEST_PATH} className="py-2 font-medium text-ink no-underline">
+              Nowości
+            </Link>
+            <Link to={accountHref} className="py-2 font-medium text-ink no-underline">
               {accountLabel}
             </Link>
-            {categories.length > 0 && (
-              <nav aria-label="Kategorie" className="mt-6">
-                <p className="mb-2 px-2 text-micro font-medium text-ink-mute uppercase">
-                  Kategorie
-                </p>
-                <CategoryTree categories={categories} />
-              </nav>
-            )}
-          </div>
-        </details>
+            <Link to="/" className="py-2 font-medium text-ink no-underline">
+              {store.name} — strona główna
+            </Link>
+          </nav>
+        </div>
       </div>
-      {categories.length > 0 && (
-        <nav aria-label="Kategorie" className="hidden border-t border-hairline md:block">
-          <div className="mx-auto max-w-content px-3 sm:px-3.5">
-            <CategoryNav categories={categories} />
-          </div>
-        </nav>
+    </details>
+  );
+}
+
+export function StoreHeader({
+  store,
+  preset,
+  categories,
+  signedIn,
+  cartCount,
+  mobileSearch,
+}: StoreHeaderProps) {
+  const location = useLocation();
+  const accountHref = signedIn ? ACCOUNT_PATH : loginLinkFor(location.pathname, location.search);
+  const accountLabel = signedIn ? "Konto" : "Zaloguj się";
+  const logo = (
+    <Link to="/" aria-label={`${store.name} — strona główna`} className="flex no-underline">
+      <StoreLogo name={store.name} preset={preset} logoUrl={store.logoUrl} />
+    </Link>
+  );
+
+  return (
+    <header
+      data-theme={preset === "auto" ? "dark" : undefined}
+      className={cx("relative z-10 text-ink", headerTones[preset])}
+    >
+      <div className="flex h-14 items-center gap-0.5 bg-surface px-1.5 md:hidden">
+        <MobileMenu
+          key={location.key}
+          store={store}
+          categories={categories}
+          accountHref={accountHref}
+          accountLabel={accountLabel}
+        />
+        <Link
+          to="/"
+          aria-label={`${store.name} — strona główna`}
+          className="mr-auto flex no-underline"
+        >
+          <StoreLogo name={store.name} preset={preset} logoUrl={store.logoUrl} size="sm" />
+        </Link>
+        <Link
+          to={accountHref}
+          aria-label={accountLabel}
+          className={buttonClassName({ variant: "ghost", icon: true })}
+        >
+          <UserIcon />
+        </Link>
+        <CartLink count={cartCount} preset={preset} compact />
+      </div>
+      {mobileSearch && (
+        <div className="border-t border-line bg-surface px-4 py-3 md:hidden">
+          <HeaderSearch />
+        </div>
       )}
+
+      <div className="hidden md:block">
+        {preset === "druk" && (
+          <div data-theme="dark" className="bg-bg text-ink">
+            <p className="shell mono py-2 text-xs">
+              Produkty „na zamówienie” drukujemy po opłaceniu — czas podajemy przy produkcie.
+            </p>
+          </div>
+        )}
+        <div className="shell">
+          <div
+            className={cx(
+              "flex min-h-19 flex-wrap items-center gap-x-10 gap-y-3 py-3",
+              preset === "auto" && "min-h-18 py-2.5",
+              preset === "zabawki" && "min-h-20",
+            )}
+          >
+            {logo}
+            <HeaderSearch
+              shortcut={preset === "druk"}
+              className={
+                preset === "druk" ? "max-w-155 flex-[1_1_320px]" : "max-w-130 flex-[1_1_300px]"
+              }
+            />
+            <nav aria-label="Konto i koszyk" className="ml-auto flex gap-1">
+              <Link
+                to={accountHref}
+                className={cx(
+                  buttonClassName({ variant: "ghost" }),
+                  "font-medium",
+                  preset === "zabawki" && "font-semibold",
+                )}
+              >
+                <UserIcon />
+                {accountLabel}
+              </Link>
+              <CartLink count={cartCount} preset={preset} compact={false} />
+            </nav>
+          </div>
+        </div>
+        {categories.length > 0 && (
+          <nav aria-label="Kategorie">
+            <CategoryBar preset={preset} categories={categories} />
+          </nav>
+        )}
+      </div>
+    </header>
+  );
+}
+
+export function FocusedHeader({ store, preset }: { store: Storefront; preset: StorePreset }) {
+  return (
+    <header className="border-b border-line bg-surface text-ink">
+      <div className="shell flex min-h-14 max-w-310 flex-wrap items-center justify-between gap-6 md:min-h-18">
+        <Link to="/" aria-label={`${store.name} — strona główna`} className="flex no-underline">
+          <StoreLogo name={store.name} preset={preset} logoUrl={store.logoUrl} size="sm" />
+        </Link>
+        <Link to={CART_PATH} className="link text-sm text-ink">
+          ‹ Wróć do koszyka
+        </Link>
+      </div>
     </header>
   );
 }

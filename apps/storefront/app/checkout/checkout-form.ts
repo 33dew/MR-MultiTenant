@@ -219,3 +219,26 @@ export function checkoutFailure(error: unknown, values: CheckoutValues): Checkou
     cartChanged,
   };
 }
+
+const fieldLabels: Record<CheckoutField, string> = {
+  email: "E-mail",
+  full_name: "Imię i nazwisko",
+  street: "Ulica i numer",
+  postal_code: "Kod pocztowy",
+  city: "Miejscowość",
+  country_code: "Kraj",
+  phone: "Telefon",
+  address_id: "Adres dostawy",
+};
+
+export function checkoutFieldId(field: CheckoutField): string {
+  return `checkout-${field}`;
+}
+
+export function errorSummary(
+  errors: Partial<Record<CheckoutField, string>>,
+): Array<{ field: CheckoutField; label: string; href: string }> {
+  return (Object.keys(fieldLabels) as CheckoutField[])
+    .filter((field) => errors[field] !== undefined)
+    .map((field) => ({ field, label: fieldLabels[field], href: `#${checkoutFieldId(field)}` }));
+}

@@ -18,7 +18,7 @@ test("a product added for one store shows up only in that store", async ({ page 
   await page.getByLabel("Cena (zł)").fill("59,99");
   await page.getByLabel("Liczba sztuk", { exact: true }).fill("5");
   const toys = page
-    .getByRole("listitem")
+    .getByRole("row")
     .filter({ has: page.getByRole("checkbox", { name: "Zabawki", exact: true }) });
   await expect(async () => {
     await toys.getByRole("checkbox", { name: "Zabawki", exact: true }).check();

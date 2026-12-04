@@ -1,10 +1,15 @@
+import { Breadcrumbs, buttonClassName } from "@multitenant/ui";
+import { Link } from "react-router";
+
 import { fetchProducts, redirectBeyondLastPage } from "~/catalogue/catalogue.server";
+import { categoryHref } from "~/catalogue/categories";
 import { parseListParams, parseSearchQuery } from "~/catalogue/listing";
 import { pageMeta } from "~/catalogue/meta";
-import { EmptyState } from "~/components/empty-state";
+import { useCategories } from "~/catalogue/use-categories";
 import { ProductListing } from "~/components/product-listing";
 import { SearchForm } from "~/components/search-form";
 import { storefrontOf } from "~/store/storefront.server";
+import { useStorefront } from "~/store/use-storefront";
 
 import type { Route } from "./+types/search";
 
@@ -43,34 +48,59 @@ export function meta({ loaderData, matches }: Route.MetaArgs): Route.MetaDescrip
   });
 }
 
-export default function SearchPage({ loaderData }: Route.ComponentProps) {
-  const { query, params, products, total, lastPage } = loaderData;
+function Suggestions() {
+  const categories = useCategories();
 
   return (
-    <main className="mx-auto flex w-full max-w-content flex-col gap-10 px-4 py-10 sm:px-6 sm:py-14">
-      <header className="flex flex-col gap-4">
-        <h1 className="text-display-lg">
-          {query === "" ? "Wyszukiwanie" : <>Wyniki dla „{query}”</>}
-        </h1>
-        <SearchForm className="max-w-xl md:hidden" />
-      </header>
-      {query === "" ? (
-        <EmptyState title="Czego szukasz?">
-          Wpisz nazwę produktu albo jej fragment w polu wyszukiwania.
-        </EmptyState>
-      ) : (
-        <ProductListing
-          products={products}
-          params={params}
-          total={total}
-          lastPage={lastPage}
-          empty={
-            <EmptyState title="Nic nie znaleźliśmy">
-              Spróbuj krótszej frazy albo innego słowa.
-            </EmptyState>
-          }
-        />
+    <div className="flex flex-col gap-6">
+      <p className="text-ink-2">Spróbuj krótszej frazy albo innego słowa.</p>
+      {categories.length > 0 && (
+        <nav aria-label="Kategorie do przejrzenia" className="flex flex-col gap-2.5">
+          <p className="eyebrow text-ink-2">Może przejrzysz kategorie</p>
+          <ul className="m-0 flex list-none flex-wrap gap-2 p-0">
+            {categories.map((category) => (
+              <li key={category.id}>
+                <Link
+                  to={categoryHref(category)}
+                  className={buttonClassName({ variant: "secondary", size: "sm" })}
+                >
+                  {category.name}
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </nav>
       )}
-    </main>
+    </div>
+  );
+}
+
+export default function SearchPage({ loaderData }: Route.ComponentProps) {
+  const store = useStorefront();
+  const { query, params, products, total, lastPage } = loaderData;
+  const form = <SearchForm label="Czego szukasz?" hideLabel className="mt-2 max-w-xl" />;
+
+  if (query === "") {
+    return (
+      <main className="shell flex flex-col gap-6 pt-6 md:pt-10">
+        <Breadcrumbs items={[{ label: store.name, href: "/" }, { label: "Wyszukiwanie" }]} />
+        <h1 className="heading text-h2 md:text-h1">Czego szukasz?</h1>
+        <SearchForm label="Fraza" hideLabel className="max-w-xl" />
+        <p className="text-ink-2">Wpisz nazwę produktu albo jej fragment.</p>
+      </main>
+    );
+  }
+
+  return (
+    <ProductListing
+      crumbs={[{ label: store.name, href: "/" }, { label: "Wyszukiwanie" }]}
+      title={total === 0 ? <>Brak wyników dla „{query}”</> : <>Wyniki dla „{query}”</>}
+      intro={form}
+      products={products}
+      params={params}
+      total={total}
+      lastPage={lastPage}
+      empty={<Suggestions />}
+    />
   );
 }

@@ -1,8 +1,9 @@
 import { unwrap } from "@multitenant/api-client";
-import { Button, cx } from "@multitenant/ui";
+import { Button } from "@multitenant/ui";
 import { Form, NavLink, Outlet, redirect } from "react-router";
 
 import { customerLoginHref, LOGOUT_PATH } from "~/account/paths";
+import { fullName } from "~/account/profile";
 import { accountSections } from "~/account/sections";
 import { orSignedOut, storefrontOf } from "~/store/storefront.server";
 
@@ -22,44 +23,57 @@ export async function loader({ context, request, url }: Route.LoaderArgs) {
   return { customer };
 }
 
-export default function AccountLayout() {
+export default function AccountLayout({ loaderData }: Route.ComponentProps) {
   return (
-    <main className="mx-auto flex w-full max-w-content flex-col gap-8 px-4 py-10 sm:px-6 sm:py-14">
-      <header className="flex flex-wrap items-end justify-between gap-4">
-        <h1 className="text-display-lg">Moje konto</h1>
-        <Form method="post" action={LOGOUT_PATH}>
-          <Button type="submit" variant="secondary" size="sm">
-            Wyloguj się
-          </Button>
-        </Form>
+    <main className="shell pt-8 md:pt-10">
+      <header className="flex flex-wrap items-end justify-between gap-4 border-b border-ink pb-6">
+        <div className="flex flex-col gap-2">
+          <p className="eyebrow text-ink-2">Twoje konto</p>
+          <h1 className="heading text-h1">{fullName(loaderData.customer)}</h1>
+        </div>
+        <p className="text-sm text-ink-2">Jedno konto działa we wszystkich naszych sklepach.</p>
       </header>
-      <div className="grid gap-8 md:grid-cols-[14rem_1fr]">
-        <nav aria-label="Konto">
-          <ul className="flex gap-2 overflow-x-auto md:flex-col">
+      <div className="mt-8 flex flex-wrap items-start gap-x-14 gap-y-8">
+        <nav
+          aria-label="Konto"
+          className="flex w-full flex-col gap-0.5 md:max-w-60 md:flex-[1_1_200px]"
+        >
+          <ul className="m-0 flex list-none gap-1 overflow-x-auto p-0 md:flex-col md:gap-0.5">
             {accountSections.map((section) => (
               <li key={section.to} className="shrink-0">
                 <NavLink
                   to={section.to}
                   end={section.end}
-                  className={({ isActive }) =>
-                    cx(
-                      "flex h-10 items-center rounded-md px-3 text-body-sm",
-                      isActive
-                        ? "bg-canvas-soft font-medium text-ink"
-                        : "text-ink-mute hover:bg-canvas-soft hover:text-ink",
-                    )
-                  }
+                  className="flex border border-transparent px-3 py-2.5 text-ink no-underline hover:bg-sunk aria-[current=page]:border-line aria-[current=page]:bg-surface aria-[current=page]:font-semibold"
                 >
                   {section.label}
                 </NavLink>
               </li>
             ))}
           </ul>
+          <Form
+            method="post"
+            action={LOGOUT_PATH}
+            className="mt-3 border-t border-line pt-3 max-md:hidden"
+          >
+            <Button type="submit" variant="ghost" size="sm">
+              Wyloguj się
+            </Button>
+          </Form>
         </nav>
-        <div className="min-w-0">
+        <div className="flex min-w-0 flex-[999_1_640px] flex-col gap-16">
           <Outlet />
         </div>
       </div>
+      <Form
+        method="post"
+        action={LOGOUT_PATH}
+        className="mt-12 border-t border-line pt-4 md:hidden"
+      >
+        <Button type="submit" variant="ghost" size="sm">
+          Wyloguj się
+        </Button>
+      </Form>
     </main>
   );
 }

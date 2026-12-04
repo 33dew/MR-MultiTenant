@@ -1,10 +1,10 @@
 import { isApiError, unwrap } from "@multitenant/api-client";
 import { requestedNextPath, safeNextPath } from "@multitenant/session";
 import { TextField } from "@multitenant/ui";
-import { data, Link, redirect } from "react-router";
+import { data, redirect } from "react-router";
 
 import { MIN_PASSWORD_LENGTH, parseRegistration, registrationFailure } from "~/account/auth-forms";
-import { LOGIN_PATH, nextPathOptions, REGISTER_PATH, withNext } from "~/account/paths";
+import { nextPathOptions } from "~/account/paths";
 import { claimNotice } from "~/cart/cart";
 import { claimCartAfterSignIn } from "~/cart/cart-session.server";
 import { pageMeta } from "~/catalogue/meta";
@@ -72,24 +72,12 @@ export async function action({ request, context, url }: Route.ActionArgs) {
 export default function Register({ loaderData, actionData }: Route.ComponentProps) {
   return (
     <AuthCard
-      title="Załóż konto"
-      description="Jedno konto działa we wszystkich naszych sklepach."
-      action={withNext(REGISTER_PATH, loaderData.next)}
+      mode="register"
       next={loaderData.next}
       failure={actionData?.message}
       submitLabel="Załóż konto"
       pendingLabel="Zakładanie konta…"
-      footer={
-        <>
-          Masz już konto?{" "}
-          <Link
-            to={withNext(LOGIN_PATH, loaderData.next)}
-            className="text-accent-text underline-offset-4 hover:underline"
-          >
-            Zaloguj się
-          </Link>
-        </>
-      }
+      footer="Masz już konto? Wybierz „Zaloguj się” powyżej. Zamówić możesz też jako gość."
     >
       <div className="grid gap-5 sm:grid-cols-2">
         <TextField

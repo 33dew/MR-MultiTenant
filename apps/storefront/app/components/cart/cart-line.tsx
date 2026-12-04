@@ -1,10 +1,21 @@
-import { Badge, Button, cx } from "@multitenant/ui";
+import {
+  Button,
+  cx,
+  FieldError,
+  ProductImage,
+  QuantityButton,
+  QuantityStepper,
+  quantityValueClassName,
+  StockAvailability,
+  TrashIcon,
+} from "@multitenant/ui";
 import { Link, useFetcher } from "react-router";
 
 import { CART_PATH, type CartLine, lineProblems, maxQuantity } from "~/cart/cart";
 import type { CartActionResult } from "~/cart/cart-actions.server";
 import { productHref, sortedImages } from "~/catalogue/product";
 import { Price } from "~/components/price";
+import { productStock } from "~/components/product-card";
 
 function pendingQuantity(formData: FormData | undefined, fallback: number): number {
   const value = formData?.get("quantity");
@@ -21,131 +32,159 @@ export function CartLineItem({ line }: { line: CartLine }) {
   const quantity = pendingQuantity(fetcher.formData, line.quantity);
   const max = line.product === null ? line.quantity : maxQuantity(line.product);
   const [image] = sortedImages(line.product?.images);
-  const problem = line.problem === null ? null : lineProblems[line.problem];
+  const unavailable = line.product === null || line.problem === "unavailable" || max === 0;
+  const shortage = line.problem === "insufficient_stock" && !unavailable;
   const failure = fetcher.data?.ok === false ? fetcher.data.message : null;
+  const errorId = `cart-line-${line.product_id}-error`;
 
   return (
     <li
       aria-busy={busy}
       className={cx(
-        "flex gap-4 py-5 transition-opacity sm:gap-6",
+        "flex gap-4 border-t border-line py-5 transition-opacity md:items-start",
         removing && "opacity-50",
-        problem !== null && "rounded-lg bg-warning-soft/40 px-3 sm:px-4",
+        shortage && "bg-[color-mix(in_oklch,var(--warn)_6%,transparent)] px-3",
+        unavailable && "bg-sunk px-3",
       )}
     >
-      <div className="size-20 shrink-0 overflow-hidden rounded-md border border-hairline bg-canvas-soft sm:size-24">
-        {image !== undefined && (
-          <img src={image.url} alt={image.alt ?? ""} className="size-full object-cover" />
-        )}
-      </div>
-      <div className="flex min-w-0 flex-1 flex-col gap-3">
-        <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-1">
-          <div className="flex min-w-0 flex-col gap-1">
-            {line.product === null ? (
-              <span className="text-body-lg text-ink">{line.name}</span>
+      <ProductImage
+        src={image?.url}
+        alt={image?.alt ?? ""}
+        className={cx("size-18! shrink-0 md:size-24!", unavailable && "opacity-50")}
+      />
+      <div className="flex min-w-0 flex-1 flex-col gap-3 md:flex-row md:items-start md:gap-4">
+        <div className="flex min-w-0 flex-1 flex-col gap-1">
+          <div className="flex items-start justify-between gap-3">
+            {line.product === null || unavailable ? (
+              <span className="font-semibold text-ink-2 line-through">{line.name}</span>
             ) : (
               <Link
                 to={productHref(line.product)}
-                className="text-body-lg text-ink underline-offset-4 hover:text-accent-text hover:underline"
+                className="font-semibold text-ink no-underline hover:underline hover:underline-offset-3"
               >
                 {line.name}
               </Link>
             )}
-            {line.unit_price !== null && (
-              <span className="text-caption text-ink-mute">
-                <Price money={line.unit_price} /> / szt.
-              </span>
-            )}
+            <span className="md:hidden">
+              <LineTotal line={line} unavailable={unavailable} />
+            </span>
           </div>
-          {line.total === null ? (
-            <span className="text-body text-ink-mute">—</span>
+          <span className="mono text-xs text-ink-3">
+            {line.product?.sku}
+            {line.product !== null && line.unit_price !== null && " · "}
+            {line.unit_price !== null && (
+              <>
+                <Price money={line.unit_price} /> / szt.
+              </>
+            )}
+          </span>
+          {unavailable ? (
+            <span className="text-[0.8125rem] font-semibold text-ink-2">
+              {lineProblems.unavailable.label} — nie wliczamy do sumy
+            </span>
           ) : (
-            <Price
-              money={line.total}
-              className={cx(
-                "text-body-lg font-medium",
-                problem === null ? "text-ink" : "text-ink-mute line-through",
-              )}
-            />
+            line.product !== null && <StockAvailability stock={productStock(line.product)} />
+          )}
+          {failure !== null && (
+            <p role="alert" className="text-sm font-semibold text-err">
+              {failure}
+            </p>
           )}
         </div>
-        {problem !== null && (
-          <div className="flex flex-col gap-1">
-            <Badge tone="warning" className="self-start">
-              {problem.label}
-            </Badge>
-            <p className="text-body-sm text-ink-secondary">
-              {problem.description}
-              {line.problem === "insufficient_stock" && max > 0 && ` Dostępne: ${max} szt.`}
-            </p>
-          </div>
-        )}
-        <div className="flex flex-wrap items-center gap-3">
-          {line.product !== null && line.problem !== "unavailable" && max > 0 && (
-            <fetcher.Form method="post" action={CART_PATH} className="flex items-center gap-1">
+        <div className="flex items-center justify-between gap-3 md:w-44 md:flex-col md:items-start">
+          {unavailable ? (
+            <span className="text-sm text-ink-3">Ilość: {line.quantity}</span>
+          ) : (
+            <fetcher.Form method="post" action={CART_PATH} className="flex flex-col gap-2">
               <input type="hidden" name="intent" value="update" />
               <input type="hidden" name="product_id" value={line.product_id} />
-              <Button
-                type="submit"
-                name="quantity"
-                value={Math.min(quantity - 1, max)}
-                variant="ghost"
-                size="sm"
-                disabled={busy || quantity <= 1}
-                aria-label={`Zmniejsz ilość: ${line.name}`}
-                className="w-8 px-0"
-              >
-                −
-              </Button>
-              <output
-                aria-live="polite"
-                aria-label={`Ilość: ${line.name}`}
-                className="min-w-8 text-center text-body tabular-nums"
-              >
-                {quantity}
-              </output>
-              <Button
-                type="submit"
-                name="quantity"
-                value={quantity + 1}
-                variant="ghost"
-                size="sm"
-                disabled={busy || quantity >= max}
-                aria-label={`Zwiększ ilość: ${line.name}`}
-                className="w-8 px-0"
-              >
-                +
-              </Button>
-              {line.problem === "insufficient_stock" && (
-                <Button type="submit" name="quantity" value={max} size="sm" disabled={busy}>
-                  Ustaw {max} szt.
-                </Button>
+              <QuantityStepper invalid={shortage} className="h-10 md:h-11">
+                <QuantityButton
+                  type="submit"
+                  name="quantity"
+                  value={Math.min(quantity - 1, max)}
+                  direction="decrease"
+                  disabled={busy || quantity <= 1}
+                  aria-label={`Zmniejsz ilość: ${line.name}`}
+                />
+                <output
+                  aria-live="polite"
+                  aria-label={`Ilość: ${line.name}`}
+                  aria-describedby={shortage ? errorId : undefined}
+                  className={quantityValueClassName("flex items-center justify-center")}
+                >
+                  {quantity}
+                </output>
+                <QuantityButton
+                  type="submit"
+                  name="quantity"
+                  value={quantity + 1}
+                  direction="increase"
+                  disabled={busy || quantity >= max}
+                  aria-label={`Zwiększ ilość: ${line.name}`}
+                />
+              </QuantityStepper>
+              {shortage && (
+                <>
+                  <FieldError id={errorId}>Dostępne tylko {max} szt.</FieldError>
+                  <Button
+                    type="submit"
+                    name="quantity"
+                    value={max}
+                    variant="secondary"
+                    size="sm"
+                    disabled={busy}
+                    className="self-start"
+                  >
+                    Zmień na {max}
+                  </Button>
+                </>
               )}
             </fetcher.Form>
           )}
-          {(line.product === null || line.problem === "unavailable" || max === 0) && (
-            <span className="text-body-sm text-ink-mute">Ilość: {line.quantity}</span>
-          )}
-          <fetcher.Form method="post" action={CART_PATH} className="ml-auto">
-            <input type="hidden" name="intent" value="remove" />
-            <input type="hidden" name="product_id" value={line.product_id} />
-            <Button
-              type="submit"
-              variant="ghost"
-              size="sm"
-              disabled={busy}
-              aria-label={`Usuń z koszyka: ${line.name}`}
-            >
-              Usuń
-            </Button>
-          </fetcher.Form>
         </div>
-        {failure !== null && (
-          <p role="alert" className="text-body-sm text-danger">
-            {failure}
-          </p>
-        )}
+        <span className="hidden w-32 pt-2.5 text-right md:block">
+          <LineTotal line={line} unavailable={unavailable} />
+        </span>
       </div>
+      <fetcher.Form method="post" action={CART_PATH} className="self-start md:pt-0.5">
+        <input type="hidden" name="intent" value="remove" />
+        <input type="hidden" name="product_id" value={line.product_id} />
+        {unavailable ? (
+          <Button
+            type="submit"
+            variant="secondary"
+            size="sm"
+            disabled={busy}
+            aria-label={`Usuń z koszyka: ${line.name}`}
+          >
+            Usuń
+          </Button>
+        ) : (
+          <Button
+            type="submit"
+            variant="ghost"
+            icon
+            disabled={busy}
+            aria-label={`Usuń z koszyka: ${line.name}`}
+          >
+            <TrashIcon />
+          </Button>
+        )}
+      </fetcher.Form>
     </li>
+  );
+}
+
+function LineTotal({ line, unavailable }: { line: CartLine; unavailable: boolean }) {
+  if (unavailable || line.total === null) {
+    return <span className="text-sm text-ink-3">—</span>;
+  }
+
+  return (
+    <Price
+      money={line.total}
+      className={cx("price", line.problem !== null && "text-ink-3 line-through")}
+    />
   );
 }

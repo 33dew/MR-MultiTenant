@@ -6,13 +6,22 @@ export interface AddressFieldsProps {
   values?: Partial<AddressValues>;
   errors?: Partial<Record<AddressField, string>>;
   required?: boolean;
+  idPrefix?: string;
 }
 
-export function AddressFields({ values = {}, errors = {}, required = true }: AddressFieldsProps) {
+export function AddressFields({
+  values = {},
+  errors = {},
+  required = true,
+  idPrefix,
+}: AddressFieldsProps) {
+  const id = (field: AddressField) => (idPrefix === undefined ? undefined : `${idPrefix}-${field}`);
+
   return (
-    <div className="grid gap-5 sm:grid-cols-6">
+    <div className="grid gap-4 sm:grid-cols-6">
       <TextField
         label="Imię i nazwisko"
+        id={id("full_name")}
         name="full_name"
         autoComplete="shipping name"
         required={required}
@@ -23,6 +32,7 @@ export function AddressFields({ values = {}, errors = {}, required = true }: Add
       />
       <TextField
         label="Ulica i numer"
+        id={id("street")}
         name="street"
         autoComplete="shipping street-address"
         required={required}
@@ -33,6 +43,7 @@ export function AddressFields({ values = {}, errors = {}, required = true }: Add
       />
       <TextField
         label="Kod pocztowy"
+        id={id("postal_code")}
         name="postal_code"
         autoComplete="shipping postal-code"
         required={required}
@@ -44,6 +55,7 @@ export function AddressFields({ values = {}, errors = {}, required = true }: Add
       />
       <TextField
         label="Miejscowość"
+        id={id("city")}
         name="city"
         autoComplete="shipping address-level2"
         required={required}
@@ -54,6 +66,7 @@ export function AddressFields({ values = {}, errors = {}, required = true }: Add
       />
       <SelectField
         label="Kraj"
+        id={id("country_code")}
         name="country_code"
         autoComplete="shipping country"
         defaultValue={values.country_code ?? "PL"}

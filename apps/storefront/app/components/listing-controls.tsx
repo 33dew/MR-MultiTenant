@@ -1,98 +1,99 @@
-import { cx } from "@multitenant/ui";
-import { Link, useLocation, useSearchParams } from "react-router";
+import { Button, Pagination, Select } from "@multitenant/ui";
+import { useId } from "react";
+import { Form, useLocation, useSearchParams, useSubmit } from "react-router";
 
-import { type ListParams, listHref, paginationItems, sortOptions } from "~/catalogue/listing";
+import { type ListParams, listHref, PRODUCTS_PER_PAGE, sortOptions } from "~/catalogue/listing";
 
-const pill =
-  "inline-flex h-8 items-center rounded-full px-3.5 text-body-sm whitespace-nowrap transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent";
+const LIST_KEYS = new Set(["sort", "strona"]);
 
-export function SortLinks({ current }: { current: ListParams["sort"] }) {
+export function SortForm({ current }: { current: ListParams["sort"] }) {
   const { pathname } = useLocation();
   const [searchParams] = useSearchParams();
+  const submit = useSubmit();
+  const selectId = useId();
+  const kept = [...searchParams].filter(([key]) => !LIST_KEYS.has(key));
 
   return (
-    <nav aria-label="Sortowanie" className="-mx-4 overflow-x-auto px-4 sm:mx-0 sm:px-0">
-      <ul className="flex gap-1.5">
-        {sortOptions.map((option) => {
-          const active = option.value === current;
-
-          return (
-            <li key={option.value}>
-              <Link
-                to={listHref(pathname, searchParams, { sort: option.value })}
-                aria-current={active ? "true" : undefined}
-                preventScrollReset
-                className={cx(
-                  pill,
-                  active
-                    ? "bg-surface-inverse text-ink-inverse"
-                    : "border border-hairline text-ink-secondary hover:bg-canvas-soft hover:text-ink",
-                )}
-              >
-                {option.label}
-              </Link>
-            </li>
-          );
-        })}
-      </ul>
-    </nav>
+    <Form
+      method="get"
+      action={pathname}
+      preventScrollReset
+      className="flex items-end gap-2"
+      onChange={(event) => submit(event.currentTarget, { preventScrollReset: true })}
+    >
+      {kept.map(([key, value]) => (
+        <input key={`${key}=${value}`} type="hidden" name={key} value={value} />
+      ))}
+      <div className="flex flex-col gap-1.5">
+        <label htmlFor={selectId} className="text-sm font-semibold text-ink max-sm:sr-only">
+          Sortuj
+        </label>
+        <Select
+          id={selectId}
+          name="sort"
+          defaultValue={current}
+          key={current}
+          wrapperClassName="w-48 sm:w-60"
+          className="max-sm:h-10 max-sm:text-sm"
+        >
+          {sortOptions.map((option) => (
+            <option key={option.value} value={option.value}>
+              {option.label}
+            </option>
+          ))}
+        </Select>
+      </div>
+      <Button type="submit" variant="secondary" className="max-sm:h-10 max-sm:px-3.5">
+        Pokaż
+      </Button>
+    </Form>
   );
 }
 
-export interface PaginationProps {
-  current: number;
-  last: number;
+export function listingRange(page: number, shown: number, total: number): string {
+  if (shown === 0) {
+    return `0 z ${total}`;
+  }
+
+  const first = (page - 1) * PRODUCTS_PER_PAGE + 1;
+
+  return `${first}–${first + shown - 1} z ${total}`;
 }
 
-export function Pagination({ current, last }: PaginationProps) {
+export function ListingPagination({ page, last }: { page: number; last: number }) {
   const { pathname } = useLocation();
   const [searchParams] = useSearchParams();
+  const href = (target: number) => listHref(pathname, searchParams, { page: target });
 
+  return (
+    <>
+      <Pagination current={page} last={last} href={href} className="max-sm:hidden" />
+      <Pagination current={page} last={last} href={href} compact className="w-full sm:hidden" />
+    </>
+  );
+}
+
+export function ListingFooter({
+  page,
+  last,
+  shown,
+  total,
+}: {
+  page: number;
+  last: number;
+  shown: number;
+  total: number;
+}) {
   if (last <= 1) {
     return null;
   }
 
-  const href = (page: number) => listHref(pathname, searchParams, { page });
-  const edge = cx(pill, "border border-hairline text-ink hover:bg-canvas-soft");
-
   return (
-    <nav aria-label="Strony wyników" className="flex flex-wrap items-center justify-center gap-1.5">
-      {current > 1 && (
-        <Link to={href(current - 1)} rel="prev" className={edge}>
-          Poprzednia
-        </Link>
-      )}
-      <ul className="flex flex-wrap items-center gap-1.5">
-        {paginationItems(current, last).map((item) =>
-          typeof item === "string" ? (
-            <li key={item} aria-hidden="true" className="px-1 text-ink-mute">
-              …
-            </li>
-          ) : (
-            <li key={item}>
-              <Link
-                to={href(item)}
-                aria-current={item === current ? "page" : undefined}
-                aria-label={`Strona ${item}`}
-                className={cx(
-                  pill,
-                  "min-w-8 justify-center tabular-nums",
-                  item === current
-                    ? "bg-surface-inverse text-ink-inverse"
-                    : "text-ink-secondary hover:bg-canvas-soft hover:text-ink",
-                )}
-              >
-                {item}
-              </Link>
-            </li>
-          ),
-        )}
-      </ul>
-      {current < last && (
-        <Link to={href(current + 1)} rel="next" className={edge}>
-          Następna
-        </Link>
-      )}
-    </nav>
+    <div className="flex flex-wrap items-center justify-between gap-4 border-t border-line pt-5">
+      <span className="text-sm text-ink-2 tabular-nums max-sm:hidden">
+        Strona {page} z {last} · produkty {listingRange(page, shown, total)}
+      </span>
+      <ListingPagination page={page} last={last} />
+    </div>
   );
 }

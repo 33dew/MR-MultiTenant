@@ -1,13 +1,20 @@
 import { ApiError, ApiUnavailableError, unwrap } from "@multitenant/api-client";
-import { Alert, Button, buttonClassName, Card, CardTitle, Checkbox } from "@multitenant/ui";
-import { data, Form, Link, redirect, useNavigation } from "react-router";
+import {
+  Alert,
+  Button,
+  buttonClassName,
+  Checkbox,
+  EmptyState,
+  PlusIcon,
+  UiLink,
+} from "@multitenant/ui";
+import { data, Form, redirect, useNavigation } from "react-router";
 
 import { addressFailure, parseAddressForm } from "~/account/address-form";
 import { fetchAddresses } from "~/account/addresses.server";
 import { pageMeta } from "~/catalogue/meta";
 import { AddressCard } from "~/components/address-card";
 import { AddressFields } from "~/components/address-fields";
-import { EmptyState } from "~/components/empty-state";
 import { ACCOUNT_ADDRESSES_PATH } from "~/orders/orders";
 import { orSignedOut, storefrontOf } from "~/store/storefront.server";
 
@@ -108,8 +115,10 @@ function newestAddressId(addresses: readonly { id: number }[]): number {
 }
 
 export function meta({ matches }: Route.MetaArgs): Route.MetaDescriptors {
-  return pageMeta(matches[0].loaderData?.store.name, { title: "Adresy", noindex: true });
+  return pageMeta(matches[0].loaderData?.store.name, { title: "Książka adresowa", noindex: true });
 }
+
+const NEW_ADDRESS_ID = "nowy-adres";
 
 export default function AccountAddresses({ loaderData, actionData }: Route.ComponentProps) {
   const { addresses } = loaderData;
@@ -117,30 +126,41 @@ export default function AccountAddresses({ loaderData, actionData }: Route.Compo
   const busy = navigation.state !== "idle" && navigation.formAction === ACCOUNT_ADDRESSES_PATH;
 
   return (
-    <div className="flex flex-col gap-8">
+    <>
       <section aria-labelledby="addresses-heading" className="flex flex-col gap-4">
-        <h2 id="addresses-heading" className="text-heading-md">
-          Adresy
-        </h2>
+        <div className="flex flex-wrap items-baseline justify-between gap-3">
+          <h2 id="addresses-heading" className="heading text-h3">
+            Książka adresowa
+          </h2>
+          {addresses.length > 0 && (
+            <UiLink
+              href={`#${NEW_ADDRESS_ID}`}
+              className={buttonClassName({ variant: "secondary", size: "sm" })}
+            >
+              <PlusIcon />
+              Dodaj adres
+            </UiLink>
+          )}
+        </div>
         {addresses.length === 0 ? (
-          <EmptyState title="Nie masz zapisanych adresów">
+          <EmptyState title="Nie masz zapisanych adresów" titleAs="h3">
             Dodaj adres poniżej albo zapisz go przy najbliższym zamówieniu.
           </EmptyState>
         ) : (
-          <ul className="grid gap-4 sm:grid-cols-2">
+          <ul className="m-0 grid list-none grid-cols-[repeat(auto-fill,minmax(16rem,1fr))] border-t border-l border-line p-0">
             {addresses.map((address) => (
               <li key={address.id}>
                 <AddressCard
                   address={address}
                   actions={
                     <>
-                      <Link
-                        to={`${ACCOUNT_ADDRESSES_PATH}/${address.id}`}
-                        className={buttonClassName({ variant: "secondary", size: "sm" })}
+                      <UiLink
+                        href={`${ACCOUNT_ADDRESSES_PATH}/${address.id}`}
+                        className={buttonClassName({ variant: "ghost", size: "sm" })}
                         aria-label={`Edytuj adres: ${address.full_name}`}
                       >
                         Edytuj
-                      </Link>
+                      </UiLink>
                       {!address.is_default && (
                         <Form method="post" action={ACCOUNT_ADDRESSES_PATH}>
                           <input type="hidden" name="address_id" value={address.id} />
@@ -191,9 +211,19 @@ export default function AccountAddresses({ loaderData, actionData }: Route.Compo
           </ul>
         )}
       </section>
-      <Card padding="lg" className="flex flex-col gap-6">
-        <CardTitle>Nowy adres</CardTitle>
-        {actionData !== undefined && <Alert tone="danger">{actionData.message}</Alert>}
+      <section
+        id={NEW_ADDRESS_ID}
+        aria-labelledby="new-address-heading"
+        className="flex max-w-2xl scroll-mt-6 flex-col gap-5"
+      >
+        <h2 id="new-address-heading" className="heading text-h3">
+          Nowy adres
+        </h2>
+        {actionData !== undefined && (
+          <Alert tone="danger" title="Nie zapisaliśmy adresu">
+            {actionData.message}
+          </Alert>
+        )}
         <Form
           key={newestAddressId(addresses)}
           method="post"
@@ -202,13 +232,17 @@ export default function AccountAddresses({ loaderData, actionData }: Route.Compo
           className="flex flex-col gap-5"
         >
           <input type="hidden" name="intent" value="create" />
-          <AddressFields values={actionData?.values} errors={actionData?.errors} />
+          <AddressFields
+            idPrefix="new-address"
+            values={actionData?.values}
+            errors={actionData?.errors}
+          />
           {addresses.length > 0 && <Checkbox name="is_default" label="Ustaw jako adres domyślny" />}
           <Button type="submit" disabled={busy} className="sm:self-start">
             {busy ? "Zapisywanie…" : "Dodaj adres"}
           </Button>
         </Form>
-      </Card>
-    </div>
+      </section>
+    </>
   );
 }
