@@ -205,3 +205,23 @@ it('documents whether the storefront store is the primary one', function () {
     expect(data_get($schema, 'properties.is_primary.type'))->toBe('boolean')
         ->and(data_get($schema, 'required'))->toContain('is_primary');
 });
+
+it('documents the store pages and the theme preset', function () {
+    Gate::define('viewApiDocs', fn (mixed $user = null): bool => true);
+
+    $spec = getJson('/docs/api.json')->assertOk();
+    $statuses = fn (string $path, string $method): array => array_map('strval', array_keys((array) $spec->json("paths.{$path}.{$method}.responses")));
+    $page = '/v1/admin/stores/{store}/pages/{slug}';
+
+    expect($statuses($page, 'put'))->toContain('200', '201', '409', '422')
+        ->and($statuses("{$page}/publish", 'post'))->toContain('200', '409', '422')
+        ->and($statuses("{$page}/publish", 'delete'))->toContain('200')
+        ->and($statuses($page, 'delete'))->toContain('204')
+        ->and($statuses('/v1/pages/{slug}', 'get'))->toContain('200', '404')
+        ->and(collect((array) $spec->json("paths.{$page}.put.parameters"))->pluck('name')->all())->not->toContain('X-Store-Id')
+        ->and($spec->json('components.schemas.PageResource.properties.published.$ref'))->toBe('#/components/schemas/PageData')
+        ->and($spec->json('components.schemas.PageData.properties.content.items.properties.type.$ref'))->toBe('#/components/schemas/PageBlockType')
+        ->and($spec->json('components.schemas.PageBlockType.enum'))->toBe(['Hero', 'CategoryTiles', 'ProductGrid', 'Banner', 'MadeToOrder', 'UspBar', 'TextImage', 'LinkTiles'])
+        ->and($spec->json('components.schemas.StoreResource.properties.theme.properties.preset.$ref'))->toBe('#/components/schemas/ThemePreset')
+        ->and($spec->json('components.schemas.ThemePreset.enum'))->toBe(['druk', 'auto', 'zabawki']);
+});

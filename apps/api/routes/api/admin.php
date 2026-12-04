@@ -5,10 +5,13 @@ use App\Http\Controllers\Api\V1\Admin\CategoryController;
 use App\Http\Controllers\Api\V1\Admin\CustomerController;
 use App\Http\Controllers\Api\V1\Admin\DashboardController;
 use App\Http\Controllers\Api\V1\Admin\OrderController;
+use App\Http\Controllers\Api\V1\Admin\PageController;
 use App\Http\Controllers\Api\V1\Admin\ProductController;
 use App\Http\Controllers\Api\V1\Admin\ProductImageController;
 use App\Http\Controllers\Api\V1\Admin\StoreController;
 use App\Http\Middleware\EnsureStoreIsSelected;
+use App\Http\Middleware\ResolveStoreFromHeader;
+use App\Http\Middleware\ScopeToRouteStore;
 use App\Http\RouteParameter;
 use Illuminate\Support\Facades\Route;
 
@@ -19,6 +22,7 @@ Route::patterns([
     'category' => RouteParameter::ID,
     'order' => RouteParameter::ID,
     'customer' => RouteParameter::ID,
+    'slug' => RouteParameter::PAGE_SLUG,
 ]);
 
 Route::get('me', [AuthController::class, 'me'])->name('me');
@@ -28,6 +32,19 @@ Route::patch('stores/{store}', [StoreController::class, 'update'])->name('stores
 
 Route::apiResource('products', ProductController::class)->except('update');
 Route::patch('products/{product}', [ProductController::class, 'update'])->name('products.update');
+
+Route::prefix('stores/{store}/pages')
+    ->name('stores.pages.')
+    ->withoutMiddleware([ResolveStoreFromHeader::class])
+    ->middleware([ScopeToRouteStore::class])
+    ->group(function (): void {
+        Route::get('/', [PageController::class, 'index'])->name('index');
+        Route::get('{slug}', [PageController::class, 'show'])->name('show');
+        Route::put('{slug}', [PageController::class, 'update'])->name('update');
+        Route::delete('{slug}', [PageController::class, 'destroy'])->name('destroy');
+        Route::post('{slug}/publish', [PageController::class, 'publish'])->name('publish');
+        Route::delete('{slug}/publish', [PageController::class, 'unpublish'])->name('unpublish');
+    });
 
 Route::get('dashboard', DashboardController::class)->name('dashboard');
 

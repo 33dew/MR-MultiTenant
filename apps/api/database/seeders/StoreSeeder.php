@@ -3,6 +3,7 @@
 namespace Database\Seeders;
 
 use App\Enums\Currency;
+use App\Enums\ThemePreset;
 use App\Models\Store;
 use Illuminate\Database\Seeder;
 
@@ -39,21 +40,21 @@ class StoreSeeder extends Seeder
                 'name' => 'Druk 3D',
                 'host' => 'multitenant.localhost',
                 'order_number_prefix' => 'DRUK',
-                'theme' => ['accent' => '#c2410c', 'accent_dark' => '#ff7a33'],
+                'theme' => ['accent' => '#c2410c', 'accent_dark' => '#ff7a33', 'preset' => ThemePreset::Druk->value],
             ],
             [
                 'slug' => 'auto-gadzety',
                 'name' => 'Auto gadżety',
                 'host' => 'auto.multitenant.localhost',
                 'order_number_prefix' => 'AUTO',
-                'theme' => ['accent' => '#0f5fa8'],
+                'theme' => ['accent' => '#0f5fa8', 'preset' => ThemePreset::Auto->value],
             ],
             [
                 'slug' => 'zabawki',
                 'name' => 'Zabawki',
                 'host' => 'zabawki.multitenant.localhost',
                 'order_number_prefix' => 'ZAB',
-                'theme' => ['accent' => '#ffc21a'],
+                'theme' => ['accent' => '#ffc21a', 'preset' => ThemePreset::Zabawki->value],
             ],
         ];
     }

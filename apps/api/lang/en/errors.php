@@ -33,6 +33,13 @@ return [
     'order' => [
         'invalid_transition' => 'An order cannot change status from :from to :to.',
     ],
+    'page' => [
+        'changed' => 'The page has changed since the editor opened it (version :expected, now :actual). Reload it and apply your changes again.',
+    ],
+    'json' => [
+        'object' => 'The :attribute must be an object.',
+        'too_large' => 'The :attribute must not be larger than :max KB.',
+    ],
     'colour' => [
         'violet' => 'The :attribute must not be violet or lavender. Pick a colour outside the 236–320° hue range.',
     ],

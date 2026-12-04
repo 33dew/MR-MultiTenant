@@ -1,5 +1,6 @@
 <?php
 
+use App\Enums\ThemePreset;
 use App\Models\Customer;
 use App\Models\Store;
 use App\Models\User;
@@ -42,4 +43,14 @@ it('creates the demo customer in the primary store', function () {
     expect($customer->email)->toBe('klient@multitenant.localhost')
         ->and(Hash::check('password', $customer->password))->toBeTrue()
         ->and($customer->registeredStore?->slug)->toBe('druk-3d');
+});
+
+it('gives every seeded store its theme preset', function () {
+    seed(StoreSeeder::class);
+
+    expect(Store::query()->orderBy('id')->get()->mapWithKeys(fn (Store $store): array => [$store->slug => $store->themePreset()])->all())->toBe([
+        'druk-3d' => ThemePreset::Druk,
+        'auto-gadzety' => ThemePreset::Auto,
+        'zabawki' => ThemePreset::Zabawki,
+    ]);
 });

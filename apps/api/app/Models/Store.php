@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Enums\Currency;
+use App\Enums\ThemePreset;
 use Database\Factories\StoreFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Scope;
@@ -48,12 +49,23 @@ class Store extends Model
         return $this->hasMany(Category::class);
     }
 
+    /** @return HasMany<StorePage, $this> */
+    public function pages(): HasMany
+    {
+        return $this->hasMany(StorePage::class);
+    }
+
     public function themeValue(string $key): ?string
     {
         $theme = $this->getAttribute('theme');
         $value = is_array($theme) ? ($theme[$key] ?? null) : null;
 
         return is_string($value) ? $value : null;
+    }
+
+    public function themePreset(): ThemePreset
+    {
+        return ThemePreset::tryFrom($this->themeValue('preset') ?? '') ?? ThemePreset::Druk;
     }
 
     public function url(): ?string

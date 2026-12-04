@@ -36,7 +36,7 @@ it('returns the store resource shape', function () {
             'is_primary' => false,
             'currency' => 'PLN',
             'locale' => 'pl',
-            'theme' => ['accent' => '#000000', 'accent_dark' => null],
+            'theme' => ['accent' => '#000000', 'accent_dark' => null, 'preset' => 'druk'],
             'logo_url' => Storage::disk('public')->url('logos/shop.svg'),
         ]]);
 });

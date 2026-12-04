@@ -29,6 +29,10 @@ final readonly class StorefrontCatalogue
             $query->inCategories($this->categorySubtreeIds($store, $filters->category));
         }
 
+        if ($filters->slugs !== []) {
+            $query->whereIn('products.slug', $filters->slugs);
+        }
+
         if ($filters->search !== null) {
             $query->search($filters->search);
         }

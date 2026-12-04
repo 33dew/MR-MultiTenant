@@ -40,6 +40,7 @@ erDiagram
     stores ||--o{ categories : has
     stores ||--o{ carts : has
     stores ||--o{ orders : has
+    stores ||--o{ store_pages : has
     stores }o--o{ products : product_store
     categories }o--o{ products : category_product
     categories ||--o{ categories : parent
@@ -57,8 +58,14 @@ erDiagram
 
 | Table | Columns |
 |---|---|
-| `stores` | `id`, `slug` unique, `name`, `is_primary` (exactly one), `is_active`, `currency` (default `PLN`), `locale`, `order_number_prefix` unique, `theme` jsonb (`accent`, `accent_dark` as `#rrggbb`, never violet or lavender: HSL hue 236–320° with saturation above 0.12 is a `422`, the same rule as `storeThemeStyle` in `packages/ui`; `logo_path`), timestamps |
+| `stores` | `id`, `slug` unique, `name`, `is_primary` (exactly one), `is_active`, `currency` (default `PLN`), `locale`, `order_number_prefix` unique, `theme` jsonb (`accent`, `accent_dark` as `#rrggbb`, never violet or lavender: HSL hue 236–320° with saturation above 0.12 is a `422`, the same rule as `storeThemeStyle` in `packages/ui`; `preset`, one of `druk`, `auto`, `zabawki`, `druk` when missing; `logo_path`), timestamps |
 | `store_domains` | `id`, `store_id`, `host` unique, `is_primary`, timestamps |
+
+### Pages
+
+| Table | Columns |
+|---|---|
+| `store_pages` | `id`, `store_id` (cascade on delete), `slug` (unique per store), `title`, `draft` jsonb (Puck document), `version` (starts at 1, grows with every saved draft), `published` jsonb nullable (copy of the draft at publication), `published_title` nullable (title at publication), `published_version` nullable, `published_at` nullable, `deleted_at` (soft delete), timestamps |
 
 ### Catalogue
 
@@ -112,6 +119,47 @@ Order items and addresses are snapshots: editing or deleting a product never cha
 - A store with orders cannot be deleted and cannot change its `order_number_prefix` (`409`): numbers are globally unique, and a prefix freed by one store and reused by another would collide with existing numbers forever. Both checks run under the store row lock that checkout also takes. Without orders, deleting a store removes its carts and number sequences.
 - Amounts on orders are `bigint`, so a valid cart (price up to 1,000,000.00 × 99) never overflows. Stores accept only `PLN` for now, because product prices are entered in PLN; a store in another currency would list products nobody can buy.
 
+## Store pages and theme presets
+
+Niche stores differ in more than the accent colour. Every store has a **theme preset** (`theme.preset`: `druk`, `auto` or `zabawki`, radii and heading style, `druk` by default) and a **home page built in Puck** from blocks shared by the admin editor and the storefront renderer (`packages/blocks`).
+
+- A page is a Puck document `{root: {props}, content: [{type, props}]}`, stored by `PageData` (a value object with its own cast). Empty objects stay objects on the way back (`"props": {}`), so Puck reads exactly what it saved. Zones and slots are not used; `data` accepts only `root` and `content`.
+- Validation (`SavePageRequest`): `content` is a list of at most 50 blocks (`shop.pages.max_blocks`), every block has only `type` and `props`, `type` is on the whitelist (`PageBlockType` enum), `props` is an object with a string `id` unique on the page, `root.props` is an object, and the whole document is at most 256 KB of JSON (`shop.pages.max_bytes`). Block props are not validated in the API: the renderer owns them and ignores what it does not know.
+- Optimistic locking: `version` grows with every saved draft. `PUT …/pages/{slug}` sends the version the editor loaded (`0` creates the page) and `POST …/publish` the version it publishes; any other version is a `409` `page_changed` (also when the page was deleted or created in the meantime, and for a publish of a page that no longer exists), so a second tab never overwrites or publishes a draft its user has not seen. Deleting a page is a soft delete that keeps the row as a tombstone: creating the slug again restores it with the next version, so an editor still open on the old page cannot overwrite the new one with a version number that started over. Writes take a transaction advisory lock per store and slug (`store_pages:{store_id}:{slug}`).
+- Publishing copies the draft into `published` with its title (`published_title`) and `version` (`published_version`), so a title changed only in the draft never reaches the storefront; `has_unpublished_changes` in the admin response is `published_version !== version`. `DELETE …/publish` withdraws the page from the storefront and keeps the draft, `DELETE …/pages/{slug}` removes the page.
+- The storefront reads only the published copy through `PublishedPages` (cache-aside in Redis, one hour, `shop.pages.cache_ttl`); a page that is not published is cached as missing, so unknown slugs do not hit the database either. Each store and slug has a generation counter (`store_pages:generation:{store_id}:{slug}`) and the value lives under `store_pages:published:{store_id}:{slug}:{generation}`. Publishing, withdrawing, deleting and the page seeder only increment the generation after the commit; they never write page data. A reader that loaded the row before a change can only fill the key of the old generation, which nobody reads any more, so a delayed write can never bring back a withdrawn page.
+- Admin page routes take the store from the path, not from the switcher: `ScopeToRouteStore` runs the request as `{store}`, so the global scope still guards every query and `ResolveStoreFromHeader` is removed from these routes, so a stale or unknown `X-Store-Id` from the switcher is ignored (and not documented) there.
+
+### Blocks
+
+The whitelist in `App\Enums\PageBlockType` and the block config in `packages/blocks` must list the same names. Props of the seeded pages (`PageSeeder`) follow this contract; links are storefront paths, categories and products are referenced by slug, so a page survives a reseed and reads the same data as the storefront API. Every block also has the Puck `id`.
+
+| Type | Props |
+|---|---|
+| `Hero` | `eyebrow`, `title`, `lead`, `primaryLabel`, `primaryHref`, `secondaryLabel`, `secondaryHref`, `imageAlt` (empty: no photo), `tone` (`light`, `dark`) |
+| `UspBar` | `items[]`: `title`, `text` |
+| `CategoryTiles` | `title`, `items[]`: `category` (slug), `description`; `linkLabel`, `linkHref` |
+| `ProductGrid` | `title`, `source` (`newest`, `category`, `manual`), `category` (slug, for `category`), `products[]`: `product` (slug, for `manual`), `limit` (1–12), `linkLabel`, `linkHref` |
+| `Banner` | `eyebrow`, `title`, `text`, `ctaLabel`, `ctaHref`, `tone` (`accent`, `dark`, `soft`) |
+| `MadeToOrder` | `eyebrow`, `title`, `text`, `steps[]`: `label`, `title`, `text` |
+| `TextImage` | `eyebrow`, `title`, `text`, `imageAlt`, `imageSide` (`left`, `right`), `items[]`: `label`, `title`, `text` |
+| `LinkTiles` | `title`, `items[]`: `label`, `text`, `href` |
+
+Empty strings mean "not shown"; a category or product slug that no longer exists in the store is skipped by the renderer.
+
+Storefront rendering:
+
+- The home loader reads `GET /pages/home`; a `404` (no page or not published) falls back to the default layout of the store's preset (`defaultHomePage(preset)` in `packages/blocks`), which matches the designed home of that preset.
+- Blocks never fetch in the browser. The loader walks the page (`collectBlockSources`), fetches every category and product source once on the server (categories from the tree, products by slug, newest, or per category with the largest requested limit), and passes ready data to `<Render>` through Puck metadata.
+- The storefront imports only `Render` and the config; the Puck editor and its CSS are loaded by the admin alone.
+- Blocks are styled with the theme tokens only, so the same page reads correctly in every preset and in dark mode.
+
+Admin editor (`/pages`, then `/pages/{store}/{slug}`):
+
+- The Puck editor is a `.client` module loaded with `React.lazy` after hydration, so neither the server bundle nor the first paint carries it; the server renders a placeholder. The config is `blockConfig` from `packages/blocks` with the category and product slug fields replaced by selects built from the admin API (the store's category tree and its active, visible products).
+- The preview runs in Puck's iframe with the store's `data-preset`, `data-brand` and accent variables on its root, so it reads like the storefront. Its data comes from the BFF: the loader and a `…/preview` resource route walk the page with `collectBlockSources` and fetch the same public endpoints as the storefront home (`X-Store-Domain` of the store's primary domain); the editor posts the sources as JSON to the resource route only when they change, without revalidating the editor loader, and a failed preview shows a warning and keeps the last data and the draft.
+- Save and publish post JSON to the route action, which validates the document (an object with a `content` list of known blocks with unique ids; an empty list is a valid page) and answers `422` instead of normalising a malformed body into an empty page. The editor sends the version of its own snapshot, not of the latest loader data: it moves only with a confirmed save or publish and with „Wczytaj aktualną wersję”, so a revalidation after another action cannot make a stale tab look current. Publishing with unsaved changes saves the draft first and publishes the version it got back. A `409 page_changed` keeps the local changes on screen and offers to load the current version. Unsaved changes block in-app navigation (`useBlocker`) and warn on `beforeunload`.
+
 ## Store scoping
 
 - `CurrentStore` is a request-scoped service with three states: one store, all stores (explicit, admin only) or unresolved. `runAs(Store)` and `runAcrossAllStores()` switch it for a callback, e.g. in queued jobs, seeders and commands.
@@ -141,7 +189,7 @@ Order items and addresses are snapshots: editing or deleting a product never cha
 
 ## API contract
 
-Base path `/api/v1`. JSON only. Laravel API Resources, standard Laravel validation errors (`422` with `message` and `errors`), `409` with `message` and a stable `reason` code for a request that breaks a business rule (`primary_store_required`, `store_has_orders`, `category_has_children`, `invalid_order_transition`, `cart_checked_out`, `cart_changed`), so clients branch on the code and show the translated message, paginated lists with `data`, `links` and `meta`. Creating endpoints answer `201`. Every status an endpoint can return is in the spec: controllers return the status as a literal in each branch (so Scramble infers both `200` and `201`), and `@throws` on the controller method documents `404` and `409` raised inside actions, `MiddlewareResponsesTransformer` adds `400` (no store selected) and the `401`/`403` of the optional customer token, and `CheckoutRequestVariants` splits the checkout body into `GuestCheckoutRequest` and `CustomerCheckoutRequest`; `ApiDocsTest` fails when a successful response is typed as a bare string. Stores and categories are short lists and are not paginated. Updates are `PATCH` with only the fields that change; `PUT` is not routed (`405`).
+Base path `/api/v1`. JSON only. Laravel API Resources, standard Laravel validation errors (`422` with `message` and `errors`), `409` with `message` and a stable `reason` code for a request that breaks a business rule (`primary_store_required`, `store_has_orders`, `category_has_children`, `invalid_order_transition`, `cart_checked_out`, `cart_changed`, `page_changed`), so clients branch on the code and show the translated message, paginated lists with `data`, `links` and `meta`. Creating endpoints answer `201`. Every status an endpoint can return is in the spec: controllers return the status as a literal in each branch (so Scramble infers both `200` and `201`), and `@throws` on the controller method documents `404` and `409` raised inside actions, `MiddlewareResponsesTransformer` adds `400` (no store selected) and the `401`/`403` of the optional customer token, and `CheckoutRequestVariants` splits the checkout body into `GuestCheckoutRequest` and `CustomerCheckoutRequest`; `ApiDocsTest` fails when a successful response is typed as a bare string. Stores and categories are short lists and are not paginated. Updates are `PATCH` with only the fields that change; `PUT` is not routed (`405`). The one exception is the page draft, which the editor always replaces as a whole document, so it is a `PUT`.
 
 Language of messages (validation errors, `409` messages, `auth.failed`):
 
@@ -160,9 +208,10 @@ Images are stored on the `public` disk. Nginx serves `storage/app/public` under 
 
 | Method | Path | Auth | Purpose |
 |---|---|---|---|
-| GET | `/store` | — | Current store: name, `is_primary` (the main store or a niche one), currency, locale, `theme` (`accent`, `accent_dark`), `logo_url` |
+| GET | `/store` | — | Current store: name, `is_primary` (the main store or a niche one), currency, locale, `theme` (`accent`, `accent_dark`, `preset`), `logo_url` |
+| GET | `/pages/{slug}` | — | Published page of the store: `slug`, `title`, `published` (Puck document), `published_at`; `404` when the page does not exist or is not published. Served from Redis |
 | GET | `/categories` | — | Category tree of the store |
-| GET | `/products` | — | Active products visible in the store; `category` (slug, includes subcategories), `search` (name or SKU), `sort` (`position`, `newest`, `price`, `-price`, `name`), `page`, `per_page` (max 48); only the main image |
+| GET | `/products` | — | Active products visible in the store; `category` (slug, includes subcategories), `search` (name or SKU), `sort` (`position`, `newest`, `price`, `-price`, `name`), `page`, `per_page` (max 48), `slugs[]` (up to 48 slugs in one request; slugs that are missing or not visible are skipped, `per_page` defaults to their number); only the main image |
 | GET | `/products/{slug}` | — | Product details with images |
 | POST | `/carts` | optional | Create a cart (`201`), or return the customer's open cart or the open cart of the same `Idempotency-Key` header (`200`) |
 | GET | `/carts/{cart}` | optional | Cart with lines (`product`, `quantity`, `unit_price`, `total`, `is_available`, `problem`), `items_count`, `subtotal`, `shipping`, `total`, `version`, `expires_at` |
@@ -191,7 +240,10 @@ Writes that guard an invariant are serialised: store writes take a PostgreSQL ad
 | POST | `/auth/logout` | Revoke the token |
 | GET | `/me` | Current admin |
 | GET | `/dashboard` | `days` (1–365, default 30): order count, `sales` per currency (revenue, paid orders, average order value), `orders_by_status`, top 5 products, `daily` series with empty days filled; per store or across all |
-| GET, POST, PATCH, DELETE | `/stores`, `/stores/{store}` | Stores with their domains |
+| GET, POST, PATCH, DELETE | `/stores`, `/stores/{store}` | Stores with their domains; `theme.preset` is validated against the presets |
+| GET | `/stores/{store}/pages` | Pages of the store without documents: `slug`, `title`, `version`, `is_published`, `has_unpublished_changes`, `published_at` |
+| GET, PUT, DELETE | `/stores/{store}/pages/{slug}` | Page with `draft`, `published`, `version` and `published_version`; `PUT` saves the draft (`title`, `version`, `data`), `201` when it creates the page, `409` `page_changed` on a stale version |
+| POST, DELETE | `/stores/{store}/pages/{slug}/publish` | Publish the draft of the given `version` (`409` `page_changed` otherwise) or withdraw the page from the storefront |
 | GET, POST, PATCH, DELETE | `/products`, `/products/{product}` | Products with store assignment |
 | POST, DELETE | `/products/{product}/images`, `/products/{product}/images/{image}` | Image upload and removal |
 | GET, POST, PATCH, DELETE | `/categories`, `/categories/{category}` | Categories of the selected store |
@@ -230,4 +282,4 @@ Scenarios: a guest order in `zabawki.` with the confirmation mail checked throug
 | Auto gadżety | `auto.multitenant.localhost` | niche |
 | Zabawki | `zabawki.multitenant.localhost` | niche |
 
-An admin account `admin@multitenant.localhost` / `password`, a customer `klient@multitenant.localhost` / `password`, a catalogue where some products appear in more than one store, and about 50 orders from the last 30 days across all stores and statuses (every third one by the demo customer, the rest by guests). Seeded orders do not change stock and send no mail; the order seeder runs only when there are no orders yet.
+Every store gets its theme preset (`druk`, `auto`, `zabawki`) and a published `home` page that follows the sections of its home screen in the design (`PageSeeder`, skipped for a store that already has one). An admin account `admin@multitenant.localhost` / `password`, a customer `klient@multitenant.localhost` / `password`, a catalogue where some products appear in more than one store, and about 50 orders from the last 30 days across all stores and statuses (every third one by the demo customer, the rest by guests). Seeded orders do not change stock and send no mail; the order seeder runs only when there are no orders yet.

@@ -182,3 +182,45 @@ it('matches category slugs strictly', function () {
     expect(listedSlugs('shop.test', ['category' => '042']))->toBe(['padded'])
         ->and(listedSlugs('shop.test', ['category' => '42']))->toBe(['plain']);
 });
+
+it('returns the visible products for a batch of slugs and skips the rest', function () {
+    $store = Store::factory()->withDomain('shop.test')->create();
+    $other = Store::factory()->withDomain('other.test')->create();
+
+    Product::factory()->inStore($store, position: 2)->create(['slug' => 'lamp']);
+    Product::factory()->inStore($store, position: 1)->create(['slug' => 'vase']);
+    Product::factory()->inStore($store, visible: false)->create(['slug' => 'hidden']);
+    Product::factory()->draft()->inStore($store)->create(['slug' => 'draft']);
+    Product::factory()->inStore($other)->create(['slug' => 'foreign']);
+    Product::factory()->inStore($store)->create(['slug' => 'not-asked']);
+
+    expect(listedSlugs('shop.test', ['slugs' => ['lamp', 'hidden', 'draft', 'foreign', 'missing', 'vase', 'lamp']]))
+        ->toBe(['vase', 'lamp']);
+});
+
+it('returns every requested slug on one page by default', function () {
+    $store = Store::factory()->withDomain('shop.test')->create();
+    $slugs = array_map(fn (int $number): string => "product-{$number}", range(1, 30));
+
+    foreach ($slugs as $slug) {
+        Product::factory()->inStore($store)->create(['slug' => $slug]);
+    }
+
+    getJson('/api/v1/products?'.http_build_query(['slugs' => $slugs]), ['X-Store-Domain' => 'shop.test'])
+        ->assertOk()
+        ->assertJsonCount(30, 'data')
+        ->assertJsonPath('meta.per_page', 30);
+});
+
+it('accepts at most 48 slugs in one request', function () {
+    Store::factory()->withDomain('shop.test')->create();
+    $slugs = array_map(fn (int $number): string => "product-{$number}", range(1, 49));
+
+    getJson('/api/v1/products?'.http_build_query(['slugs' => $slugs]), ['X-Store-Domain' => 'shop.test'])
+        ->assertUnprocessable()
+        ->assertJsonValidationErrors('slugs');
+
+    getJson('/api/v1/products?slugs=lamp', ['X-Store-Domain' => 'shop.test'])
+        ->assertUnprocessable()
+        ->assertJsonValidationErrors('slugs');
+});

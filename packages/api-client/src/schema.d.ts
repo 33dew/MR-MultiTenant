@@ -404,6 +404,70 @@ export interface paths {
         patch: operations["admin.orders.status.update"];
         trace?: never;
     };
+    "/v1/pages/{slug}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["pages.show"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/stores/{store}/pages": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["admin.stores.pages.index"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/stores/{store}/pages/{slug}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["admin.stores.pages.show"];
+        put: operations["admin.stores.pages.update"];
+        post?: never;
+        delete: operations["admin.stores.pages.destroy"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/stores/{store}/pages/{slug}/publish": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["admin.stores.pages.publish"];
+        delete: operations["admin.stores.pages.unpublish"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/products": {
         parameters: {
             query?: never;
@@ -627,6 +691,25 @@ export interface components {
             /** Format: date-time */
             updated_at: string | null;
         };
+        /** App.Http.Resources.Admin.PageResource */
+        "App.Http.Resources.Admin.PageResource": {
+            id: number;
+            store_id: number;
+            slug: string;
+            title: string;
+            version: number;
+            draft: components["schemas"]["PageData"];
+            published: components["schemas"]["PageData"] | null;
+            published_version: number | null;
+            is_published: boolean;
+            has_unpublished_changes: boolean;
+            /** Format: date-time */
+            published_at: string | null;
+            /** Format: date-time */
+            created_at: string | null;
+            /** Format: date-time */
+            updated_at: string | null;
+        };
         /** App.Http.Resources.Admin.ProductResource */
         "App.Http.Resources.Admin.ProductResource": {
             id: number;
@@ -659,6 +742,7 @@ export interface components {
             theme: {
                 accent: string | null;
                 accent_dark: string | null;
+                preset: components["schemas"]["ThemePreset"];
             };
             logo_url: string | null;
             domains?: components["schemas"]["StoreDomainResource"][];
@@ -746,6 +830,7 @@ export interface components {
             theme?: {
                 accent?: string | null;
                 accent_dark?: string | null;
+                preset?: components["schemas"]["ThemePreset"];
             };
             domains: {
                 host: string;
@@ -890,6 +975,53 @@ export interface components {
          */
         OrderStatus: "pending" | "paid" | "processing" | "shipped" | "completed" | "cancelled";
         /**
+         * PageBlockType
+         * @enum {string}
+         */
+        PageBlockType: "Hero" | "CategoryTiles" | "ProductGrid" | "Banner" | "MadeToOrder" | "UspBar" | "TextImage" | "LinkTiles";
+        /**
+         * PageData
+         * @description Puck document: page settings in `root.props` and the blocks in `content`, in order.
+         */
+        PageData: {
+            root: {
+                props: {
+                    [key: string]: unknown;
+                };
+            };
+            content: {
+                type: components["schemas"]["PageBlockType"];
+                props: {
+                    /** @description Unique id of the block on the page. */
+                    id: string;
+                } & {
+                    [key: string]: unknown;
+                };
+            }[];
+        };
+        /** PageResource */
+        PageResource: {
+            slug: string;
+            title: string;
+            published: components["schemas"]["PageData"];
+            /** Format: date-time */
+            published_at: string;
+        };
+        /** PageSummaryResource */
+        PageSummaryResource: {
+            id: number;
+            store_id: number;
+            slug: string;
+            title: string;
+            version: number;
+            is_published: boolean;
+            has_unpublished_changes: boolean;
+            /** Format: date-time */
+            published_at: string | null;
+            /** Format: date-time */
+            updated_at: string | null;
+        };
+        /**
          * ProductAvailability
          * @enum {string}
          */
@@ -943,6 +1075,10 @@ export interface components {
             stock_quantity: number | null;
             images?: components["schemas"]["ProductImageResource"][];
         };
+        /** PublishPageRequest */
+        PublishPageRequest: {
+            version: number;
+        };
         /** RegisterCustomerRequest */
         RegisterCustomerRequest: {
             /** Format: email */
@@ -952,6 +1088,26 @@ export interface components {
             last_name: string;
             phone?: string | null;
             password_confirmation: string;
+        };
+        /** SavePageRequest */
+        SavePageRequest: {
+            title: string;
+            version: number;
+            data: {
+                root?: {
+                    props?: {
+                        [key: string]: unknown;
+                    };
+                };
+                content: {
+                    type: components["schemas"]["PageBlockType"];
+                    props: {
+                        id: string;
+                    } & {
+                        [key: string]: unknown;
+                    };
+                }[];
+            };
         };
         /** ShippingAddressResource */
         ShippingAddressResource: {
@@ -979,9 +1135,15 @@ export interface components {
             theme: {
                 accent: string | null;
                 accent_dark: string | null;
+                preset: components["schemas"]["ThemePreset"];
             };
             logo_url: string | null;
         };
+        /**
+         * ThemePreset
+         * @enum {string}
+         */
+        ThemePreset: "druk" | "auto" | "zabawki";
         /** TopProductResource */
         TopProductResource: {
             product_id: number;
@@ -1043,6 +1205,7 @@ export interface components {
             theme?: {
                 accent?: string | null;
                 accent_dark?: string | null;
+                preset?: components["schemas"]["ThemePreset"];
             };
             domains?: {
                 host: string;
@@ -2478,6 +2641,237 @@ export interface operations {
             422: components["responses"]["ValidationException"];
         };
     };
+    "pages.show": {
+        parameters: {
+            query?: never;
+            header: {
+                /**
+                 * @description Host of the storefront the request is made for.
+                 * @example multitenant.localhost
+                 */
+                "X-Store-Domain": string;
+            };
+            path: {
+                slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description `PageResource` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["PageResource"];
+                    };
+                };
+            };
+            /** @description An error */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /**
+                         * @description Error overview.
+                         * @example Page not found.
+                         */
+                        message: string;
+                    };
+                };
+            };
+        };
+    };
+    "admin.stores.pages.index": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The store ID */
+                store: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Array of `PageSummaryResource` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["PageSummaryResource"][];
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            404: components["responses"]["ModelNotFoundException"];
+        };
+    };
+    "admin.stores.pages.show": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The store ID */
+                store: number;
+                slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description `App.Http.Resources.Admin.PageResource` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["App.Http.Resources.Admin.PageResource"];
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            404: components["responses"]["ModelNotFoundException"];
+        };
+    };
+    "admin.stores.pages.update": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The store ID */
+                store: number;
+                slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SavePageRequest"];
+            };
+        };
+        responses: {
+            /** @description `App.Http.Resources.Admin.PageResource` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["App.Http.Resources.Admin.PageResource"];
+                    };
+                };
+            };
+            /** @description `App.Http.Resources.Admin.PageResource` */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["App.Http.Resources.Admin.PageResource"];
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            404: components["responses"]["ModelNotFoundException"];
+            409: components["responses"]["ConflictException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "admin.stores.pages.destroy": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The store ID */
+                store: number;
+                slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["AuthenticationException"];
+            404: components["responses"]["ModelNotFoundException"];
+        };
+    };
+    "admin.stores.pages.publish": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The store ID */
+                store: number;
+                slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PublishPageRequest"];
+            };
+        };
+        responses: {
+            /** @description `App.Http.Resources.Admin.PageResource` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["App.Http.Resources.Admin.PageResource"];
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            404: components["responses"]["ModelNotFoundException"];
+            409: components["responses"]["ConflictException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "admin.stores.pages.unpublish": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The store ID */
+                store: number;
+                slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description `App.Http.Resources.Admin.PageResource` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["App.Http.Resources.Admin.PageResource"];
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            404: components["responses"]["ModelNotFoundException"];
+        };
+    };
     "products.index": {
         parameters: {
             query?: {
@@ -2486,6 +2880,7 @@ export interface operations {
                 sort?: components["schemas"]["ProductSort"] | null;
                 page?: number | null;
                 per_page?: number | null;
+                "slugs[]"?: string[] | null;
             };
             header: {
                 /**

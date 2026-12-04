@@ -33,6 +33,13 @@ return [
     'order' => [
         'invalid_transition' => 'Nie można zmienić statusu zamówienia z „:from” na „:to”.',
     ],
+    'page' => [
+        'changed' => 'Strona zmieniła się od chwili otwarcia edytora (wersja :expected, teraz :actual). Wczytaj ją ponownie i nanieś zmiany jeszcze raz.',
+    ],
+    'json' => [
+        'object' => 'Pole :attribute musi być obiektem.',
+        'too_large' => 'Pole :attribute może mieć co najwyżej :max KB.',
+    ],
     'colour' => [
         'violet' => 'Pole :attribute nie może być fioletowe ani lawendowe. Wybierz kolor spoza zakresu odcieni 236–320°.',
     ],

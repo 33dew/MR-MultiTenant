@@ -10,7 +10,7 @@ const store: StoreResource = {
   name: "Druk 3D",
   currency: "PLN",
   locale: "pl",
-  theme: { accent: "#ff6b2c", accent_dark: null },
+  theme: { accent: "#ff6b2c", accent_dark: null, preset: "druk" },
   logo_url: null,
   is_primary: true,
 };

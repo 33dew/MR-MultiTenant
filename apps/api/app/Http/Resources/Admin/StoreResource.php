@@ -26,6 +26,7 @@ final class StoreResource extends JsonResource
             'theme' => [
                 'accent' => $this->themeValue('accent'),
                 'accent_dark' => $this->themeValue('accent_dark'),
+                'preset' => $this->themePreset(),
             ],
             'logo_url' => $this->logoUrl(),
             'domains' => StoreDomainResource::collection($this->whenLoaded('domains')),

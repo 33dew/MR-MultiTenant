@@ -1,5 +1,6 @@
 <?php
 
+use App\Enums\ThemePreset;
 use App\Models\Order;
 use App\Models\Store;
 use App\Models\StoreDomain;
@@ -44,7 +45,7 @@ it('creates a store with normalised domains and theme', function () {
         ->assertCreated()
         ->assertJsonPath('data.slug', 'nowy-sklep')
         ->assertJsonPath('data.is_primary', false)
-        ->assertJsonPath('data.theme', ['accent' => '#0f5fa8', 'accent_dark' => null])
+        ->assertJsonPath('data.theme', ['accent' => '#0f5fa8', 'accent_dark' => null, 'preset' => 'druk'])
         ->assertJsonPath('data.domains.0.host', 'nowy.multitenant.localhost');
 });
 
@@ -66,6 +67,8 @@ it('validates the store payload', function (array $overrides, string $field) {
     'named accent' => [['theme' => ['accent' => 'orange']], 'theme.accent'],
     'invalid dark accent' => [['theme' => ['accent_dark' => 'rgb(0,0,0)']], 'theme.accent_dark'],
     'unknown theme key' => [['theme' => ['font' => 'Inter']], 'theme'],
+    'unknown preset' => [['theme' => ['preset' => 'retro']], 'theme.preset'],
+    'empty preset' => [['theme' => ['preset' => null]], 'theme.preset'],
     'taken slug' => [['slug' => 'taken'], 'slug'],
     'taken prefix' => [['order_number_prefix' => 'TAKEN'], 'order_number_prefix'],
     'lowercase prefix' => [['order_number_prefix' => 'nowy'], 'order_number_prefix'],
@@ -91,7 +94,7 @@ it('updates a store, keeping its own hosts and other theme values', function () 
     ])
         ->assertOk()
         ->assertJsonPath('data.name', 'Zmieniony')
-        ->assertJsonPath('data.theme', ['accent' => '#000000', 'accent_dark' => '#ff7a33'])
+        ->assertJsonPath('data.theme', ['accent' => '#000000', 'accent_dark' => '#ff7a33', 'preset' => 'druk'])
         ->assertJsonPath('data.logo_url', $store->logoUrl())
         ->assertJsonCount(2, 'data.domains');
 
@@ -183,6 +186,16 @@ it('rejects a violet or lavender accent', function (string $key) {
         ->assertJsonValidationErrors("theme.{$key}");
     patchJson("/api/v1/admin/stores/{$store->id}", ['theme' => [$key => '#c2410c']])->assertOk();
 })->with(['accent', 'accent_dark']);
+
+it('changes the theme preset without touching the accent colours', function () {
+    $store = Store::factory()->primary()->create(['theme' => ['accent' => '#0f5fa8', 'accent_dark' => '#5aa5e8']]);
+
+    patchJson("/api/v1/admin/stores/{$store->id}", ['theme' => ['preset' => 'Auto']])
+        ->assertOk()
+        ->assertJsonPath('data.theme', ['accent' => '#0f5fa8', 'accent_dark' => '#5aa5e8', 'preset' => 'auto']);
+
+    expect($store->refresh()->themePreset())->toBe(ThemePreset::Auto);
+});
 
 it('accepts only the currency products are priced in', function () {
     patchJson('/api/v1/admin/stores/'.Store::factory()->primary()->create()->id, ['currency' => 'EUR'])

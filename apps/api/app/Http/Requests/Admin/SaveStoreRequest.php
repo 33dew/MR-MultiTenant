@@ -3,6 +3,7 @@
 namespace App\Http\Requests\Admin;
 
 use App\Enums\Currency;
+use App\Enums\ThemePreset;
 use App\Models\Store;
 use App\Models\StoreDomain;
 use App\Rules\NotVioletColour;
@@ -32,9 +33,10 @@ abstract class SaveStoreRequest extends FormRequest
             'currency' => ['sometimes', Rule::enum(Currency::class)->only([Currency::PLN])],
             'locale' => ['sometimes', 'string', 'regex:/^[a-z]{2}(?:-[A-Z]{2})?$/'],
             'order_number_prefix' => [$presence, 'string', 'regex:/^[A-Z0-9]{2,16}$/', Rule::unique('stores', 'order_number_prefix')->ignore($store)],
-            'theme' => ['sometimes', 'array:accent,accent_dark'],
+            'theme' => ['sometimes', 'array:accent,accent_dark,preset'],
             'theme.accent' => ['nullable', 'string', 'regex:'.self::HEX_COLOUR, new NotVioletColour],
             'theme.accent_dark' => ['nullable', 'string', 'regex:'.self::HEX_COLOUR, new NotVioletColour],
+            'theme.preset' => ['sometimes', 'required', Rule::enum(ThemePreset::class)],
             'domains' => [$presence, 'array', 'min:1'],
             'domains.*' => ['array:host,is_primary'],
             'domains.*.host' => [

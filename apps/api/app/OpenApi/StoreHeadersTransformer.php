@@ -5,6 +5,7 @@ namespace App\OpenApi;
 use App\Http\Middleware\EnsureStoreIsSelected;
 use App\Http\Middleware\ResolveStoreFromDomain;
 use App\Http\Middleware\ResolveStoreFromHeader;
+use App\Http\Middleware\ScopeToRouteStore;
 use Dedoc\Scramble\Contracts\OperationTransformer;
 use Dedoc\Scramble\Support\Generator\Operation;
 use Dedoc\Scramble\Support\Generator\Parameter;
@@ -30,7 +31,7 @@ final class StoreHeadersTransformer implements OperationTransformer
             )]);
         }
 
-        if (in_array(ResolveStoreFromHeader::class, $middleware, true)) {
+        if (in_array(ResolveStoreFromHeader::class, $middleware, true) && ! in_array(ScopeToRouteStore::class, $middleware, true)) {
             $operation->addParameters([self::header(
                 name: ResolveStoreFromHeader::HEADER,
                 type: new IntegerType,

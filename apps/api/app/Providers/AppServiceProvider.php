@@ -5,6 +5,7 @@ namespace App\Providers;
 use App\OpenApi\CheckoutRequestVariants;
 use App\OpenApi\ConflictExceptionToResponse;
 use App\OpenApi\MiddlewareResponsesTransformer;
+use App\OpenApi\PageDataToSchema;
 use App\OpenApi\StoreHeadersTransformer;
 use App\OpenApi\TokenSecurityRequirements;
 use App\OpenApi\TokenSecuritySchemes;
@@ -37,6 +38,7 @@ class AppServiceProvider extends ServiceProvider
         RateLimiter::for('registration', fn (Request $request): Limit => Limit::perHour(10)->by((string) $request->ip()));
 
         Scramble::registerExtension(ConflictExceptionToResponse::class);
+        Scramble::registerExtension(PageDataToSchema::class);
 
         Scramble::configure()
             ->withOperationTransformers([StoreHeadersTransformer::class, TokenSecurityRequirements::class, MiddlewareResponsesTransformer::class])
