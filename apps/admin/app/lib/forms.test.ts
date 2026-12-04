@@ -60,6 +60,7 @@ describe("parseStoreForm", () => {
         ["is_active", "on"],
         ["accent", "#1F7A4D"],
         ["accent_dark", ""],
+        ["preset", "zabawki"],
         ["domain_host", "Ogrod.Example.com"],
         ["domain_host", "ogrod.multitenant.localhost"],
         ["primary_domain", "1"],
@@ -74,7 +75,7 @@ describe("parseStoreForm", () => {
       order_number_prefix: "OGR",
       is_active: true,
       is_primary: false,
-      theme: { accent: "#1f7a4d", accent_dark: null },
+      theme: { accent: "#1f7a4d", accent_dark: null, preset: "zabawki" },
       domains: [
         { host: "ogrod.example.com", is_primary: false },
         { host: "ogrod.multitenant.localhost", is_primary: true },
@@ -84,6 +85,10 @@ describe("parseStoreForm", () => {
 
   it("leaves an unsupported currency to the API default", () => {
     expect(parseStoreForm(form([["currency", "EUR"]])).currency).toBeUndefined();
+  });
+
+  it("leaves an unknown preset to the API default", () => {
+    expect(parseStoreForm(form([["preset", "lego"]])).theme?.preset).toBeUndefined();
   });
 });
 

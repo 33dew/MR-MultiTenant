@@ -1,9 +1,9 @@
 import { unwrap } from "@multitenant/api-client";
 import { data } from "react-router";
 
-import { BackLink } from "~/components/back-link";
 import { PageHeader } from "~/components/page-header";
 import { adminOf, formFailure, orRouteError, redirectWithFlash } from "~/lib/admin.server";
+import { trail } from "~/lib/crumbs";
 import { invalidForm } from "~/lib/form-errors";
 import { parseProductForm } from "~/lib/forms";
 import { productLocation } from "~/lib/store-scope";
@@ -13,11 +13,13 @@ import { categoriesByStore } from "~/products/products.server";
 
 import type { Route } from "./+types/products.new";
 
+export const handle = trail({ label: "Produkty", href: "/products" }, { label: "Nowy produkt" });
+
 export async function loader({ context, request }: Route.LoaderArgs) {
   const { api, stores } = adminOf(context);
 
   return {
-    stores: stores.map(({ id, name }) => ({ id, name })),
+    stores: stores.map(({ id, name, theme }) => ({ id, name, theme })),
     categories: await orRouteError(categoriesByStore(api, stores, request.signal)),
   };
 }
@@ -55,8 +57,7 @@ export async function action({ request, context }: Route.ActionArgs) {
 
 export default function NewProduct({ loaderData, actionData }: Route.ComponentProps) {
   return (
-    <div className="flex flex-col gap-8">
-      <BackLink to="/products">Produkty</BackLink>
+    <>
       <PageHeader title="Nowy produkt" />
       <ProductForm
         stores={loaderData.stores}
@@ -64,6 +65,6 @@ export default function NewProduct({ loaderData, actionData }: Route.ComponentPr
         failure={actionData}
         submitLabel="Utwórz produkt"
       />
-    </div>
+    </>
   );
 }

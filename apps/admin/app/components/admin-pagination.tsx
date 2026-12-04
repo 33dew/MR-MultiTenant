@@ -1,5 +1,5 @@
-import { buttonClassName } from "@multitenant/ui";
-import { Link, useSearchParams } from "react-router";
+import { Pagination } from "@multitenant/ui";
+import { useSearchParams } from "react-router";
 
 import { pageHref } from "~/lib/list-params";
 
@@ -15,38 +15,17 @@ export function AdminPagination({ current, last, total, from, to }: AdminPaginat
   const [searchParams] = useSearchParams();
 
   return (
-    <nav
-      aria-label="Strony listy"
-      className="flex flex-wrap items-center justify-between gap-4 text-body-sm text-ink-mute"
-    >
-      <p className="tabular-nums">
+    <div className="flex flex-wrap items-center justify-between gap-3 border-t border-line px-3 py-2.5">
+      <p className="text-xs text-ink-2 tabular-nums">
         {from === null || to === null ? "Brak wyników" : `${from}–${to} z ${total}`}
       </p>
-      {last > 1 && (
-        <div className="flex items-center gap-2">
-          {current > 1 && (
-            <Link
-              to={pageHref(searchParams, current - 1)}
-              rel="prev"
-              className={buttonClassName({ variant: "secondary", size: "sm" })}
-            >
-              Poprzednia
-            </Link>
-          )}
-          <span className="tabular-nums">
-            Strona {current} z {last}
-          </span>
-          {current < last && (
-            <Link
-              to={pageHref(searchParams, current + 1)}
-              rel="next"
-              className={buttonClassName({ variant: "secondary", size: "sm" })}
-            >
-              Następna
-            </Link>
-          )}
-        </div>
-      )}
-    </nav>
+      <Pagination
+        current={current}
+        last={last}
+        href={(page) => pageHref(searchParams, page)}
+        label="Strony listy"
+        className="[&_[aria-current=page]]:text-bg"
+      />
+    </div>
   );
 }

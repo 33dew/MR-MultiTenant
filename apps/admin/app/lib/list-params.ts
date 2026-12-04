@@ -46,3 +46,19 @@ export function parseCustomerFilters(params: URLSearchParams): CustomerFilters {
     page: /^[1-9]\d{0,5}$/.test(page) ? Number(page) : 1,
   };
 }
+
+export function filterHref(params: URLSearchParams, name: string, value: string | null): string {
+  const next = new URLSearchParams(params);
+
+  next.delete("page");
+
+  if (value === null) {
+    next.delete(name);
+  } else {
+    next.set(name, value);
+  }
+
+  const query = next.toString();
+
+  return query === "" ? "?" : `?${query}`;
+}

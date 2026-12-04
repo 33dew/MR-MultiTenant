@@ -1,4 +1,4 @@
-import { formatMoney, minorUnitDigits } from "@multitenant/ui";
+import { cx, dialogClassName, formatMoney, minorUnitDigits } from "@multitenant/ui";
 import { type KeyboardEvent, type PointerEvent, useEffect, useRef, useState } from "react";
 
 import {
@@ -11,9 +11,8 @@ import {
 } from "./dashboard-data";
 
 const HEIGHT = 240;
-const MARGIN = { top: 12, right: 8, bottom: 28, left: 72 };
-const MAX_BAR = 24;
-const RADIUS = 4;
+const MARGIN = { top: 12, right: 4, bottom: 24, left: 64 };
+const MAX_BAR = 28;
 const FALLBACK_WIDTH = 720;
 
 function useWidth<T extends HTMLElement>() {
@@ -41,24 +40,6 @@ function useWidth<T extends HTMLElement>() {
   return [ref, width] as const;
 }
 
-function columnPath(x: number, y: number, width: number, height: number): string {
-  if (height <= 0) {
-    return "";
-  }
-
-  const r = Math.min(RADIUS, width / 2, height);
-
-  return [
-    `M${x},${y + height}`,
-    `V${y + r}`,
-    `Q${x},${y} ${x + r},${y}`,
-    `H${x + width - r}`,
-    `Q${x + width},${y} ${x + width},${y + r}`,
-    `V${y + height}`,
-    "Z",
-  ].join(" ");
-}
-
 export interface RevenueChartProps {
   points: readonly DailyPoint[];
   currency: Currency;
@@ -74,7 +55,7 @@ export function RevenueChart({ points, currency, locale }: RevenueChartProps) {
   const plotWidth = width - MARGIN.left - MARGIN.right;
   const plotHeight = HEIGHT - MARGIN.top - MARGIN.bottom;
   const slot = points.length === 0 ? plotWidth : plotWidth / points.length;
-  const barWidth = Math.max(1, Math.min(MAX_BAR, slot - 2));
+  const barWidth = Math.max(1, Math.min(MAX_BAR, slot - 4));
   const every = labelEvery(points.length);
   const y = (major: number) =>
     MARGIN.top + plotHeight - (top === 0 ? 0 : (major / top) * plotHeight);
@@ -126,7 +107,7 @@ export function RevenueChart({ points, currency, locale }: RevenueChartProps) {
         aria-valuetext={valueText(active ?? points.length - 1)}
         onKeyDown={step}
         onBlur={() => setActive(null)}
-        className="rounded-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+        className="rounded-xs"
       >
         <svg width={width} height={HEIGHT} aria-hidden="true" className="block">
           {ticks.map((tick) => (
@@ -136,7 +117,8 @@ export function RevenueChart({ points, currency, locale }: RevenueChartProps) {
                 x2={width - MARGIN.right}
                 y1={y(tick)}
                 y2={y(tick)}
-                className="stroke-hairline"
+                className={tick === 0 ? "stroke-line-strong" : "stroke-line"}
+                strokeDasharray={tick === 0 ? undefined : "3 3"}
                 strokeWidth={1}
               />
               <text
@@ -144,7 +126,7 @@ export function RevenueChart({ points, currency, locale }: RevenueChartProps) {
                 y={y(tick)}
                 textAnchor="end"
                 dominantBaseline="middle"
-                className="fill-ink-mute text-caption tabular-nums"
+                className="mono fill-ink-3 text-[0.625rem]"
               >
                 {formatAxisMoney(tick, currency, locale, ticks[1] ?? 1)}
               </text>
@@ -156,17 +138,20 @@ export function RevenueChart({ points, currency, locale }: RevenueChartProps) {
 
             return (
               <g key={point.date}>
-                <path
-                  d={columnPath(x, barTop, barWidth, MARGIN.top + plotHeight - barTop)}
+                <rect
+                  x={x}
+                  y={barTop}
+                  width={barWidth}
+                  height={Math.max(0, MARGIN.top + plotHeight - barTop)}
                   className="fill-chart-series transition-opacity"
-                  opacity={active === null || active === index ? 1 : 0.45}
+                  opacity={active === null || active === index ? 1 : 0.4}
                 />
                 {index % every === 0 && (
                   <text
                     x={x + barWidth / 2}
                     y={HEIGHT - 8}
                     textAnchor="middle"
-                    className="fill-ink-mute text-caption"
+                    className="mono fill-ink-3 text-[0.625rem]"
                   >
                     {formatDay(point.date, locale)}
                   </text>
@@ -180,7 +165,7 @@ export function RevenueChart({ points, currency, locale }: RevenueChartProps) {
               x2={MARGIN.left + active * slot + slot / 2}
               y1={MARGIN.top}
               y2={MARGIN.top + plotHeight}
-              className="stroke-hairline-strong"
+              className="stroke-line-strong"
               strokeWidth={1}
               pointerEvents="none"
             />
@@ -199,7 +184,10 @@ export function RevenueChart({ points, currency, locale }: RevenueChartProps) {
       {activePoint !== undefined && active !== null && (
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute top-0 z-10 flex min-w-36 flex-col gap-0.5 rounded-md border border-hairline bg-surface-raised px-3 py-2 shadow-floating"
+          className={cx(
+            dialogClassName,
+            "pointer-events-none absolute top-0 z-10 flex min-w-36 flex-col gap-0.5 px-2.5 py-2 text-xs",
+          )}
           style={{
             left: Math.min(
               Math.max(0, MARGIN.left + active * slot + slot / 2 - 72),
@@ -207,11 +195,9 @@ export function RevenueChart({ points, currency, locale }: RevenueChartProps) {
             ),
           }}
         >
-          <span className="text-body-sm font-semibold text-ink">{money(activePoint.amount)}</span>
-          <span className="flex items-center gap-1.5 text-caption text-ink-mute">
-            <span aria-hidden="true" className="h-0.5 w-3 rounded-full bg-chart-series" />
-            {formatDay(activePoint.date, locale, true)} · zamówień: {activePoint.orders}
-          </span>
+          <span className="mono text-ink-3">{formatDay(activePoint.date, locale, true)}</span>
+          <strong className="tabular-nums">{money(activePoint.amount)}</strong>
+          <span className="text-ink-3">zamówień: {activePoint.orders}</span>
         </div>
       )}
     </div>

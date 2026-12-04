@@ -1,90 +1,57 @@
 import {
-  Badge,
-  BrandScope,
   Button,
   Checkbox,
+  CloseIcon,
+  Input,
+  PlusIcon,
   SelectField,
-  StoreLogo,
-  storeThemeStyle,
+  storePreset,
   TextField,
 } from "@multitenant/ui";
-import { useId, useState } from "react";
+import { type ReactNode, useState } from "react";
 import { Form } from "react-router";
 
-import { FailureAlert, FieldMessages, FormSection, SubmitButton } from "~/components/form-parts";
+import { FailureAlert, FieldMessages, SubmitButton } from "~/components/form-parts";
+import { panelTitleClassName } from "~/components/panel";
 import { type AdminStore, currencies } from "~/lib/admin-data";
-import { errorsUnder, type FormFailure } from "~/lib/form-errors";
+import { errorsUnder, type FormFailure, undismissedFailure } from "~/lib/form-errors";
 import { formDefaults } from "~/lib/form-values";
+
+import { ThemeEditor, type ThemeValues } from "./theme-editor";
 
 interface DomainRow {
   key: string;
   host: string;
 }
 
-function ThemePreview({
-  name,
-  accent,
-  accentDark,
-}: {
-  name: string;
-  accent: string;
-  accentDark: string;
-}) {
-  const theme = {
-    accent: accent === "" ? null : accent,
-    accentDark: accentDark === "" ? null : accentDark,
-  };
-  const rejected = accent !== "" && Object.keys(storeThemeStyle(theme)).length === 0;
-
-  return (
-    <div className="flex flex-col gap-3">
-      <div className="grid gap-3 sm:grid-cols-2">
-        {(["light", "dark"] as const).map((mode) => (
-          <BrandScope
-            key={mode}
-            theme={theme}
-            data-theme={mode}
-            className="flex flex-col gap-4 rounded-lg border border-hairline bg-canvas p-5 text-ink"
-          >
-            <p className="text-micro font-medium text-ink-mute uppercase">
-              {mode === "light" ? "Tryb jasny" : "Tryb ciemny"}
-            </p>
-            <StoreLogo name={name === "" ? "Nazwa sklepu" : name} />
-            <div className="flex flex-wrap items-center gap-3">
-              <Button size="sm" tabIndex={-1}>
-                Dodaj do koszyka
-              </Button>
-              <Badge tone="accent">Nowość</Badge>
-            </div>
-            <p className="text-body-sm text-accent-text">Link w kolorze akcentu</p>
-          </BrandScope>
-        ))}
-      </div>
-      {rejected && (
-        <p className="text-caption text-warning">
-          Ten kolor nie przejdzie: wymagany format #rrggbb, bez odcieni fioletu. Sklep dostanie
-          domyślny akcent.
-        </p>
-      )}
-    </div>
-  );
-}
-
 export interface StoreFormProps {
   store?: AdminStore;
   failure?: FormFailure;
   submitLabel: string;
+  primaryStoreName: string | null;
+  aside?: ReactNode;
 }
 
-export function StoreForm({ store, failure, submitLabel }: StoreFormProps) {
+interface StoreFormBodyProps extends StoreFormProps {
+  onReset: () => void;
+}
+
+function StoreFormBody({
+  store,
+  failure,
+  submitLabel,
+  primaryStoreName,
+  aside,
+  onReset,
+}: StoreFormBodyProps) {
   const errors = failure?.errors ?? {};
   const defaults = formDefaults(failure?.values);
-  const idPrefix = useId();
   const [name, setName] = useState(defaults.text("name", store?.name));
-  const [accent, setAccent] = useState(defaults.text("accent", store?.theme.accent));
-  const [accentDark, setAccentDark] = useState(
-    defaults.text("accent_dark", store?.theme.accent_dark),
-  );
+  const [theme, setTheme] = useState<ThemeValues>({
+    preset: storePreset(defaults.text("preset", store?.theme.preset)),
+    accent: defaults.text("accent", store?.theme.accent),
+    accentDark: defaults.text("accent_dark", store?.theme.accent_dark),
+  });
   const savedDomains = store?.domains ?? [];
   const hosts = defaults.all(
     "domain_host",
@@ -101,6 +68,9 @@ export function StoreForm({ store, failure, submitLabel }: StoreFormProps) {
     `row-${defaults.text("primary_domain", savedPrimary)}`,
   );
   const [nextKey, setNextKey] = useState(domains.length);
+  const settingsTitle = name === "" ? "Nowy sklep" : name;
+  const otherPrimary =
+    primaryStoreName !== null && primaryStoreName !== store?.name ? primaryStoreName : null;
 
   const addDomain = () => {
     setDomains((rows) => [...rows, { key: `row-${nextKey}`, host: "" }]);
@@ -117,159 +87,199 @@ export function StoreForm({ store, failure, submitLabel }: StoreFormProps) {
   };
 
   return (
-    <Form method="post" className="flex flex-col gap-8">
+    <div className="flex flex-col gap-4">
       <FailureAlert failure={failure} />
 
-      <FormSection title="Podstawowe dane" description="Nazwa i identyfikatory sklepu.">
-        <TextField
-          label="Nazwa"
-          name="name"
-          required
-          value={name}
-          onChange={(event) => setName(event.target.value)}
-          error={errors.name}
-        />
-        <div className="grid gap-5 sm:grid-cols-2">
-          <TextField
-            label="Slug"
-            name="slug"
-            required
-            defaultValue={defaults.text("slug", store?.slug)}
-            hint="Małe litery, cyfry i myślniki."
-            error={errors.slug}
-          />
-          <TextField
-            label="Prefiks numeru zamówienia"
-            name="order_number_prefix"
-            required
-            defaultValue={defaults.text("order_number_prefix", store?.order_number_prefix)}
-            hint="2–16 wielkich liter lub cyfr, np. AUTO."
-            error={errors.order_number_prefix}
-          />
-        </div>
-        <div className="grid gap-5 sm:grid-cols-2">
-          <SelectField
-            label="Waluta"
-            name="currency"
-            defaultValue={defaults.text("currency", store?.currency ?? "PLN")}
-            error={errors.currency}
-          >
-            {currencies.map((currency) => (
-              <option key={currency} value={currency}>
-                {currency}
-              </option>
-            ))}
-          </SelectField>
-          <TextField
-            label="Język (locale)"
-            name="locale"
-            defaultValue={defaults.text("locale", store?.locale ?? "pl")}
-            hint="Np. pl albo en-GB."
-            error={errors.locale}
-          />
-        </div>
-        <div className="flex flex-col gap-3">
-          <Checkbox
-            name="is_active"
-            label="Sklep aktywny"
-            defaultChecked={defaults.checked("is_active", store?.is_active ?? true)}
-          />
-          <Checkbox
-            name="is_primary"
-            label="Sklep główny"
-            defaultChecked={defaults.checked("is_primary", store?.is_primary ?? false)}
-          />
-          <FieldMessages
-            messages={[errors.is_active, errors.is_primary].filter((m) => m !== undefined)}
-          />
-        </div>
-      </FormSection>
+      <div className="grid items-start gap-4.5 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] lg:grid-rows-[auto_1fr]">
+        <Form method="post" className="contents">
+          <fieldset className="flex min-w-0 flex-col gap-3.5 border border-line bg-surface p-3.5 lg:col-start-1 lg:row-start-1">
+            <legend className="sr-only">Ustawienia sklepu {settingsTitle}</legend>
+            <h2 className={panelTitleClassName}>{settingsTitle} · ustawienia</h2>
 
-      <FormSection
-        title="Domeny"
-        description="Hosty, pod którymi działa sklep. Dokładnie jedna domena jest główna."
-      >
-        <ul className="flex flex-col gap-3">
-          {domains.map((row, index) => (
-            <li key={row.key} className="flex flex-col gap-2 sm:flex-row sm:items-start">
-              <TextField
-                label={`Domena ${index + 1}`}
-                name="domain_host"
-                required
-                value={row.host}
-                placeholder="sklep.example.com"
-                onChange={(event) =>
-                  setDomains((rows) =>
-                    rows.map((item) =>
-                      item.key === row.key ? { ...item, host: event.target.value } : item,
-                    ),
-                  )
+            <TextField
+              label="Nazwa"
+              name="name"
+              required
+              value={name}
+              onChange={(event) => setName(event.target.value)}
+              error={errors.name}
+            />
+
+            <div className="flex flex-col gap-1.5">
+              <span id="store-domains" className="text-xs font-semibold">
+                Domeny
+              </span>
+              <ul aria-labelledby="store-domains" className="border border-line">
+                {domains.map((row, index) => {
+                  const label = row.host === "" ? `${index + 1}` : row.host;
+                  const error = errors[`domains.${index}.host`];
+
+                  return (
+                    <li
+                      key={row.key}
+                      className="flex flex-col gap-1 border-b border-line px-2.5 py-1.5 last:border-0"
+                    >
+                      <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+                        <Input
+                          name="domain_host"
+                          required
+                          aria-label={`Domena ${index + 1}`}
+                          invalid={error !== undefined}
+                          value={row.host}
+                          placeholder="np. sklep.example.pl"
+                          onChange={(event) =>
+                            setDomains((rows) =>
+                              rows.map((item) =>
+                                item.key === row.key
+                                  ? { ...item, host: event.target.value.trim() }
+                                  : item,
+                              ),
+                            )
+                          }
+                          className="mono h-7! min-w-0 flex-1 text-xs!"
+                        />
+                        <Checkbox
+                          type="radio"
+                          name="primary_domain"
+                          value={String(index)}
+                          checked={row.key === primaryKey}
+                          onChange={() => setPrimaryKey(row.key)}
+                          label="podstawowa"
+                          className="text-xs"
+                        />
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          icon
+                          disabled={domains.length === 1}
+                          onClick={() => removeDomain(row.key)}
+                          aria-label={`Usuń domenę ${label}`}
+                          className="size-7"
+                        >
+                          <CloseIcon size={16} />
+                        </Button>
+                      </div>
+                      {error !== undefined && <FieldMessages messages={[error]} />}
+                    </li>
+                  );
+                })}
+              </ul>
+              <FieldMessages messages={errorsUnder(errors, "domains", /^domains\.\d+\.host$/)} />
+              <Button variant="secondary" size="sm" className="self-start" onClick={addDomain}>
+                <PlusIcon size={16} />
+                Dodaj domenę
+              </Button>
+            </div>
+
+            <div className="flex flex-col gap-2.5">
+              <Checkbox
+                name="is_primary"
+                defaultChecked={defaults.checked("is_primary", store?.is_primary ?? false)}
+                label={
+                  <span className="flex flex-col">
+                    Sklep główny
+                    <span className="text-xs text-ink-2">
+                      Tylko jeden sklep może być główny, obsługuje nieznane domeny.
+                      {otherPrimary !== null && ` Teraz: ${otherPrimary}.`}
+                    </span>
+                  </span>
                 }
-                error={errors[`domains.${index}.host`]}
-                className="flex-1"
               />
-              <div className="flex h-10 items-center gap-4 sm:mt-6.5">
-                <Checkbox
-                  type="radio"
-                  name="primary_domain"
-                  value={String(index)}
-                  checked={row.key === primaryKey}
-                  onChange={() => setPrimaryKey(row.key)}
-                  label="Główna"
-                />
+              <Checkbox
+                name="is_active"
+                label="Sklep aktywny"
+                defaultChecked={defaults.checked("is_active", store?.is_active ?? true)}
+              />
+              <FieldMessages
+                messages={[errors.is_active, errors.is_primary].filter((m) => m !== undefined)}
+              />
+            </div>
+
+            <div className="grid gap-3.5 sm:grid-cols-2">
+              <TextField
+                label="Slug"
+                name="slug"
+                required
+                defaultValue={defaults.text("slug", store?.slug)}
+                hint="Małe litery, cyfry i myślniki."
+                error={errors.slug}
+                inputClassName="mono"
+              />
+              <TextField
+                label="Prefiks numeru zamówienia"
+                name="order_number_prefix"
+                required
+                defaultValue={defaults.text("order_number_prefix", store?.order_number_prefix)}
+                hint="2–16 wielkich liter lub cyfr, np. AUTO."
+                error={errors.order_number_prefix}
+                inputClassName="mono"
+              />
+              <SelectField
+                label="Waluta"
+                name="currency"
+                defaultValue={defaults.text("currency", store?.currency ?? "PLN")}
+                error={errors.currency}
+              >
+                {currencies.map((currency) => (
+                  <option key={currency} value={currency}>
+                    {currency}
+                  </option>
+                ))}
+              </SelectField>
+              <TextField
+                label="Język (locale)"
+                name="locale"
+                defaultValue={defaults.text("locale", store?.locale ?? "pl")}
+                hint="Np. pl albo en-GB."
+                error={errors.locale}
+                inputClassName="mono"
+              />
+            </div>
+          </fieldset>
+
+          <ThemeEditor
+            storeName={name}
+            preset={theme.preset}
+            accent={theme.accent}
+            accentDark={theme.accentDark}
+            errors={errors}
+            onChange={(values) => setTheme((current) => ({ ...current, ...values }))}
+            className="lg:col-start-2 lg:row-span-2 lg:row-start-1"
+            footer={
+              <div className="flex justify-end gap-2">
                 <Button
+                  type="reset"
                   variant="ghost"
                   size="sm"
-                  disabled={domains.length === 1}
-                  onClick={() => removeDomain(row.key)}
-                  aria-label={`Usuń domenę ${index + 1}`}
+                  onClick={(event) => {
+                    event.preventDefault();
+                    onReset();
+                  }}
                 >
-                  Usuń
+                  Przywróć
                 </Button>
+                <SubmitButton intent="save" pendingLabel="Zapisywanie…" size="sm">
+                  {submitLabel}
+                </SubmitButton>
               </div>
-            </li>
-          ))}
-        </ul>
-        <FieldMessages messages={errorsUnder(errors, "domains", /^domains\.\d+\.host$/)} />
-        <Button variant="secondary" size="sm" className="self-start" onClick={addDomain}>
-          Dodaj domenę
-        </Button>
-      </FormSection>
-
-      <FormSection
-        title="Motyw"
-        description="Kolor akcentu w formacie #rrggbb. Puste pole oznacza domyślny pomarańczowy."
-      >
-        <div className="grid gap-5 sm:grid-cols-2">
-          <TextField
-            id={`${idPrefix}-accent`}
-            label="Akcent"
-            name="accent"
-            value={accent}
-            placeholder="#c2410c"
-            onChange={(event) => setAccent(event.target.value.trim())}
-            error={errors["theme.accent"]}
-            className="font-mono"
+            }
           />
-          <TextField
-            id={`${idPrefix}-accent-dark`}
-            label="Akcent w trybie ciemnym"
-            name="accent_dark"
-            value={accentDark}
-            placeholder="Wyliczany automatycznie"
-            onChange={(event) => setAccentDark(event.target.value.trim())}
-            error={errors["theme.accent_dark"]}
-            className="font-mono"
-          />
-        </div>
-        <ThemePreview name={name} accent={accent} accentDark={accentDark} />
-      </FormSection>
-
-      <div className="flex justify-end border-hairline border-t pt-6">
-        <SubmitButton intent="save" pendingLabel="Zapisywanie…">
-          {submitLabel}
-        </SubmitButton>
+        </Form>
+        {aside !== undefined && <div className="lg:col-start-1 lg:row-start-2">{aside}</div>}
       </div>
-    </Form>
+    </div>
+  );
+}
+
+export function StoreForm({ failure, ...props }: StoreFormProps) {
+  const [reset, setReset] = useState<{ count: number; dismissed?: FormFailure }>({ count: 0 });
+
+  return (
+    <StoreFormBody
+      key={reset.count}
+      {...props}
+      failure={undismissedFailure(failure, reset.dismissed)}
+      onReset={() => setReset((current) => ({ count: current.count + 1, dismissed: failure }))}
+    />
   );
 }

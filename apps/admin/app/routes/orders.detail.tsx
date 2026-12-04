@@ -1,7 +1,6 @@
 import {
   Button,
-  Card,
-  CardTitle,
+  cx,
   formatMoney,
   OrderStatusBadge,
   orderStatusLabel,
@@ -12,11 +11,13 @@ import {
   TableHeaderCell,
   TableRow,
 } from "@multitenant/ui";
+import type { ReactNode } from "react";
 import { data, Form, Link, useNavigation } from "react-router";
 
-import { BackLink } from "~/components/back-link";
 import { ConfirmForm, FailureAlert } from "~/components/form-parts";
-import { PageHeader } from "~/components/page-header";
+import { pageTitleClassName } from "~/components/page-header";
+import { Panel } from "~/components/panel";
+import { StoreDot } from "~/components/store-dot";
 import {
   adminOf,
   formFailure,
@@ -25,11 +26,13 @@ import {
   redirectWithFlash,
 } from "~/lib/admin.server";
 import { ADMIN_LOCALE } from "~/lib/admin-data";
+import { crumbs } from "~/lib/crumbs";
 import { conflict } from "~/lib/form-errors";
-import { addressLines, formatDateTime } from "~/lib/format";
+import { addressLines, formatDateTime, formatNumericDateTime } from "~/lib/format";
 import { deleteConfirmed } from "~/lib/forms";
 import { pageTitle } from "~/navigation";
 import { needsConfirmation, parseTransition, transitionLabel } from "~/orders/order-status";
+import { orderTimeline } from "~/orders/order-timeline";
 import { changeOrderStatus, getOrder } from "~/orders/orders.server";
 
 import type { Route } from "./+types/orders.detail";
@@ -39,10 +42,17 @@ function orderId(value: string): number {
 }
 
 export async function loader({ context, request, params }: Route.LoaderArgs) {
-  const { api } = adminOf(context);
+  const { api, stores } = adminOf(context);
+  const order = await orRouteError(getOrder(api, orderId(params.id), request.signal));
+  const store = stores.find(({ id }) => id === order.store?.id) ?? null;
 
-  return { order: await orRouteError(getOrder(api, orderId(params.id), request.signal)) };
+  return { order, storeTheme: store?.theme ?? null };
 }
+
+export const handle = crumbs<Route.ComponentProps["loaderData"]>(({ order }) => [
+  { label: "Zamówienia", href: "/orders" },
+  { label: order.number },
+]);
 
 export async function action({ context, request, params }: Route.ActionArgs) {
   const { api, session } = adminOf(context);
@@ -91,156 +101,207 @@ export function meta({ loaderData }: Route.MetaArgs) {
   ];
 }
 
-function Detail({ label, children }: { label: string; children: React.ReactNode }) {
+function AsideCard({ title, children }: { title: string; children: ReactNode }) {
   return (
-    <div className="flex flex-col gap-0.5">
-      <dt className="text-caption text-ink-mute">{label}</dt>
-      <dd className="text-body-sm text-ink">{children}</dd>
-    </div>
+    <section className="flex flex-col gap-1.5 border border-line bg-surface p-3.5">
+      <h2 className="eyebrow text-[0.6875rem] text-ink-3">{title}</h2>
+      {children}
+    </section>
   );
 }
 
 export default function OrderDetail({ loaderData, actionData }: Route.ComponentProps) {
-  const { order } = loaderData;
+  const { order, storeTheme } = loaderData;
   const forward = order.allowed_transitions.filter((status) => !needsConfirmation(status));
   const cancellable = order.allowed_transitions.some(needsConfirmation);
   const navigation = useNavigation();
   const changing =
     navigation.state === "submitting" && navigation.formData?.get("intent") === "status";
   const pendingStatus = navigation.formData?.get("status");
+  const items = order.items ?? [];
 
   return (
-    <div className="flex flex-col gap-8">
-      <BackLink to="/orders">Zamówienia</BackLink>
-      <PageHeader
-        title={`Zamówienie ${order.number}`}
-        description={
-          <span className="flex flex-wrap items-center gap-2">
-            <OrderStatusBadge status={order.status} />
-            <span>
-              {order.store?.name ?? "—"} · złożone {formatDateTime(order.placed_at)}
-            </span>
-          </span>
-        }
-      />
+    <>
+      <header className="flex flex-col gap-1.5">
+        <div className="flex flex-wrap items-center gap-3">
+          <h1 className={cx(pageTitleClassName, "mono font-semibold")}>
+            <span className="sr-only">Zamówienie </span>
+            {order.number}
+          </h1>
+          <OrderStatusBadge status={order.status} />
+        </div>
+        <p className="flex flex-wrap items-center gap-1.5 text-xs text-ink-2">
+          <span className="tabular-nums">{formatNumericDateTime(order.placed_at)}</span>
+          <span aria-hidden="true">·</span>
+          {storeTheme !== null && <StoreDot theme={storeTheme} />}
+          {order.store?.name ?? "—"}
+        </p>
+      </header>
       <FailureAlert failure={actionData} />
 
-      <Card padding="lg" className="flex flex-col gap-4">
-        <CardTitle>Status</CardTitle>
-        {order.allowed_transitions.length === 0 ? (
-          <p className="text-body-sm text-ink-mute">
-            To zamówienie jest w statusie końcowym, nie można go już zmienić.
-          </p>
-        ) : (
-          <div className="flex flex-wrap items-start gap-3">
-            {forward.length > 0 && (
-              <Form method="post" className="flex flex-wrap gap-3">
-                <input type="hidden" name="intent" value="status" />
-                {forward.map((status) => (
-                  <Button
-                    key={status}
-                    type="submit"
-                    name="status"
-                    value={status}
-                    disabled={changing}
-                  >
-                    {changing && pendingStatus === status
-                      ? "Zapisywanie…"
-                      : transitionLabel(status)}
-                  </Button>
-                ))}
-              </Form>
+      <ol
+        aria-label="Przebieg statusów"
+        className="grid border border-line bg-surface sm:auto-cols-fr sm:grid-flow-col"
+      >
+        {orderTimeline(order).map((step) => (
+          <li
+            key={step.status}
+            aria-current={step.state === "current" ? "step" : undefined}
+            className={cx(
+              "flex flex-col gap-0.5 border-t-3 px-3.5 py-2.5 sm:not-first:border-l sm:not-first:border-l-line",
+              step.state === "done" && "border-t-ok",
+              step.state === "current" &&
+                (step.status === "cancelled" ? "border-t-err bg-sunk" : "border-t-ink bg-sunk"),
+              step.state === "upcoming" && "border-t-line",
             )}
-            {cancellable && (
-              <ConfirmForm
-                label="Anuluj zamówienie"
-                confirmation={`Anulować zamówienie ${order.number}? Zarezerwowane sztuki wrócą do magazynu. Tej operacji nie można cofnąć.`}
-                confirmLabel="Tak, anuluj"
-                pendingLabel="Anulowanie…"
-                hiddenFields={{ status: "cancelled" }}
-                intent="status"
-              />
-            )}
-          </div>
-        )}
-      </Card>
+          >
+            <span
+              className={cx(
+                step.state === "upcoming" ? "text-ink-2" : "font-semibold",
+                step.state === "current" && "font-bold",
+              )}
+            >
+              {orderStatusLabel(step.status)}
+            </span>
+            <span className="mono text-[0.6875rem] text-ink-3">
+              {step.date === null ? "—" : formatNumericDateTime(step.date)}
+            </span>
+          </li>
+        ))}
+      </ol>
 
-      <div className="grid items-start gap-6 lg:grid-cols-[1fr_20rem]">
-        <Card padding="lg" className="flex flex-col gap-4">
-          <CardTitle>Pozycje</CardTitle>
-          <Table>
-            <TableHead>
-              <TableRow>
-                <TableHeaderCell>Produkt</TableHeaderCell>
-                <TableHeaderCell numeric>Cena</TableHeaderCell>
-                <TableHeaderCell numeric>Ilość</TableHeaderCell>
-                <TableHeaderCell numeric>Wartość</TableHeaderCell>
-              </TableRow>
-            </TableHead>
-            <TableBody>
-              {(order.items ?? []).map((item) => (
-                <TableRow key={item.id}>
-                  <TableCell>
-                    {item.product_id === null ? (
-                      <span className="text-ink">{item.name}</span>
-                    ) : (
-                      <Link
-                        to={`/products/${item.product_id}`}
-                        className="text-ink underline-offset-4 hover:text-accent-text hover:underline"
-                      >
-                        {item.name}
-                      </Link>
-                    )}
-                    <p className="text-caption text-ink-mute">{item.sku}</p>
-                  </TableCell>
-                  <TableCell numeric>{formatMoney(item.unit_price, ADMIN_LOCALE)}</TableCell>
-                  <TableCell numeric>{item.quantity}</TableCell>
-                  <TableCell numeric>{formatMoney(item.total, ADMIN_LOCALE)}</TableCell>
+      <div className="flex flex-wrap items-start gap-4.5">
+        <div className="flex min-w-0 flex-[2_1_35rem] flex-col gap-4.5">
+          <Panel flush title={`Pozycje · ${items.length}`} titleId="items-title">
+            <Table>
+              <TableHead>
+                <TableRow>
+                  <TableHeaderCell>Produkt</TableHeaderCell>
+                  <TableHeaderCell>SKU</TableHeaderCell>
+                  <TableHeaderCell numeric>Ilość</TableHeaderCell>
+                  <TableHeaderCell numeric>Cena</TableHeaderCell>
+                  <TableHeaderCell numeric>Razem</TableHeaderCell>
                 </TableRow>
-              ))}
-            </TableBody>
-          </Table>
-          <dl className="ml-auto grid w-full max-w-xs grid-cols-[1fr_auto] gap-x-6 gap-y-2 text-body-sm">
-            <dt className="text-ink-mute">Produkty</dt>
-            <dd className="text-right tabular-nums">{formatMoney(order.subtotal, ADMIN_LOCALE)}</dd>
-            <dt className="text-ink-mute">Dostawa</dt>
-            <dd className="text-right tabular-nums">{formatMoney(order.shipping, ADMIN_LOCALE)}</dd>
-            <dt className="border-t border-hairline pt-2 font-medium text-ink">Razem</dt>
-            <dd className="border-t border-hairline pt-2 text-right font-medium tabular-nums">
-              {formatMoney(order.total, ADMIN_LOCALE)}
-            </dd>
-          </dl>
-        </Card>
-        <div className="flex flex-col gap-6">
-          <Card padding="lg" className="flex flex-col gap-4">
-            <CardTitle>Klient</CardTitle>
-            <dl className="flex flex-col gap-3">
-              <Detail label="Konto">
-                {order.customer == null ? (
-                  "Zamówienie gościa"
-                ) : (
-                  <Link
-                    to={`/customers/${order.customer.id}`}
-                    className="text-accent-text underline-offset-4 hover:underline"
-                  >
-                    {order.customer.name}
-                  </Link>
-                )}
-              </Detail>
-              <Detail label="E-mail">{order.email}</Detail>
-              <Detail label="Opłacone">{formatDateTime(order.paid_at)}</Detail>
+              </TableHead>
+              <TableBody>
+                {items.map((item) => (
+                  <TableRow key={item.id}>
+                    <TableCell>
+                      {item.product_id === null ? (
+                        item.name
+                      ) : (
+                        <Link to={`/products/${item.product_id}`} className="link">
+                          {item.name}
+                        </Link>
+                      )}
+                    </TableCell>
+                    <TableCell className="mono text-xs text-ink-3">{item.sku}</TableCell>
+                    <TableCell numeric>{item.quantity}</TableCell>
+                    <TableCell numeric>{formatMoney(item.unit_price, ADMIN_LOCALE)}</TableCell>
+                    <TableCell numeric>{formatMoney(item.total, ADMIN_LOCALE)}</TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+            <dl className="grid grid-cols-[1fr_8rem] justify-items-end gap-1 px-3.5 py-3">
+              <dt className="text-ink-2">Produkty</dt>
+              <dd className="tabular-nums">{formatMoney(order.subtotal, ADMIN_LOCALE)}</dd>
+              <dt className="text-ink-2">Dostawa</dt>
+              <dd className="tabular-nums">{formatMoney(order.shipping, ADMIN_LOCALE)}</dd>
+              <dt className="font-[650]">Razem</dt>
+              <dd className="text-[0.9375rem] font-bold tabular-nums">
+                {formatMoney(order.total, ADMIN_LOCALE)}
+              </dd>
             </dl>
-          </Card>
-          <Card padding="lg" className="flex flex-col gap-3">
-            <CardTitle>Adres dostawy</CardTitle>
-            <address className="flex flex-col text-body-sm text-ink-secondary not-italic">
+          </Panel>
+
+          <Panel
+            title="Następny krok"
+            titleId="next-step-title"
+            strong={order.allowed_transitions.length > 0}
+          >
+            {order.allowed_transitions.length === 0 ? (
+              <p className="text-ink-2">
+                To zamówienie jest w statusie końcowym, nie można go już zmienić.
+              </p>
+            ) : (
+              <>
+                {forward.length > 0 && (
+                  <Form method="post" className="flex flex-wrap gap-2">
+                    <input type="hidden" name="intent" value="status" />
+                    {forward.map((status, index) => (
+                      <Button
+                        key={status}
+                        type="submit"
+                        name="status"
+                        value={status}
+                        size="sm"
+                        variant={index === 0 ? "primary" : "secondary"}
+                        disabled={changing}
+                      >
+                        {changing && pendingStatus === status
+                          ? "Zapisywanie…"
+                          : transitionLabel(status)}
+                      </Button>
+                    ))}
+                  </Form>
+                )}
+                <div className="flex flex-wrap items-center justify-between gap-3 border-t border-line pt-2.5">
+                  <span className="text-xs text-ink-2">
+                    Dozwolone przejścia z „{orderStatusLabel(order.status)}”:{" "}
+                    {order.allowed_transitions.map(orderStatusLabel).join(", ")}.
+                  </span>
+                  {cancellable && (
+                    <ConfirmForm
+                      label="Anuluj zamówienie"
+                      confirmation={`Anulować zamówienie ${order.number}? Zarezerwowane sztuki wrócą do magazynu. Tej operacji nie można cofnąć.`}
+                      confirmLabel="Tak, anuluj"
+                      pendingLabel="Anulowanie…"
+                      hiddenFields={{ status: "cancelled" }}
+                      intent="status"
+                      quiet
+                    />
+                  )}
+                </div>
+              </>
+            )}
+          </Panel>
+        </div>
+
+        <aside aria-label="Klient i dostawa" className="flex flex-[1_1_18rem] flex-col gap-4.5">
+          <AsideCard title="Klient">
+            {order.customer == null ? (
+              <span className="font-semibold">Gość</span>
+            ) : (
+              <Link to={`/customers/${order.customer.id}`} className="link font-semibold">
+                {order.customer.name}
+              </Link>
+            )}
+            <span className="text-ink-2">{order.email}</span>
+            {order.customer != null && (
+              <Link
+                to={`/orders?klient=${order.customer.id}`}
+                className="link text-xs text-accent-text"
+              >
+                Wszystkie zamówienia klienta
+              </Link>
+            )}
+          </AsideCard>
+          <AsideCard title="Adres dostawy">
+            <address className="flex flex-col not-italic">
               {addressLines(order.shipping_address).map((line) => (
                 <span key={line}>{line}</span>
               ))}
             </address>
-          </Card>
-        </div>
+          </AsideCard>
+          <AsideCard title="Płatność">
+            <span>
+              {order.paid_at === null ? "Nieopłacone" : `Opłacone ${formatDateTime(order.paid_at)}`}
+            </span>
+            <span className="text-xs text-ink-3">Waluta: {order.currency}</span>
+          </AsideCard>
+        </aside>
       </div>
-    </div>
+    </>
   );
 }

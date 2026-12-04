@@ -17,7 +17,7 @@ const store: AdminStore = {
   currency: "PLN",
   locale: "pl",
   order_number_prefix: "AUTO",
-  theme: { accent: "#0f5fa8", accent_dark: null },
+  theme: { accent: "#0f5fa8", accent_dark: null, preset: "auto" },
   logo_url: null,
   domains: [
     { id: 2, host: "auto.multitenant.localhost", is_primary: true },
@@ -77,6 +77,7 @@ describe("admin forms render on the server", () => {
     const html = render(
       <StoreForm
         store={store}
+        primaryStoreName="Druk 3D"
         submitLabel="Zapisz"
         failure={{
           status: 422,
@@ -97,8 +98,12 @@ describe("admin forms render on the server", () => {
       <ProductForm
         product={product}
         stores={[
-          { id: 1, name: "Druk 3D" },
-          { id: 2, name: "Auto gadżety" },
+          {
+            id: 1,
+            name: "Druk 3D",
+            theme: { accent: "#c2410c", accent_dark: null, preset: "druk" },
+          },
+          { id: 2, name: "Auto gadżety", theme: store.theme },
         ]}
         categories={[{ store: { id: 2, name: "Auto gadżety" }, categories }]}
         submitLabel="Zapisz"

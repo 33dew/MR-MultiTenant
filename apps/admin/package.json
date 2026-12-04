@@ -11,8 +11,10 @@
   },
   "dependencies": {
     "@multitenant/api-client": "workspace:*",
+    "@multitenant/blocks": "workspace:*",
     "@multitenant/session": "workspace:*",
     "@multitenant/ui": "workspace:*",
+    "@puckeditor/core": "0.24.2",
     "@react-router/node": "^8.5.3",
     "@react-router/serve": "^8.5.3",
     "isbot": "^5.1.36",

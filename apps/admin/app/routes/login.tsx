@@ -1,8 +1,17 @@
 import { isApiError, unwrap } from "@multitenant/api-client";
 import { requestedNextPath, safeNextPath } from "@multitenant/session";
-import { Alert, Button, TextField } from "@multitenant/ui";
+import {
+  Alert,
+  BrandScope,
+  Button,
+  StoreLogo,
+  storePresetDetails,
+  storePresets,
+  TextField,
+} from "@multitenant/ui";
 import { data, Form, redirect, useNavigation, useSearchParams } from "react-router";
 
+import { LogoMark } from "~/components/admin-icons";
 import { adminApi } from "~/lib/api.server";
 import { loginFailure, parseLogin } from "~/lib/login";
 import { nextPathOptions } from "~/lib/redirects";
@@ -13,7 +22,7 @@ import {
   signIn,
   tokenOf,
 } from "~/lib/session.server";
-import { APP_NAME, pageTitle } from "~/navigation";
+import { pageTitle } from "~/navigation";
 
 import type { Route } from "./+types/login";
 
@@ -24,7 +33,7 @@ export async function loader({ request, url }: Route.LoaderArgs) {
     throw redirect(safeNextPath(url.searchParams.get("next"), nextPathOptions));
   }
 
-  return null;
+  return { host: url.host };
 }
 
 export function meta() {
@@ -69,20 +78,38 @@ export async function action({ request, url }: Route.ActionArgs) {
   }
 }
 
-export default function Login({ actionData }: Route.ComponentProps) {
+export default function Login({ loaderData, actionData }: Route.ComponentProps) {
   const [searchParams] = useSearchParams();
   const navigation = useNavigation();
   const pending = navigation.state === "submitting" && navigation.formAction?.startsWith("/login");
+  const fieldClassName = "h-10! text-sm!";
 
   return (
-    <main className="flex min-h-dvh items-center justify-center bg-canvas-soft px-4 py-12">
-      <div className="flex w-full max-w-sm flex-col gap-6 rounded-lg border border-hairline bg-canvas p-6 sm:p-8">
-        <div className="flex flex-col gap-1">
-          <p className="text-caption font-medium text-ink-mute">{APP_NAME}</p>
-          <h1 className="text-heading-md text-ink">Zaloguj się do panelu</h1>
-        </div>
-        {actionData !== undefined && <Alert tone="danger">{actionData.message}</Alert>}
-        <Form method="post" className="flex flex-col gap-5">
+    <div className="grid min-h-dvh bg-sunk lg:grid-cols-[35rem_minmax(0,1fr)]">
+      <main
+        aria-labelledby="login-title"
+        className="flex flex-col justify-between gap-12 border-line bg-bg px-6 py-10 sm:px-18 sm:py-16 lg:border-r"
+      >
+        <p className="flex items-center gap-2.5">
+          <LogoMark size={24} />
+          <strong className="text-[0.9375rem]">MultiTenant</strong>
+          <span className="mono text-ink-3">panel</span>
+        </p>
+
+        <Form method="post" className="flex w-full max-w-90 flex-col gap-4">
+          <h1
+            id="login-title"
+            className="mb-1 text-[1.625rem] leading-tight font-[650] tracking-[-0.015em]"
+          >
+            Zaloguj się do panelu
+          </h1>
+          {actionData !== undefined && (
+            <Alert tone="danger" title={actionData.message}>
+              {Object.keys(actionData.errors).length === 0
+                ? "Sprawdź dane i spróbuj ponownie. Zbyt wiele prób z rzędu chwilowo blokuje logowanie."
+                : "Uzupełnij zaznaczone pola."}
+            </Alert>
+          )}
           <input type="hidden" name="next" value={searchParams.get("next") ?? ""} />
           <TextField
             label="E-mail"
@@ -93,6 +120,7 @@ export default function Login({ actionData }: Route.ComponentProps) {
             autoFocus
             defaultValue={actionData?.email}
             error={actionData?.errors.email}
+            inputClassName={fieldClassName}
           />
           <TextField
             label="Hasło"
@@ -101,12 +129,39 @@ export default function Login({ actionData }: Route.ComponentProps) {
             autoComplete="current-password"
             required
             error={actionData?.errors.password}
+            inputClassName={fieldClassName}
           />
-          <Button type="submit" disabled={pending}>
+          <Button type="submit" disabled={pending} className="h-10 text-sm">
             {pending ? "Logowanie…" : "Zaloguj się"}
           </Button>
+          <p className="text-xs text-ink-2">
+            Konto administratora zakłada właściciel. Klienci sklepów logują się w sklepie, nie
+            tutaj.
+          </p>
         </Form>
+
+        <span className="mono text-ink-3">{loaderData.host}</span>
+      </main>
+
+      <div aria-hidden="true" className="hidden flex-col justify-center gap-8 p-12 lg:flex">
+        <p className="max-w-md text-[1.375rem] leading-snug font-[650] tracking-[-0.01em] text-ink-2">
+          Jeden katalog, jedna baza, wiele sklepów. Każdy ze swoją domeną i motywem.
+        </p>
+        <div className="grid max-w-2xl grid-cols-3 gap-4">
+          {storePresets.map((preset) => (
+            <BrandScope
+              key={preset}
+              theme={{ preset, accent: null, accentDark: null }}
+              className="flex min-w-0 flex-col gap-3 overflow-hidden border border-line bg-surface p-4"
+            >
+              <StoreLogo name={storePresetDetails[preset].label} preset={preset} />
+              <span className="h-2 w-2/3 bg-line" />
+              <span className="h-2 w-1/2 bg-line" />
+              <span className="mt-2 h-7 w-24 bg-accent" />
+            </BrandScope>
+          ))}
+        </div>
       </div>
-    </main>
+    </div>
   );
 }

@@ -23,6 +23,15 @@ const tree = [
 ];
 
 describe("flattenCategories", () => {
+  it("keeps the names of the ancestors", () => {
+    expect(flattenCategories(tree).map(({ path }) => path.join(" › "))).toEqual([
+      "Figurki",
+      "Figurki › Fantasy",
+      "Figurki › Fantasy › Smoki",
+      "Doniczki",
+    ]);
+  });
+
   it("lists the tree depth-first with depth", () => {
     expect(flattenCategories(tree).map(({ category: item, depth }) => [item.name, depth])).toEqual([
       ["Figurki", 0],

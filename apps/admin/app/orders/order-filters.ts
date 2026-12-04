@@ -11,6 +11,15 @@ export interface OrderFilters {
   page: number;
 }
 
+export const noOrderFilters: OrderFilters = {
+  search: "",
+  status: null,
+  dateFrom: null,
+  dateTo: null,
+  customerId: null,
+  page: 1,
+};
+
 const DATE = /^(\d{4})-(\d{2})-(\d{2})$/;
 
 export function parseDate(value: string | null): string | null {

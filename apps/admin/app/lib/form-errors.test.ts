@@ -8,6 +8,7 @@ import {
   fieldErrors,
   invalidForm,
   toFormFailure,
+  undismissedFailure,
 } from "./form-errors";
 
 describe("fieldErrors", () => {
@@ -108,5 +109,17 @@ describe("failureFor", () => {
     expect(failure.intent).toBe("delete");
     expect(failureFor(failure, "save")).toBeUndefined();
     expect(failureFor(failure, "delete", "delete-image")).toBe(failure);
+  });
+});
+
+describe("undismissedFailure", () => {
+  it("hides only the failure that was on screen when the form was reset", () => {
+    const dismissed = invalidForm({ name: "Podaj nazwę." });
+    const later = invalidForm({ slug: "Slug jest zajęty." });
+
+    expect(undismissedFailure(dismissed, dismissed)).toBeUndefined();
+    expect(undismissedFailure(later, dismissed)).toBe(later);
+    expect(undismissedFailure(later, undefined)).toBe(later);
+    expect(undismissedFailure(undefined, dismissed)).toBeUndefined();
   });
 });

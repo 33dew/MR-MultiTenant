@@ -1,3 +1,5 @@
+import { pageTitleClassName } from "~/components/page-header";
+import { panelTitleClassName } from "~/components/panel";
 import { pageTitle } from "~/navigation";
 import { sampleStores } from "~/styleguide/sample-stores";
 import { Showcase } from "~/styleguide/showcase";
@@ -9,47 +11,47 @@ export function meta() {
 
 export default function Styleguide() {
   return (
-    <main className="mx-auto flex max-w-content flex-col gap-16 px-4 py-12 sm:px-6">
-      <header className="flex max-w-2xl flex-col gap-3">
-        <p className="text-micro font-medium text-accent-text uppercase">Design system</p>
-        <h1 className="text-display-xl">Tokeny i komponenty</h1>
-        <p className="text-body-lg text-ink-secondary">
-          Wspólny pakiet <code className="font-mono text-body">@multitenant/ui</code> dla sklepu i
-          panelu. Zasady w <code className="font-mono text-body">docs/DESIGN.md</code>.
+    <main className="mx-auto flex max-w-page flex-col gap-12 px-4 py-10 sm:px-6">
+      <header className="flex max-w-prose flex-col gap-2">
+        <p className="eyebrow text-ink-3">Design system</p>
+        <h1 className={pageTitleClassName}>Tokeny i komponenty</h1>
+        <p className="text-ink-2">
+          Wspólny pakiet <code className="mono">@multitenant/ui</code> dla sklepu i panelu. Zasady w{" "}
+          <code className="mono">docs/DESIGN.md</code>.
         </p>
       </header>
 
-      <section className="flex flex-col gap-6">
-        <h2 className="text-display-md">Motyw per sklep</h2>
-        <p className="max-w-2xl text-body text-ink-secondary">
-          Akcent sklepu trafia do zmiennych CSS, a kolory tekstu na akcencie i tekstu w kolorze
-          akcentu są dobierane tak, by miały kontrast co najmniej 4,5:1. Dane przykładowe, do czasu
-          aż <code className="font-mono">GET /api/v1/store</code> zwróci motyw.
+      <section aria-labelledby="themes-title" className="flex flex-col gap-4">
+        <h2 id="themes-title" className={panelTitleClassName}>
+          Motyw per sklep
+        </h2>
+        <p className="max-w-prose text-ink-2">
+          Styl sklepu ustawia typografię, promienie i obrysy, a akcent trafia do zmiennych CSS.
+          Kolory tekstu na akcencie i tekstu w kolorze akcentu są dobierane tak, by miały kontrast
+          co najmniej 4,5:1.
         </p>
-        <div className="grid gap-6 lg:grid-cols-2">
+        <div className="grid gap-4 lg:grid-cols-2">
           {sampleStores.map((store) => (
             <StorePreview key={store.slug} store={store} />
           ))}
         </div>
       </section>
 
-      <section className="flex flex-col gap-6">
-        <h2 className="text-display-md">Tryb jasny i ciemny</h2>
-        <div className="grid gap-6 xl:grid-cols-2">
-          <div
-            data-theme="light"
-            className="rounded-xl border border-hairline bg-canvas p-6 text-ink sm:p-8"
-          >
-            <p className="mb-8 text-heading-sm">Jasny</p>
-            <Showcase />
-          </div>
-          <div
-            data-theme="dark"
-            className="rounded-xl border border-hairline bg-canvas p-6 text-ink sm:p-8"
-          >
-            <p className="mb-8 text-heading-sm">Ciemny</p>
-            <Showcase />
-          </div>
+      <section aria-labelledby="schemes-title" className="flex flex-col gap-4">
+        <h2 id="schemes-title" className={panelTitleClassName}>
+          Tryb jasny i ciemny
+        </h2>
+        <div className="grid gap-4 xl:grid-cols-2">
+          {(["light", "dark"] as const).map((scheme) => (
+            <div
+              key={scheme}
+              data-theme={scheme}
+              className="flex flex-col gap-6 border border-line bg-bg p-5 text-ink sm:p-6"
+            >
+              <p className="text-sm font-semibold">{scheme === "light" ? "Jasny" : "Ciemny"}</p>
+              <Showcase />
+            </div>
+          ))}
         </div>
       </section>
     </main>

@@ -9,6 +9,13 @@ export default defineConfig({
   resolve: {
     tsconfigPaths: true,
   },
+  optimizeDeps: {
+    include: [
+      "@puckeditor/core",
+      "@multitenant/blocks > @puckeditor/core/rsc",
+      "@multitenant/api-client > openapi-fetch",
+    ],
+  },
   server: {
     host: true,
     port: 5173,

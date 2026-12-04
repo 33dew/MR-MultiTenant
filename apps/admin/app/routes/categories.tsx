@@ -1,13 +1,14 @@
 import { unwrap } from "@multitenant/api-client";
-import { Badge, Card, CardTitle, cx } from "@multitenant/ui";
-import { data, Link } from "react-router";
+import { EmptyState } from "@multitenant/ui";
+import { data } from "react-router";
+
 import { categoryTree } from "~/categories/categories.server";
 import { CategoryForm } from "~/categories/category-form";
-import { SelectStore } from "~/categories/select-store";
-import { indentClassName } from "~/components/indent";
+import { CategoryTree, StoreTabs } from "~/categories/category-tree";
 import { PageHeader } from "~/components/page-header";
+import { Panel } from "~/components/panel";
 import { adminOf, formFailure, orRouteError, redirectWithFlash } from "~/lib/admin.server";
-import { type AdminCategory, flattenCategories } from "~/lib/admin-data";
+import { section } from "~/lib/crumbs";
 import { invalidForm } from "~/lib/form-errors";
 import { parseCategoryForm } from "~/lib/forms";
 import { STORE_SCOPE_CHANGED, scopeMatches } from "~/lib/store-scope";
@@ -15,17 +16,15 @@ import { pageTitle } from "~/navigation";
 
 import type { Route } from "./+types/categories";
 
+export const handle = section("Kategorie", "/categories");
+
 export async function loader({ context, request }: Route.LoaderArgs) {
   const { api, store, stores } = adminOf(context);
 
-  if (store === null) {
-    return { store: null, tree: [], stores: stores.map(({ id, name }) => ({ id, name })) };
-  }
-
   return {
-    store: { id: store.id, name: store.name },
-    tree: await orRouteError(categoryTree(api, store.id, request.signal)),
-    stores: [],
+    store: store === null ? null : { id: store.id, name: store.name },
+    tree: store === null ? [] : await orRouteError(categoryTree(api, store.id, request.signal)),
+    stores: stores.map(({ id, name, theme }) => ({ id, name, theme })),
   };
 }
 
@@ -75,65 +74,46 @@ export async function action({ request, context }: Route.ActionArgs) {
   }
 }
 
-function CategoryRow({ category, depth }: { category: AdminCategory; depth: number }) {
-  return (
-    <li className="flex items-center justify-between gap-4 px-4 py-3">
-      <div className={cx("flex min-w-0 items-center gap-2", indentClassName(depth))}>
-        {depth > 0 && (
-          <span aria-hidden="true" className="text-ink-mute">
-            ↳
-          </span>
-        )}
-        <Link
-          to={`/categories/${category.id}`}
-          className="truncate font-medium text-ink underline-offset-4 hover:text-accent-text hover:underline"
-        >
-          {category.name}
-        </Link>
-        <span className="truncate text-caption text-ink-mute">{category.slug}</span>
-      </div>
-      <Badge className="tabular-nums">{category.products_count ?? 0} prod.</Badge>
-    </li>
-  );
-}
-
 export default function Categories({ loaderData, actionData }: Route.ComponentProps) {
   const { store, tree, stores } = loaderData;
 
-  if (store === null) {
-    return (
-      <div className="flex flex-col gap-8">
-        <PageHeader title="Kategorie" description="Drzewo kategorii wybranego sklepu." />
-        <SelectStore stores={stores} redirectTo="/categories" />
-      </div>
-    );
-  }
-
   return (
-    <div className="flex flex-col gap-8">
-      <PageHeader title="Kategorie" description={`Drzewo kategorii sklepu „${store.name}”.`} />
-      <div className="grid items-start gap-8 lg:grid-cols-[1fr_22rem]">
-        {tree.length === 0 ? (
-          <p className="rounded-lg border border-hairline bg-canvas-soft p-6 text-body text-ink-mute">
-            Ten sklep nie ma jeszcze kategorii.
-          </p>
-        ) : (
-          <ul className="divide-y divide-hairline rounded-lg border border-hairline bg-surface">
-            {flattenCategories(tree).map(({ category, depth }) => (
-              <CategoryRow key={category.id} category={category} depth={depth} />
-            ))}
-          </ul>
-        )}
-        <Card className="flex flex-col gap-5">
-          <CardTitle>Nowa kategoria</CardTitle>
-          <CategoryForm
-            storeId={store.id}
-            tree={tree}
-            failure={actionData}
-            submitLabel="Dodaj kategorię"
-          />
-        </Card>
-      </div>
-    </div>
+    <>
+      <PageHeader
+        title="Kategorie"
+        description={
+          store === null
+            ? "Kategorie są osobne dla każdego sklepu."
+            : `Drzewo kategorii sklepu „${store.name}”.`
+        }
+      />
+      <StoreTabs stores={stores} storeId={store?.id ?? null} label="Sklep z kategoriami" />
+      {store === null ? (
+        <EmptyState eyebrow="Wybierz sklep" title="Najpierw wybierz sklep">
+          Kategorie i ich kolejność ustawiasz osobno dla każdego sklepu. Wybierz sklep powyżej albo
+          w górnym pasku.
+        </EmptyState>
+      ) : (
+        <div className="flex flex-wrap items-start gap-5">
+          <div className="min-w-0 flex-[3_1_30rem]">
+            {tree.length === 0 ? (
+              <EmptyState eyebrow="0 kategorii" title="Ten sklep nie ma jeszcze kategorii.">
+                Dodaj pierwszą w formularzu obok.
+              </EmptyState>
+            ) : (
+              <CategoryTree tree={tree} storeName={store.name} />
+            )}
+          </div>
+          <Panel title="Nowa kategoria" titleId="new-category-title" className="flex-[2_1_20rem]">
+            <CategoryForm
+              storeId={store.id}
+              tree={tree}
+              failure={actionData}
+              submitLabel="Dodaj kategorię"
+            />
+          </Panel>
+        </div>
+      )}
+    </>
   );
 }

@@ -4,37 +4,32 @@ export interface SampleStore {
   slug: string;
   name: string;
   domain: string;
-  logoUrl: string | null;
-  theme: StoreTheme | null;
+  theme: StoreTheme;
 }
 
 export const sampleStores: SampleStore[] = [
   {
-    slug: "main",
+    slug: "druk",
     name: "Druk 3D",
     domain: "multitenant.localhost",
-    logoUrl: null,
-    theme: null,
+    theme: { preset: "druk", accent: null },
   },
   {
     slug: "auto",
-    name: "AutoGadżety",
+    name: "Auto gadżety",
     domain: "auto.multitenant.localhost",
-    logoUrl: "/styleguide/autogadzety.svg",
-    theme: { accent: "#0f5fa8" },
+    theme: { preset: "auto", accent: "#0f5fa8" },
   },
   {
-    slug: "toys",
+    slug: "zabawki",
     name: "Zabawki",
     domain: "zabawki.multitenant.localhost",
-    logoUrl: null,
-    theme: { accent: "#ffc21a" },
+    theme: { preset: "zabawki", accent: "#ffc21a" },
   },
   {
-    slug: "garden",
+    slug: "ogrod",
     name: "Ogród",
     domain: "ogrod.multitenant.localhost",
-    logoUrl: null,
-    theme: { accent: "#1f7a4d", accentDark: "#5fd39a" },
+    theme: { preset: "druk", accent: "#1f7a4d", accentDark: "#5fd39a" },
   },
 ];

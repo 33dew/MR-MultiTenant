@@ -1,25 +1,19 @@
 import { unwrap } from "@multitenant/api-client";
 import {
   Badge,
-  buttonClassName,
-  Card,
-  CardTitle,
   formatMoney,
   OrderStatusBadge,
   Table,
   TableBody,
   TableCell,
-  TableHead,
-  TableHeaderCell,
   TableRow,
 } from "@multitenant/ui";
 import { Link } from "react-router";
 
-import { BackLink } from "~/components/back-link";
-import { PageHeader } from "~/components/page-header";
 import { adminOf, notFound, orRouteError } from "~/lib/admin.server";
 import { ADMIN_LOCALE } from "~/lib/admin-data";
-import { addressLines, formatDateTime } from "~/lib/format";
+import { crumbs } from "~/lib/crumbs";
+import { addressLines, formatDate, initials } from "~/lib/format";
 import { pageTitle } from "~/navigation";
 
 import type { Route } from "./+types/customers.detail";
@@ -42,6 +36,10 @@ export async function loader({ context, request, params }: Route.LoaderArgs) {
   return { customer, storeName: store?.name ?? null };
 }
 
+export const handle = crumbs<Route.ComponentProps["loaderData"]>(({ customer }) => [
+  { label: `${customer.first_name} ${customer.last_name}` },
+]);
+
 export function meta({ loaderData }: Route.MetaArgs) {
   return [
     {
@@ -54,113 +52,114 @@ export function meta({ loaderData }: Route.MetaArgs) {
   ];
 }
 
-function Detail({ label, children }: { label: string; children: React.ReactNode }) {
-  return (
-    <div className="flex flex-col gap-0.5">
-      <dt className="text-caption text-ink-mute">{label}</dt>
-      <dd className="text-body-sm text-ink">{children}</dd>
-    </div>
-  );
-}
+const RECENT_ORDERS = 5;
 
 export default function CustomerDetail({ loaderData }: Route.ComponentProps) {
   const { customer, storeName } = loaderData;
-  const orders = customer.orders ?? [];
+  const orders = (customer.orders ?? []).slice(0, RECENT_ORDERS);
   const addresses = customer.addresses ?? [];
+  const name = `${customer.first_name} ${customer.last_name}`;
   const allOrders = `/orders?${new URLSearchParams({ klient: String(customer.id) })}`;
 
   return (
-    <div className="flex flex-col gap-8">
-      <BackLink to="/customers">Klienci</BackLink>
-      <PageHeader
-        title={`${customer.first_name} ${customer.last_name}`}
-        description={customer.email}
-        actions={
-          (customer.orders_count ?? 0) > 0 ? (
-            <Link to={allOrders} className={buttonClassName({ variant: "secondary" })}>
-              Wszystkie zamówienia ({customer.orders_count})
-            </Link>
-          ) : undefined
-        }
-      />
-      <div className="grid items-start gap-6 lg:grid-cols-[1fr_20rem]">
-        <Card padding="lg" className="flex flex-col gap-4">
-          <CardTitle>
-            Ostatnie zamówienia{storeName === null ? "" : ` w sklepie „${storeName}”`}
-          </CardTitle>
-          {orders.length === 0 ? (
-            <p className="text-body-sm text-ink-mute">Klient nie złożył jeszcze zamówień.</p>
-          ) : (
-            <Table>
-              <TableHead>
-                <TableRow>
-                  <TableHeaderCell>Numer</TableHeaderCell>
-                  <TableHeaderCell>Data</TableHeaderCell>
-                  {storeName === null && <TableHeaderCell>Sklep</TableHeaderCell>}
-                  <TableHeaderCell>Status</TableHeaderCell>
-                  <TableHeaderCell numeric>Wartość</TableHeaderCell>
-                </TableRow>
-              </TableHead>
-              <TableBody>
-                {orders.map((order) => (
-                  <TableRow key={order.id}>
-                    <TableCell>
-                      <Link
-                        to={`/orders/${order.id}`}
-                        className="font-medium text-ink tabular-nums underline-offset-4 hover:text-accent-text hover:underline"
-                      >
-                        {order.number}
-                      </Link>
-                    </TableCell>
-                    <TableCell className="whitespace-nowrap text-ink-secondary">
-                      {formatDateTime(order.placed_at)}
-                    </TableCell>
-                    {storeName === null && (
-                      <TableCell className="text-ink-secondary">
-                        {order.store?.name ?? "—"}
-                      </TableCell>
-                    )}
-                    <TableCell>
-                      <OrderStatusBadge status={order.status} />
-                    </TableCell>
-                    <TableCell numeric>{formatMoney(order.total, ADMIN_LOCALE)}</TableCell>
-                  </TableRow>
-                ))}
-              </TableBody>
-            </Table>
-          )}
-        </Card>
-        <div className="flex flex-col gap-6">
-          <Card padding="lg" className="flex flex-col gap-4">
-            <CardTitle>Dane</CardTitle>
-            <dl className="flex flex-col gap-3">
-              <Detail label="Telefon">{customer.phone ?? "—"}</Detail>
-              <Detail label="Sklep rejestracji">{customer.registered_store?.name ?? "—"}</Detail>
-              <Detail label="Konto od">{formatDateTime(customer.created_at)}</Detail>
-              <Detail label="Zamówienia">{customer.orders_count ?? 0}</Detail>
-            </dl>
-          </Card>
-          <Card padding="lg" className="flex flex-col gap-4">
-            <CardTitle>Adresy</CardTitle>
-            {addresses.length === 0 ? (
-              <p className="text-body-sm text-ink-mute">Brak zapisanych adresów.</p>
-            ) : (
-              <ul className="flex flex-col gap-4">
-                {addresses.map((address) => (
-                  <li key={address.id} className="flex items-start justify-between gap-3">
-                    <address className="flex flex-col text-body-sm text-ink-secondary not-italic">
-                      {addressLines(address).map((line) => (
-                        <span key={line}>{line}</span>
-                      ))}
-                    </address>
-                    {address.is_default && <Badge tone="accent">Domyślny</Badge>}
-                  </li>
-                ))}
-              </ul>
-            )}
-          </Card>
+    <aside aria-labelledby="customer-name" className="flex flex-col border border-line bg-surface">
+      <div className="flex items-center gap-3 border-b border-line p-4">
+        <span
+          aria-hidden="true"
+          className="flex size-10 shrink-0 items-center justify-center rounded-full bg-sunk font-bold"
+        >
+          {initials(name, customer.email)}
+        </span>
+        <div className="flex min-w-0 flex-col">
+          <h2 id="customer-name" className="text-base font-[650]">
+            {name}
+          </h2>
+          <span className="truncate text-ink-2">
+            {customer.email}
+            {customer.phone === null ? "" : ` · ${customer.phone}`}
+          </span>
         </div>
       </div>
-    </div>
+      <dl className="grid grid-cols-3 border-b border-line">
+        <div className="px-4 py-3">
+          <dt className="text-xs text-ink-2">Zamówienia</dt>
+          <dd className="text-lg font-[650] tabular-nums">{customer.orders_count ?? 0}</dd>
+        </div>
+        <div className="min-w-0 border-l border-line px-4 py-3">
+          <dt className="text-xs text-ink-2">Rejestracja</dt>
+          <dd className="truncate text-lg font-[650]">{customer.registered_store?.name ?? "—"}</dd>
+        </div>
+        <div className="border-l border-line px-4 py-3">
+          <dt className="text-xs text-ink-2">Konto od</dt>
+          <dd className="text-lg font-[650] tabular-nums">{formatDate(customer.created_at)}</dd>
+        </div>
+      </dl>
+      <section
+        aria-labelledby="customer-orders"
+        className="flex flex-col gap-2 border-b border-line px-4 py-3.5"
+      >
+        <div className="flex items-baseline justify-between gap-3">
+          <h3 id="customer-orders" className="eyebrow text-[0.6875rem] text-ink-3">
+            Ostatnie zamówienia{storeName === null ? "" : ` · ${storeName}`}
+          </h3>
+          {(customer.orders_count ?? 0) > 0 && (
+            <Link to={allOrders} className="link text-xs text-accent-text">
+              Wszystkie ({customer.orders_count})
+            </Link>
+          )}
+        </div>
+        {orders.length === 0 ? (
+          <p className="text-ink-2">Klient nie złożył jeszcze zamówień.</p>
+        ) : (
+          <Table>
+            <TableBody>
+              {orders.map((order) => (
+                <TableRow key={order.id}>
+                  <TableCell className="px-0 whitespace-nowrap">
+                    <Link to={`/orders/${order.id}`} className="mono link text-xs">
+                      {order.number}
+                    </Link>
+                  </TableCell>
+                  <TableCell className="text-ink-2 tabular-nums">
+                    {formatDate(order.placed_at)}
+                  </TableCell>
+                  <TableCell>
+                    <OrderStatusBadge status={order.status} />
+                  </TableCell>
+                  <TableCell numeric className="pr-0">
+                    {formatMoney(order.total, ADMIN_LOCALE)}
+                  </TableCell>
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
+        )}
+      </section>
+      <section aria-labelledby="customer-addresses" className="flex flex-col gap-2 px-4 py-3.5">
+        <h3 id="customer-addresses" className="eyebrow text-[0.6875rem] text-ink-3">
+          Adresy
+        </h3>
+        {addresses.length === 0 ? (
+          <p className="text-ink-2">Brak zapisanych adresów.</p>
+        ) : (
+          <ul className="flex flex-col gap-3">
+            {addresses.map((address) => (
+              <li key={address.id} className="flex items-start justify-between gap-3">
+                <address className="flex flex-col not-italic">
+                  {addressLines(address).map((line) => (
+                    <span key={line}>{line}</span>
+                  ))}
+                </address>
+                {address.is_default && (
+                  <Badge tone="neutral" mark="none">
+                    domyślny
+                  </Badge>
+                )}
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
+    </aside>
   );
 }

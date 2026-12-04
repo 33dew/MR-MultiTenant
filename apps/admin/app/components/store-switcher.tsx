@@ -1,12 +1,12 @@
 import { Button, Select } from "@multitenant/ui";
 import { Form, useLocation, useNavigation, useSubmit } from "react-router";
 
-import type { AdminStore } from "~/lib/admin-data";
+import type { LayoutStore } from "~/lib/admin-data";
 import { ALL_STORES } from "~/lib/store-scope";
 import { useHydrated } from "~/lib/use-hydrated";
 
 export interface StoreSwitcherProps {
-  stores: readonly Pick<AdminStore, "id" | "name" | "is_active">[];
+  stores: readonly Pick<LayoutStore, "id" | "name" | "is_active">[];
   storeId: number | null;
 }
 
@@ -25,7 +25,7 @@ export function StoreSwitcher({ stores, storeId }: StoreSwitcherProps) {
       onChange={(event) => submit(event.currentTarget)}
     >
       <input type="hidden" name="redirect_to" value={location.pathname} />
-      <label htmlFor="store-scope" className="text-caption text-ink-mute">
+      <label htmlFor="store-scope" className="text-xs text-ink-2">
         Sklep
       </label>
       <Select
@@ -34,7 +34,8 @@ export function StoreSwitcher({ stores, storeId }: StoreSwitcherProps) {
         defaultValue={storeId === null ? ALL_STORES : String(storeId)}
         key={storeId ?? ALL_STORES}
         disabled={switching}
-        className="h-8 w-auto min-w-44 rounded-full text-body-sm"
+        wrapperClassName="w-44 sm:w-50"
+        className="h-7.5 font-semibold"
       >
         <option value={ALL_STORES}>Wszystkie sklepy</option>
         {stores.map((store) => (

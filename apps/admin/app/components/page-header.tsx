@@ -1,21 +1,25 @@
 import type { ReactNode } from "react";
 
+export const pageTitleClassName = "text-[1.375rem] leading-[1.15] font-[780] tracking-[-0.01em]";
+
 export interface PageHeaderProps {
-  title: string;
+  title: ReactNode;
+  count?: ReactNode;
   description?: ReactNode;
   actions?: ReactNode;
 }
 
-export function PageHeader({ title, description, actions }: PageHeaderProps) {
+export function PageHeader({ title, count, description, actions }: PageHeaderProps) {
   return (
-    <header className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
-      <div className="flex flex-col gap-2">
-        <h1 className="text-display-lg">{title}</h1>
-        {description !== undefined && (
-          <p className="max-w-2xl text-body text-ink-mute">{description}</p>
-        )}
+    <header className="flex flex-wrap items-center justify-between gap-x-4 gap-y-3">
+      <div className="flex min-w-0 flex-col gap-1">
+        <div className="flex flex-wrap items-baseline gap-x-2.5 gap-y-1">
+          <h1 className={pageTitleClassName}>{title}</h1>
+          {count !== undefined && <span className="text-ink-3 tabular-nums">{count}</span>}
+        </div>
+        {description !== undefined && <p className="text-xs text-ink-2">{description}</p>}
       </div>
-      {actions !== undefined && <div className="flex shrink-0 gap-3">{actions}</div>}
+      {actions !== undefined && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
     </header>
   );
 }

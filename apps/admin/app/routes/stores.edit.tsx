@@ -1,9 +1,9 @@
 import { data } from "react-router";
 
-import { BackLink } from "~/components/back-link";
 import { DeleteForm, FailureAlert } from "~/components/form-parts";
-import { PageHeader } from "~/components/page-header";
+import { panelTitleClassName } from "~/components/panel";
 import { adminOf, formFailure, notFound, redirectWithFlash } from "~/lib/admin.server";
+import { crumbs } from "~/lib/crumbs";
 import { conflict, failureFor } from "~/lib/form-errors";
 import { deleteConfirmed } from "~/lib/forms";
 import { pageTitle } from "~/navigation";
@@ -19,8 +19,14 @@ function storeIn(context: Route.LoaderArgs["context"], id: string) {
 }
 
 export function loader({ context, params }: Route.LoaderArgs) {
-  return { store: storeIn(context, params.id) };
+  const primary = adminOf(context).stores.find((store) => store.is_primary);
+
+  return { store: storeIn(context, params.id), primaryStoreName: primary?.name ?? null };
 }
+
+export const handle = crumbs<Route.ComponentProps["loaderData"]>(({ store }) => [
+  { label: store.name },
+]);
 
 export function meta({ loaderData }: Route.MetaArgs) {
   return [{ title: pageTitle(loaderData?.store.name ?? "Sklep") }];
@@ -57,27 +63,32 @@ export async function action({ request, context, params }: Route.ActionArgs) {
 }
 
 export default function EditStore({ loaderData, actionData }: Route.ComponentProps) {
-  const { store } = loaderData;
+  const { store, primaryStoreName } = loaderData;
 
   return (
-    <div className="flex flex-col gap-8">
-      <BackLink to="/stores">Sklepy</BackLink>
-      <PageHeader
-        title={store.name}
-        actions={
-          <DeleteForm
-            label="Usuń sklep"
-            confirmation={`Usunąć sklep „${store.name}”? Tej operacji nie da się cofnąć.`}
-          />
-        }
-      />
+    <>
       <FailureAlert failure={failureFor(actionData, "delete")} />
       <StoreForm
-        key={store.updated_at}
+        key={`${store.id}-${store.updated_at}`}
         store={store}
+        primaryStoreName={primaryStoreName}
         failure={failureFor(actionData, "save")}
-        submitLabel="Zapisz zmiany"
+        submitLabel="Zapisz sklep"
+        aside={
+          <section className="flex flex-col gap-2 border border-[color-mix(in_oklch,var(--err)_40%,transparent)] p-3.5">
+            <h2 className={`${panelTitleClassName} text-err`}>Usunięcie</h2>
+            <p className="text-xs text-ink-2">
+              Zamiast usuwać, możesz wyłączyć sklep polem „Sklep aktywny”. Usunięcie jest
+              nieodwracalne.
+            </p>
+            <DeleteForm
+              label="Usuń sklep"
+              confirmation={`Usunąć sklep „${store.name}”? Tej operacji nie da się cofnąć.`}
+              align="start"
+            />
+          </section>
+        }
       />
-    </div>
+    </>
   );
 }

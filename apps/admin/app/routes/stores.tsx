@@ -1,7 +1,9 @@
 import {
   Badge,
-  BrandScope,
   buttonClassName,
+  PlusIcon,
+  storePreset,
+  storePresetDetails,
   Table,
   TableBody,
   TableCell,
@@ -9,13 +11,18 @@ import {
   TableHeaderCell,
   TableRow,
 } from "@multitenant/ui";
-import { Link } from "react-router";
+import { Link, Outlet, useParams } from "react-router";
 
 import { PageHeader } from "~/components/page-header";
+import { StoreSwatch } from "~/components/store-dot";
 import { adminOf } from "~/lib/admin.server";
+import { storeAccent } from "~/lib/color";
+import { section } from "~/lib/crumbs";
 import { pageTitle } from "~/navigation";
 
 import type { Route } from "./+types/stores";
+
+export const handle = section("Sklepy", "/stores");
 
 export function loader({ context }: Route.LoaderArgs) {
   return { stores: adminOf(context).stores };
@@ -26,71 +33,99 @@ export function meta() {
 }
 
 export default function Stores({ loaderData }: Route.ComponentProps) {
+  const { stores } = loaderData;
+  const params = useParams();
+
   return (
-    <div className="flex flex-col gap-8">
+    <>
       <PageHeader
         title="Sklepy"
-        description="Sklepy, ich domeny, waluta, język i motyw."
+        count={<span className="mono">{stores.length}</span>}
         actions={
-          <Link to="/stores/new" className={buttonClassName()}>
+          <Link to="/stores/new" className={buttonClassName({ variant: "secondary", size: "sm" })}>
+            <PlusIcon size={16} />
             Nowy sklep
           </Link>
         }
       />
-      <Table>
-        <TableHead>
-          <TableRow>
-            <TableHeaderCell>Sklep</TableHeaderCell>
-            <TableHeaderCell>Domeny</TableHeaderCell>
-            <TableHeaderCell>Waluta i język</TableHeaderCell>
-            <TableHeaderCell>Status</TableHeaderCell>
-          </TableRow>
-        </TableHead>
-        <TableBody>
-          {loaderData.stores.map((store) => (
-            <TableRow key={store.id}>
-              <TableCell>
-                <BrandScope
-                  theme={{ accent: store.theme.accent, accentDark: store.theme.accent_dark }}
-                  className="flex items-center gap-3"
-                >
-                  <span aria-hidden="true" className="size-3 shrink-0 rounded-xs bg-accent" />
-                  <Link
-                    to={`/stores/${store.id}`}
-                    className="font-medium text-ink underline-offset-4 hover:text-accent-text hover:underline"
-                  >
-                    {store.name}
-                  </Link>
-                </BrandScope>
-                <p className="mt-0.5 pl-6 text-caption text-ink-mute">{store.slug}</p>
-              </TableCell>
-              <TableCell>
-                <ul className="flex flex-col gap-0.5">
-                  {(store.domains ?? []).map((domain) => (
-                    <li
-                      key={domain.id}
-                      className={domain.is_primary ? "text-ink" : "text-ink-mute"}
-                    >
-                      {domain.host}
-                    </li>
-                  ))}
-                </ul>
-              </TableCell>
-              <TableCell>
-                {store.currency} · {store.locale}
-              </TableCell>
-              <TableCell>
-                <div className="flex flex-wrap gap-1.5">
-                  {store.is_primary && <Badge tone="accent">Główny</Badge>}
-                  <Badge tone={store.is_active ? "success" : "neutral"}>
-                    {store.is_active ? "Aktywny" : "Nieaktywny"}
-                  </Badge>
-                </div>
-              </TableCell>
+
+      <div className="overflow-x-auto border border-line bg-surface">
+        <Table>
+          <TableHead>
+            <TableRow>
+              <TableHeaderCell>Sklep</TableHeaderCell>
+              <TableHeaderCell>Domeny</TableHeaderCell>
+              <TableHeaderCell>Akcent</TableHeaderCell>
+              <TableHeaderCell>Styl</TableHeaderCell>
+              <TableHeaderCell>Rola</TableHeaderCell>
             </TableRow>
-          ))}
-        </TableBody>
-      </Table>
-    </div>
+          </TableHead>
+          <TableBody>
+            {stores.map((store) => {
+              const selected = params.id === String(store.id);
+              const domains = store.domains ?? [];
+              const primary = domains.find((domain) => domain.is_primary) ?? domains[0];
+
+              return (
+                <TableRow
+                  key={store.id}
+                  className={selected ? "bg-sunk last:[&>td]:border-0" : "last:[&>td]:border-0"}
+                >
+                  <TableCell>
+                    <Link
+                      to={`/stores/${store.id}`}
+                      aria-current={selected ? "page" : undefined}
+                      className="font-semibold no-underline hover:underline aria-[current=page]:font-[650]"
+                    >
+                      {store.name}
+                    </Link>
+                  </TableCell>
+                  <TableCell className="mono text-xs whitespace-nowrap">
+                    {primary === undefined ? (
+                      <span className="text-ink-3">—</span>
+                    ) : (
+                      <>
+                        {primary.host}
+                        {domains.length > 1 && (
+                          <span className="text-ink-3"> +{domains.length - 1}</span>
+                        )}
+                      </>
+                    )}
+                  </TableCell>
+                  <TableCell>
+                    <span className="inline-flex items-center gap-1.5">
+                      <StoreSwatch theme={store.theme} />
+                      <span className="mono text-xs">{storeAccent(store.theme)}</span>
+                    </span>
+                  </TableCell>
+                  <TableCell className="text-ink-2">
+                    {storePresetDetails[storePreset(store.theme.preset)].label}
+                  </TableCell>
+                  <TableCell>
+                    <span className="flex flex-wrap gap-1.5">
+                      {store.is_primary && (
+                        <Badge tone="neutral" mark="none">
+                          Sklep główny
+                        </Badge>
+                      )}
+                      {!store.is_active && (
+                        <Badge tone="warning" mark="square">
+                          Nieaktywny
+                        </Badge>
+                      )}
+                      {store.is_active && !store.is_primary && (
+                        <span className="text-ink-3">—</span>
+                      )}
+                    </span>
+                  </TableCell>
+                </TableRow>
+              );
+            })}
+          </TableBody>
+        </Table>
+      </div>
+
+      <Outlet />
+    </>
   );
 }

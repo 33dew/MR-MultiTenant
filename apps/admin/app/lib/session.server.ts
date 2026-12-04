@@ -5,6 +5,7 @@ import {
 } from "@multitenant/session/server";
 import { createCookie } from "react-router";
 
+import { type ColorScheme, parseColorScheme } from "./color-scheme";
 import type { Flash } from "./flash";
 
 export type AdminSession = TokenSession<Flash>;
@@ -30,4 +31,19 @@ export function commitStoreScope(storeId: number | null): Promise<string> {
   return storeId === null
     ? storeScopeCookie.serialize("", { maxAge: 0 })
     : storeScopeCookie.serialize(storeId);
+}
+
+const colorSchemeCookie = createCookie(storage.cookieName("admin_color_scheme"), {
+  ...storage.cookieOptions,
+  maxAge: 60 * 60 * 24 * 365,
+});
+
+export async function colorSchemeFrom(request: Request): Promise<ColorScheme> {
+  return parseColorScheme(await colorSchemeCookie.parse(request.headers.get("Cookie")));
+}
+
+export function commitColorScheme(scheme: ColorScheme): Promise<string> {
+  return scheme === "system"
+    ? colorSchemeCookie.serialize("", { maxAge: 0 })
+    : colorSchemeCookie.serialize(scheme);
 }

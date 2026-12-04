@@ -1,9 +1,8 @@
 import { unwrap } from "@multitenant/api-client";
 import {
-  Card,
-  CardTitle,
   cx,
   formatMoney,
+  Segmented,
   Table,
   TableBody,
   TableCell,
@@ -14,23 +13,28 @@ import {
 import { Link, useNavigation, useSearchParams } from "react-router";
 
 import { PageHeader } from "~/components/page-header";
+import { Panel } from "~/components/panel";
 import {
   chartCurrency,
   dailySeries,
   dashboardRanges,
   formatDay,
+  formatPeriod,
   parseRange,
   rangeHref,
   statusRows,
 } from "~/dashboard/dashboard-data";
 import { RevenueChart } from "~/dashboard/revenue-chart";
-import { StatTile } from "~/dashboard/stat-tile";
+import { StatStrip, StatTile } from "~/dashboard/stat-tile";
 import { StatusBreakdown } from "~/dashboard/status-breakdown";
 import { adminOf, orRouteError } from "~/lib/admin.server";
 import { ADMIN_LOCALE } from "~/lib/admin-data";
+import { section } from "~/lib/crumbs";
 import { pageTitle } from "~/navigation";
 
 import type { Route } from "./+types/dashboard";
+
+export const handle = section("Dashboard");
 
 export async function loader({ context, request, url }: Route.LoaderArgs) {
   const { api, store } = adminOf(context);
@@ -61,39 +65,33 @@ export default function Dashboard({ loaderData }: Route.ComponentProps) {
   const money = (amount: number, code = currency) =>
     formatMoney({ amount, currency: code }, ADMIN_LOCALE);
   const sales = dashboard.sales.length > 0 ? dashboard.sales : null;
-  const period = `${formatDay(dashboard.from, ADMIN_LOCALE)} – ${formatDay(dashboard.to, ADMIN_LOCALE)}`;
+  const period = formatPeriod(dashboard.from, dashboard.to, ADMIN_LOCALE);
+  const toFulfil = dashboard.orders_by_status.paid ?? 0;
 
   return (
-    <div className="flex flex-col gap-8">
+    <>
       <PageHeader
         title="Dashboard"
-        description={
-          storeName === null ? `Wszystkie sklepy, ${period}.` : `Sklep „${storeName}”, ${period}.`
+        description={storeName === null ? "Wszystkie sklepy" : `Sklep „${storeName}”`}
+        actions={
+          <>
+            <span className="text-xs text-ink-2 tabular-nums">{period}</span>
+            <Segmented
+              label="Okres"
+              items={dashboardRanges.map((option) => ({
+                href: rangeHref(searchParams, option),
+                label: `${option} dni`,
+                current: option === range,
+              }))}
+            />
+          </>
         }
       />
-      <nav aria-label="Zakres dni" className="flex flex-wrap gap-2">
-        {dashboardRanges.map((option) => (
-          <Link
-            key={option}
-            to={rangeHref(searchParams, option)}
-            aria-current={option === range ? "page" : undefined}
-            preventScrollReset
-            className={cx(
-              "inline-flex h-8 items-center rounded-full px-3.5 text-body-sm",
-              option === range
-                ? "bg-surface-inverse text-ink-inverse"
-                : "border border-hairline text-ink-secondary hover:bg-canvas-soft",
-            )}
-          >
-            Ostatnie {option} dni
-          </Link>
-        ))}
-      </nav>
       <div
-        className={cx("flex flex-col gap-8 transition-opacity", reloading && "opacity-60")}
+        className={cx("flex flex-col gap-5 transition-opacity", reloading && "opacity-60")}
         aria-busy={reloading}
       >
-        <section aria-label="Podsumowanie" className="grid gap-4 sm:grid-cols-3">
+        <StatStrip label="Wskaźniki">
           <StatTile
             label="Przychód"
             value={
@@ -101,15 +99,15 @@ export default function Dashboard({ loaderData }: Route.ComponentProps) {
                 ? money(0)
                 : sales.map((row) => money(row.revenue.amount, row.currency)).join(" · ")
             }
-            detail="Zamówienia opłacone, w realizacji, wysłane i zrealizowane"
+            detail="opłacone, w realizacji, wysłane i zrealizowane"
           />
           <StatTile
             label="Zamówienia"
             value={dashboard.orders_count.toLocaleString(ADMIN_LOCALE)}
-            detail={`W tym ${sales === null ? 0 : sales.reduce((sum, row) => sum + row.orders_count, 0)} liczonych do przychodu`}
+            detail={`${sales === null ? 0 : sales.reduce((sum, row) => sum + row.orders_count, 0)} liczonych do przychodu`}
           />
           <StatTile
-            label="Średnia wartość zamówienia"
+            label="Średnia wartość"
             value={
               sales === null
                 ? "—"
@@ -117,84 +115,100 @@ export default function Dashboard({ loaderData }: Route.ComponentProps) {
                     .map((row) => money(row.average_order_value.amount, row.currency))
                     .join(" · ")
             }
-            detail="Przychód podzielony przez liczbę tych zamówień"
+            detail="przychód / liczba tych zamówień"
           />
-        </section>
-        <Card padding="lg" className="flex flex-col gap-4">
-          <div className="flex flex-col gap-1">
-            <CardTitle>Przychód dzienny</CardTitle>
-            <p className="text-body-sm text-ink-mute">
-              {currency}, ostatnie {range} dni. Najedź na słupek albo użyj strzałek, aby zobaczyć
-              dzień.
-            </p>
-          </div>
-          <RevenueChart points={points} currency={currency} locale={ADMIN_LOCALE} />
-          <details className="group">
-            <summary className="cursor-pointer text-body-sm text-accent-text underline-offset-4 hover:underline">
-              Pokaż dane w tabeli
-            </summary>
-            <div className="mt-4 max-h-80 overflow-y-auto">
-              <Table>
-                <TableHead>
-                  <TableRow>
-                    <TableHeaderCell>Dzień</TableHeaderCell>
-                    <TableHeaderCell numeric>Zamówienia</TableHeaderCell>
-                    <TableHeaderCell numeric>Przychód</TableHeaderCell>
-                  </TableRow>
-                </TableHead>
-                <TableBody>
-                  {points.map((point) => (
-                    <TableRow key={point.date}>
-                      <TableCell>{formatDay(point.date, ADMIN_LOCALE, true)}</TableCell>
-                      <TableCell numeric>{point.orders}</TableCell>
-                      <TableCell numeric>{money(point.amount)}</TableCell>
-                    </TableRow>
-                  ))}
-                </TableBody>
-              </Table>
-            </div>
-          </details>
-        </Card>
-        <div className="grid items-start gap-6 lg:grid-cols-2">
-          <Card padding="lg" className="flex flex-col gap-4">
-            <CardTitle>Zamówienia według statusu</CardTitle>
+          <StatTile
+            label="Do realizacji"
+            value={toFulfil.toLocaleString(ADMIN_LOCALE)}
+            detail={
+              <Link to="/orders?status=paid" className="link text-accent-text">
+                opłacone, czekają na wysyłkę
+              </Link>
+            }
+          />
+        </StatStrip>
+
+        <div className="flex flex-wrap gap-5">
+          <Panel
+            title="Przychód dzienny"
+            titleId="revenue-title"
+            className="min-w-0 flex-[2_1_35rem]"
+            actions={
+              <span className="flex items-center gap-1.5 text-xs text-ink-2">
+                <span aria-hidden="true" className="size-2.5 bg-chart-series" />
+                brutto, {currency}
+              </span>
+            }
+          >
+            <RevenueChart points={points} currency={currency} locale={ADMIN_LOCALE} />
+            <table className="sr-only">
+              <caption>Przychód dzienny, {range} dni</caption>
+              <thead>
+                <tr>
+                  <th scope="col">Dzień</th>
+                  <th scope="col">Zamówienia</th>
+                  <th scope="col">Przychód</th>
+                </tr>
+              </thead>
+              <tbody>
+                {points.map((point) => (
+                  <tr key={point.date}>
+                    <td>{formatDay(point.date, ADMIN_LOCALE, true)}</td>
+                    <td>{point.orders}</td>
+                    <td>{money(point.amount)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </Panel>
+
+          <Panel title="Zamówienia wg statusu" titleId="status-title" className="flex-[1_1_20rem]">
             <StatusBreakdown rows={statusRows(dashboard.orders_by_status)} locale={ADMIN_LOCALE} />
-          </Card>
-          <Card padding="lg" className="flex flex-col gap-4">
-            <CardTitle>Najlepiej sprzedające się produkty</CardTitle>
-            {dashboard.top_products.length === 0 ? (
-              <p className="text-body-sm text-ink-mute">Brak sprzedaży w tym okresie.</p>
-            ) : (
-              <Table>
-                <TableHead>
-                  <TableRow>
-                    <TableHeaderCell>Produkt</TableHeaderCell>
-                    <TableHeaderCell numeric>Sztuk</TableHeaderCell>
-                    <TableHeaderCell numeric>Przychód</TableHeaderCell>
-                  </TableRow>
-                </TableHead>
-                <TableBody>
-                  {dashboard.top_products.map((product) => (
-                    <TableRow key={product.product_id}>
-                      <TableCell>
-                        <Link
-                          to={`/products/${product.product_id}`}
-                          className="font-medium text-ink underline-offset-4 hover:text-accent-text hover:underline"
-                        >
-                          {product.name}
-                        </Link>
-                        <p className="text-caption text-ink-mute">{product.sku}</p>
-                      </TableCell>
-                      <TableCell numeric>{product.quantity}</TableCell>
-                      <TableCell numeric>{formatMoney(product.revenue, ADMIN_LOCALE)}</TableCell>
-                    </TableRow>
-                  ))}
-                </TableBody>
-              </Table>
-            )}
-          </Card>
+          </Panel>
         </div>
+
+        <Panel
+          flush
+          title="Top 5 produktów"
+          titleId="top-title"
+          actions={
+            <Link to="/products" className="link text-xs text-accent-text">
+              Wszystkie produkty
+            </Link>
+          }
+        >
+          {dashboard.top_products.length === 0 ? (
+            <p className="px-4.5 pb-4 text-ink-2">Brak sprzedaży w tym okresie.</p>
+          ) : (
+            <Table>
+              <TableHead>
+                <TableRow>
+                  <TableHeaderCell className="w-7">#</TableHeaderCell>
+                  <TableHeaderCell>Produkt</TableHeaderCell>
+                  <TableHeaderCell>SKU</TableHeaderCell>
+                  <TableHeaderCell numeric>Sprzedane</TableHeaderCell>
+                  <TableHeaderCell numeric>Przychód</TableHeaderCell>
+                </TableRow>
+              </TableHead>
+              <TableBody>
+                {dashboard.top_products.slice(0, 5).map((product, index) => (
+                  <TableRow key={product.product_id} className="last:[&>td]:border-0">
+                    <TableCell className="mono text-ink-3">{index + 1}</TableCell>
+                    <TableCell>
+                      <Link to={`/products/${product.product_id}`} className="link">
+                        {product.name}
+                      </Link>
+                    </TableCell>
+                    <TableCell className="mono text-xs text-ink-2">{product.sku}</TableCell>
+                    <TableCell numeric>{product.quantity}</TableCell>
+                    <TableCell numeric>{formatMoney(product.revenue, ADMIN_LOCALE)}</TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          )}
+        </Panel>
       </div>
-    </div>
+    </>
   );
 }

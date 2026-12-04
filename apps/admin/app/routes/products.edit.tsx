@@ -1,9 +1,9 @@
 import { unwrap } from "@multitenant/api-client";
+import { Badge } from "@multitenant/ui";
 import { data } from "react-router";
 
-import { BackLink } from "~/components/back-link";
 import { DeleteForm, FailureAlert } from "~/components/form-parts";
-import { PageHeader } from "~/components/page-header";
+import { pageTitleClassName } from "~/components/page-header";
 import {
   type AdminRequest,
   adminOf,
@@ -12,7 +12,10 @@ import {
   orRouteError,
   redirectWithFlash,
 } from "~/lib/admin.server";
+import { productStatuses } from "~/lib/admin-data";
+import { crumbs } from "~/lib/crumbs";
 import { conflict, failureFor, invalidForm } from "~/lib/form-errors";
+import { formatDate, formatNumericDateTime } from "~/lib/format";
 import { deleteConfirmed, parseProductForm } from "~/lib/forms";
 import { productLocation } from "~/lib/store-scope";
 import { pageTitle } from "~/navigation";
@@ -40,14 +43,23 @@ export async function loader({ context, request, params }: Route.LoaderArgs) {
     ]),
   );
 
-  return { product, categories, stores: stores.map(({ id, name }) => ({ id, name })) };
+  return {
+    product,
+    categories,
+    stores: stores.map(({ id, name, theme }) => ({ id, name, theme })),
+  };
 }
+
+export const handle = crumbs<Route.ComponentProps["loaderData"]>(({ product }) => [
+  { label: "Produkty", href: "/products" },
+  { label: product.name },
+]);
 
 export function meta({ loaderData }: Route.MetaArgs) {
   return [{ title: pageTitle(loaderData?.product.name ?? "Produkt") }];
 }
 
-async function handle({ api, session, store }: AdminRequest, form: FormData, id: number) {
+async function perform({ api, session, store }: AdminRequest, form: FormData, id: number) {
   switch (form.get("intent")) {
     case "delete":
       if (!deleteConfirmed(form)) {
@@ -125,7 +137,7 @@ export async function action({ request, context, params }: Route.ActionArgs) {
   const form = await request.formData();
 
   try {
-    return await handle(adminOf(context), form, productId(params.id));
+    return await perform(adminOf(context), form, productId(params.id));
   } catch (error) {
     return formFailure(error, form);
   }
@@ -133,22 +145,23 @@ export async function action({ request, context, params }: Route.ActionArgs) {
 
 export default function EditProduct({ loaderData, actionData }: Route.ComponentProps) {
   const { product, categories, stores } = loaderData;
+  const status = productStatuses.find((item) => item.value === product.status);
 
   return (
-    <div className="flex flex-col gap-8">
-      <BackLink to="/products">Produkty</BackLink>
-      <PageHeader
-        title={product.name}
-        description={`SKU ${product.sku}`}
-        actions={
-          <DeleteForm label="Usuń produkt" confirmation={`Usunąć produkt „${product.name}”?`} />
-        }
-      />
+    <>
+      <header className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+        <div className="flex flex-wrap items-center gap-3">
+          <h1 className={pageTitleClassName}>{product.name}</h1>
+          <Badge tone={status?.tone ?? "neutral"} mark={status?.mark ?? "dot"}>
+            {status?.label ?? product.status}
+          </Badge>
+        </div>
+        <span className="text-xs text-ink-2">
+          Utworzony {formatDate(product.created_at)} · ostatnia zmiana{" "}
+          {formatNumericDateTime(product.updated_at)}
+        </span>
+      </header>
       <FailureAlert failure={failureFor(actionData, "delete", "delete-image")} />
-      <ProductImages
-        product={product}
-        errors={failureFor(actionData, "upload-image")?.errors ?? {}}
-      />
       <ProductForm
         key={product.updated_at}
         product={product}
@@ -156,7 +169,27 @@ export default function EditProduct({ loaderData, actionData }: Route.ComponentP
         categories={categories}
         failure={failureFor(actionData, "save")}
         submitLabel="Zapisz zmiany"
+        images={
+          <ProductImages
+            product={product}
+            errors={failureFor(actionData, "upload-image")?.errors ?? {}}
+            className="order-2 lg:col-start-1"
+          />
+        }
+        aside={
+          <section className="flex flex-col gap-2 border border-[color-mix(in_oklch,var(--err)_40%,transparent)] p-3.5">
+            <h2 className="text-[0.8125rem] font-[650] text-err">Usunięcie</h2>
+            <p className="text-xs text-ink-2">
+              Zamiast usuwać, rozważ status „Zarchiwizowany”. Usunięcie jest nieodwracalne.
+            </p>
+            <DeleteForm
+              label="Usuń produkt"
+              confirmation={`Usunąć produkt „${product.name}”?`}
+              align="start"
+            />
+          </section>
+        }
       />
-    </div>
+    </>
   );
 }

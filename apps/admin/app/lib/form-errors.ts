@@ -51,6 +51,13 @@ function withValues(failure: FormFailure, values: FormData | undefined): FormFai
   };
 }
 
+export function undismissedFailure(
+  failure: FormFailure | undefined,
+  dismissed: FormFailure | undefined,
+): FormFailure | undefined {
+  return failure === dismissed ? undefined : failure;
+}
+
 export function failureFor(
   failure: FormFailure | undefined,
   ...intents: readonly string[]

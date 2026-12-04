@@ -1,8 +1,18 @@
-import { Alert, Button, type ButtonProps, buttonClassName, cx } from "@multitenant/ui";
+import {
+  Alert,
+  Button,
+  type ButtonProps,
+  buttonClassName,
+  cx,
+  dialogClassName,
+  FieldError,
+} from "@multitenant/ui";
 import { type KeyboardEvent, type ReactNode, useEffect, useId, useRef, useState } from "react";
 import { Form, Link, useActionData, useLocation, useNavigation } from "react-router";
 
 import type { FormFailure } from "~/lib/form-errors";
+
+import { panelTitleClassName } from "./panel";
 
 export function FailureAlert({ failure }: { failure: FormFailure | undefined }) {
   if (failure === undefined) {
@@ -46,21 +56,30 @@ export interface FormSectionProps {
   description?: ReactNode;
   children: ReactNode;
   className?: string;
+  flush?: boolean;
 }
 
-export function FormSection({ title, description, children, className }: FormSectionProps) {
+export function FormSection({
+  title,
+  description,
+  children,
+  className,
+  flush = false,
+}: FormSectionProps) {
   return (
     <fieldset
       className={cx(
-        "grid gap-6 border-hairline border-t pt-8 first:border-t-0 first:pt-0 lg:grid-cols-[16rem_1fr]",
+        "flex min-w-0 flex-col gap-3.5 border border-line bg-surface",
+        flush ? "pt-4" : "p-4",
         className,
       )}
     >
-      <div className="flex flex-col gap-1">
-        <legend className="text-heading-sm">{title}</legend>
-        {description !== undefined && <p className="text-body-sm text-ink-mute">{description}</p>}
+      <legend className="sr-only">{title}</legend>
+      <div className={cx("flex flex-col gap-0.5", flush && "px-4")}>
+        <h2 className={panelTitleClassName}>{title}</h2>
+        {description !== undefined && <p className="text-xs text-ink-2">{description}</p>}
       </div>
-      <div className="flex min-w-0 flex-col gap-5">{children}</div>
+      {children}
     </fieldset>
   );
 }
@@ -71,9 +90,11 @@ export function FieldMessages({ messages }: { messages: readonly string[] }) {
   }
 
   return (
-    <ul className="flex flex-col gap-1 text-caption text-danger">
+    <ul className="flex flex-col gap-1">
       {messages.map((message) => (
-        <li key={message}>{message}</li>
+        <li key={message}>
+          <FieldError>{message}</FieldError>
+        </li>
       ))}
     </ul>
   );
@@ -88,6 +109,9 @@ export interface ConfirmFormProps {
   hiddenFields?: Record<string, string>;
   intent: string;
   size?: "sm" | "md";
+  align?: "start" | "end";
+  block?: boolean;
+  quiet?: boolean;
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -126,7 +150,10 @@ export function ConfirmForm({
   pendingLabel,
   hiddenFields = {},
   intent,
-  size = "md",
+  size = "sm",
+  align = "end",
+  block = false,
+  quiet = false,
 }: ConfirmFormProps) {
   const requested = confirmationRequested(useActionData(), intent, hiddenFields);
   const [open, setOpen] = useState(requested);
@@ -153,7 +180,7 @@ export function ConfirmForm({
   };
 
   return (
-    <div className="relative">
+    <div className={cx("relative", block && "w-full")}>
       <Form method="post">
         <HiddenFields fields={hiddenFields} />
         <Button
@@ -161,8 +188,9 @@ export function ConfirmForm({
           type="submit"
           name="intent"
           value={intent}
-          variant="danger"
+          variant={quiet ? "ghost" : "danger"}
           size={size}
+          className={cx(block && "w-full", quiet && "text-err!")}
           aria-label={accessibleLabel}
           aria-expanded={open}
           aria-controls={panelId}
@@ -181,11 +209,12 @@ export function ConfirmForm({
           method="post"
           onKeyDown={closeOnEscape}
           className={cx(
-            "absolute z-20 mt-2 flex w-72 max-w-[calc(100vw-2rem)] flex-col gap-3 rounded-md border border-hairline bg-surface-raised p-4 shadow-floating",
-            size === "sm" ? "left-0" : "right-0",
+            dialogClassName,
+            "absolute z-20 mt-2 flex w-72 max-w-[calc(100vw-2rem)] flex-col gap-3 p-4",
+            align === "start" ? "left-0" : "right-0",
           )}
         >
-          <p className="text-body-sm text-ink">{confirmation}</p>
+          <p>{confirmation}</p>
           <HiddenFields fields={hiddenFields} />
           <input type="hidden" name="confirmed" value="yes" />
           <div className="flex flex-wrap gap-2">

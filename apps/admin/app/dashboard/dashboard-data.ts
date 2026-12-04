@@ -115,3 +115,15 @@ export function formatDay(date: string, locale: string, withWeekday = false): st
     timeZone: "UTC",
   }).format(parseDay(date));
 }
+
+export function formatPeriod(from: string, to: string, locale: string): string {
+  const day = (date: string, withYear: boolean) =>
+    new Intl.DateTimeFormat(locale, {
+      day: "2-digit",
+      month: "2-digit",
+      ...(withYear ? { year: "numeric" } : {}),
+      timeZone: "UTC",
+    }).format(parseDay(date));
+
+  return `${day(from, from.slice(0, 4) !== to.slice(0, 4))} – ${day(to, true)}`;
+}

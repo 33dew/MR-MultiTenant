@@ -1,13 +1,25 @@
-import { Checkbox, cx, Input, SelectField, TextareaField, TextField } from "@multitenant/ui";
-import { useState } from "react";
-import { Form } from "react-router";
+import {
+  buttonClassName,
+  Checkbox,
+  cx,
+  Field,
+  FieldError,
+  FieldHint,
+  Input,
+  Select,
+  TableHeaderCell,
+  TextareaField,
+  TextField,
+} from "@multitenant/ui";
+import { type ReactNode, useState } from "react";
+import { Form, Link } from "react-router";
 
 import { FailureAlert, FieldMessages, FormSection, SubmitButton } from "~/components/form-parts";
-import { indentClassName } from "~/components/indent";
+import { StoreDot } from "~/components/store-dot";
 import {
   type AdminProduct,
-  type AdminStore,
   flattenCategories,
+  type LayoutStore,
   productStatuses,
 } from "~/lib/admin-data";
 import { errorsUnder, type FormFailure } from "~/lib/form-errors";
@@ -15,7 +27,12 @@ import { type FormDefaults, formDefaults } from "~/lib/form-values";
 import { formatPriceInput, MAX_POSITION, MAX_STOCK } from "~/lib/forms";
 import { useHydrated } from "~/lib/use-hydrated";
 
+import { LOW_STOCK } from "./availability";
 import type { StoreCategories } from "./products.server";
+
+export const PRODUCT_FORM_ID = "product-form";
+
+type FormStore = Pick<LayoutStore, "id" | "name" | "theme">;
 
 interface Assignment {
   assigned: boolean;
@@ -24,7 +41,7 @@ interface Assignment {
 }
 
 function initialAssignments(
-  stores: readonly Pick<AdminStore, "id">[],
+  stores: readonly FormStore[],
   product: AdminProduct | undefined,
   defaults: FormDefaults,
 ): Record<number, Assignment> {
@@ -54,12 +71,28 @@ function initialAssignments(
   );
 }
 
+function Addon({ children, side }: { children: ReactNode; side: "start" | "end" }) {
+  return (
+    <span
+      aria-hidden="true"
+      className={cx(
+        "mono flex shrink-0 items-center border border-line-strong bg-sunk px-2.5 text-xs text-ink-3",
+        side === "start" ? "rounded-l-xs border-r-0" : "rounded-r-xs border-l-0",
+      )}
+    >
+      {children}
+    </span>
+  );
+}
+
 export interface ProductFormProps {
   product?: AdminProduct;
-  stores: readonly Pick<AdminStore, "id" | "name">[];
+  stores: readonly FormStore[];
   categories: readonly StoreCategories[];
   failure?: FormFailure;
   submitLabel: string;
+  images?: ReactNode;
+  aside?: ReactNode;
 }
 
 export function ProductForm({
@@ -68,10 +101,13 @@ export function ProductForm({
   categories,
   failure,
   submitLabel,
+  images,
+  aside,
 }: ProductFormProps) {
   const errors = failure?.errors ?? {};
   const defaults = formDefaults(failure?.values);
   const hydrated = useHydrated();
+  const [dirty, setDirty] = useState(false);
   const [assignments, setAssignments] = useState(() =>
     initialAssignments(stores, product, defaults),
   );
@@ -80,12 +116,17 @@ export function ProductForm({
       ? defaults.text("stock_mode", "") === "made_to_order"
       : product !== undefined && product.stock_quantity === null,
   );
+  const [stock, setStock] = useState(() =>
+    defaults.text("stock_quantity", product?.stock_quantity ?? 0),
+  );
   const selectedCategories = new Set(
     defaults.all(
       "category_ids",
       (product?.categories ?? []).map((category) => String(category.id)),
     ),
   );
+  const treeOf = new Map(categories.map((entry) => [entry.store.id, entry.categories]));
+  const lowStock = !madeToOrder && stock !== "" && Number(stock) <= LOW_STOCK;
 
   const update = (storeId: number, changes: Partial<Assignment>) =>
     setAssignments((current) => {
@@ -94,213 +135,327 @@ export function ProductForm({
       return { ...current, [storeId]: { ...previous, ...changes } };
     });
 
-  return (
-    <Form method="post" className="flex flex-col gap-8">
-      <FailureAlert failure={failure} />
+  const stockOption = (value: "tracked" | "made_to_order", title: string, children: ReactNode) => {
+    const selected = (value === "made_to_order") === madeToOrder;
 
-      <FormSection title="Produkt" description="Nazwa, identyfikatory i opis.">
-        <TextField
-          label="Nazwa"
-          name="name"
-          required
-          defaultValue={defaults.text("name", product?.name)}
-          error={errors.name}
-        />
-        <div className="grid gap-5 sm:grid-cols-2">
-          <TextField
-            label="Slug"
-            name="slug"
-            defaultValue={defaults.text("slug", product?.slug)}
-            required={product !== undefined}
-            hint={product === undefined ? "Zostaw puste, aby utworzyć z nazwy." : undefined}
-            error={errors.slug}
-          />
-          <TextField
-            label="SKU"
-            name="sku"
-            required
-            defaultValue={defaults.text("sku", product?.sku)}
-            error={errors.sku}
-          />
-        </div>
-        <SelectField
-          label="Status"
-          name="status"
-          defaultValue={defaults.text("status", product?.status ?? "draft")}
-          error={errors.status}
-          className="sm:max-w-xs"
-        >
-          {productStatuses.map((status) => (
-            <option key={status.value} value={status.value}>
-              {status.label}
-            </option>
-          ))}
-        </SelectField>
-        <TextareaField
-          label="Opis"
-          name="description"
-          rows={6}
-          defaultValue={defaults.text("description", product?.description)}
-          error={errors.description}
-        />
-      </FormSection>
-
-      <FormSection title="Cena i magazyn" description="Cena brutto w złotych.">
-        <TextField
-          label="Cena (zł)"
-          name="price"
-          required
-          inputMode="decimal"
-          defaultValue={defaults.text(
-            "price",
-            product?.price == null ? "" : formatPriceInput(product.price.amount),
-          )}
-          placeholder="49,99"
-          error={errors.price}
-          className="sm:max-w-xs"
-        />
-        <fieldset className="flex flex-col gap-3">
-          <legend className="mb-1.5 text-body-sm font-medium text-ink">Stan magazynowy</legend>
-          <Checkbox
-            type="radio"
-            name="stock_mode"
-            value="tracked"
-            checked={!madeToOrder}
-            onChange={() => setMadeToOrder(false)}
-            label="Liczba sztuk w magazynie"
-          />
-          <div className="pl-6">
-            <label htmlFor="stock-quantity" className="sr-only">
-              Liczba sztuk
-            </label>
-            <Input
-              id="stock-quantity"
-              name="stock_quantity"
-              type="number"
-              min={0}
-              step={1}
-              disabled={hydrated && madeToOrder}
-              max={MAX_STOCK}
-              defaultValue={defaults.text("stock_quantity", product?.stock_quantity ?? 0)}
-              invalid={errors.stock_quantity !== undefined}
-              aria-describedby={
-                errors.stock_quantity === undefined ? undefined : "stock-quantity-error"
-              }
-              className="w-40 tabular-nums"
-            />
-            {errors.stock_quantity !== undefined && (
-              <p id="stock-quantity-error" className="mt-1.5 text-caption text-danger">
-                {errors.stock_quantity}
-              </p>
-            )}
-          </div>
-          <Checkbox
-            type="radio"
-            name="stock_mode"
-            value="made_to_order"
-            checked={madeToOrder}
-            onChange={() => setMadeToOrder(true)}
-            label="Na zamówienie (drukowany po złożeniu zamówienia)"
-          />
-        </fieldset>
-      </FormSection>
-
-      <FormSection
-        title="Sklepy"
-        description="W których sklepach produkt jest sprzedawany. Pozycja ustala kolejność na liście."
+    return (
+      <div
+        className={cx(
+          "flex flex-col gap-2.5 rounded-xs border p-3",
+          selected ? "border-ink" : "border-line",
+        )}
       >
-        <ul className="flex flex-col divide-y divide-hairline rounded-lg border border-hairline">
-          {stores.map((store) => {
-            const assignment = assignments[store.id];
-            const assigned = assignment?.assigned ?? false;
-            const locked = hydrated && !assigned;
-
-            return (
-              <li
-                key={store.id}
-                className="flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between"
-              >
-                <Checkbox
-                  name="store_ids"
-                  value={store.id}
-                  checked={assigned}
-                  onChange={(event) => update(store.id, { assigned: event.target.checked })}
-                  label={<span className="font-medium">{store.name}</span>}
-                />
-                <div className={cx("flex items-center gap-5", locked && "opacity-50")}>
-                  <Checkbox
-                    name={`store_visible_${store.id}`}
-                    checked={assignment?.visible ?? true}
-                    disabled={locked}
-                    aria-label={`Widoczny w sklepie ${store.name}`}
-                    onChange={(event) => update(store.id, { visible: event.target.checked })}
-                    label="Widoczny"
-                  />
-                  <div className="flex items-center gap-2">
-                    <label htmlFor={`store-position-${store.id}`} className="text-body-sm text-ink">
-                      Pozycja
-                    </label>
-                    <Input
-                      id={`store-position-${store.id}`}
-                      name={`store_position_${store.id}`}
-                      type="number"
-                      min={0}
-                      max={MAX_POSITION}
-                      value={assignment?.position ?? "0"}
-                      disabled={locked}
-                      aria-label={`Pozycja w sklepie ${store.name}`}
-                      invalid={errors[`store_position_${store.id}`] !== undefined}
-                      onChange={(event) => update(store.id, { position: event.target.value })}
-                      className="h-8 w-20 tabular-nums"
-                    />
-                  </div>
-                </div>
-              </li>
-            );
-          })}
-        </ul>
-        <FieldMessages
-          messages={[
-            ...stores.flatMap((store) => {
-              const message = errors[`store_position_${store.id}`];
-
-              return message === undefined ? [] : [`${store.name}: ${message}`];
-            }),
-            ...errorsUnder(errors, "stores"),
-          ]}
+        <Checkbox
+          type="radio"
+          name="stock_mode"
+          value={value}
+          checked={selected}
+          onChange={() => setMadeToOrder(value === "made_to_order")}
+          label={<strong>{title}</strong>}
         />
-      </FormSection>
+        <div className={cx("flex flex-col gap-1.5 pl-6.5", hydrated && !selected && "opacity-55")}>
+          {children}
+        </div>
+      </div>
+    );
+  };
 
-      <FormSection title="Kategorie" description="Kategorie są osobne dla każdego sklepu.">
-        <div className="grid gap-6 sm:grid-cols-2">
-          {categories.map(({ store, categories: tree }) => (
-            <fieldset key={store.id} className="flex flex-col gap-2">
-              <legend className="mb-2 text-body-sm font-medium text-ink">{store.name}</legend>
-              {tree.length === 0 ? (
-                <p className="text-body-sm text-ink-mute">Brak kategorii.</p>
-              ) : (
-                flattenCategories(tree).map(({ category, depth }) => (
-                  <Checkbox
-                    key={category.id}
-                    name="category_ids"
-                    value={category.id}
-                    defaultChecked={selectedCategories.has(String(category.id))}
-                    label={category.name}
-                    className={indentClassName(depth)}
+  return (
+    <>
+      <FailureAlert failure={failure} />
+      <div className="grid items-start gap-4.5 lg:grid-cols-[minmax(0,1fr)_minmax(16rem,20rem)]">
+        <Form
+          id={PRODUCT_FORM_ID}
+          method="post"
+          className="contents"
+          onChange={() => setDirty(true)}
+        >
+          <FormSection title="Podstawowe" className="order-1 lg:col-start-1">
+            <div className="grid gap-3.5 sm:grid-cols-6">
+              <TextField
+                label="Nazwa"
+                name="name"
+                required
+                defaultValue={defaults.text("name", product?.name)}
+                error={errors.name}
+                className="sm:col-span-4"
+              />
+              <TextField
+                label="SKU"
+                name="sku"
+                required
+                defaultValue={defaults.text("sku", product?.sku)}
+                error={errors.sku}
+                className="sm:col-span-2"
+                inputClassName="mono"
+              />
+              <Field
+                label="Slug"
+                error={errors.slug}
+                hint={product === undefined ? "Zostaw puste, aby utworzyć z nazwy." : undefined}
+                className="sm:col-span-6"
+              >
+                {(control) => (
+                  <span className="flex">
+                    <Addon side="start">/p/</Addon>
+                    <Input
+                      {...control}
+                      name="slug"
+                      defaultValue={defaults.text("slug", product?.slug)}
+                      required={product !== undefined}
+                      className="mono rounded-l-none"
+                    />
+                  </span>
+                )}
+              </Field>
+              <TextareaField
+                label="Opis"
+                name="description"
+                rows={5}
+                defaultValue={defaults.text("description", product?.description)}
+                error={errors.description}
+                className="sm:col-span-6"
+              />
+            </div>
+          </FormSection>
+
+          <FormSection title="Cena i dostępność" className="order-3 lg:col-start-1">
+            <Field label="Cena (zł)" error={errors.price} className="w-52">
+              {(control) => (
+                <span className="flex">
+                  <Input
+                    {...control}
+                    name="price"
+                    required
+                    inputMode="decimal"
+                    defaultValue={defaults.text(
+                      "price",
+                      product?.price == null ? "" : formatPriceInput(product.price.amount),
+                    )}
+                    placeholder="49,99"
+                    className="rounded-r-none text-right tabular-nums"
                   />
-                ))
+                  <Addon side="end">zł</Addon>
+                </span>
+              )}
+            </Field>
+            <fieldset className="grid gap-2 sm:grid-cols-2">
+              <legend className="sr-only">Dostępność</legend>
+              {stockOption(
+                "tracked",
+                "Ze stanu magazynowego",
+                <>
+                  <label htmlFor="stock-quantity" className="text-xs font-semibold">
+                    Liczba sztuk
+                  </label>
+                  <Input
+                    id="stock-quantity"
+                    name="stock_quantity"
+                    type="number"
+                    min={0}
+                    step={1}
+                    max={MAX_STOCK}
+                    disabled={hydrated && madeToOrder}
+                    value={stock}
+                    onChange={(event) => setStock(event.target.value)}
+                    invalid={errors.stock_quantity !== undefined}
+                    aria-describedby="stock-quantity-message"
+                    className="w-25 tabular-nums"
+                  />
+                  {errors.stock_quantity !== undefined ? (
+                    <FieldError id="stock-quantity-message">{errors.stock_quantity}</FieldError>
+                  ) : (
+                    <FieldHint id="stock-quantity-message">
+                      {lowStock ? (
+                        <span className="text-warn">
+                          Niski stan: sklep pokaże, że zostało niewiele sztuk.
+                        </span>
+                      ) : (
+                        "Sprzedaż zmniejsza stan, anulowanie go przywraca."
+                      )}
+                    </FieldHint>
+                  )}
+                </>,
+              )}
+              {stockOption(
+                "made_to_order",
+                "Na zamówienie",
+                <span className="text-xs text-ink-2">
+                  Drukowany po złożeniu zamówienia, bez limitu sztuk.
+                </span>,
               )}
             </fieldset>
-          ))}
-        </div>
-        <FieldMessages messages={errorsUnder(errors, "category_ids")} />
-      </FormSection>
+          </FormSection>
 
-      <div className="flex justify-end border-hairline border-t pt-6">
-        <SubmitButton intent="save" pendingLabel="Zapisywanie…">
+          <FormSection
+            title="Sklepy i kategorie"
+            description="Zaznacz sklep, aby sprzedawać w nim produkt. Pozycja ustala kolejność na liście."
+            className="order-4 lg:col-start-1"
+            flush
+          >
+            <div className="overflow-x-auto">
+              <table className="w-full border-collapse text-left">
+                <thead>
+                  <tr>
+                    <TableHeaderCell>Sklep</TableHeaderCell>
+                    <TableHeaderCell className="text-center">Widoczny</TableHeaderCell>
+                    <TableHeaderCell>Pozycja na liście</TableHeaderCell>
+                    <TableHeaderCell>Kategorie w tym sklepie</TableHeaderCell>
+                  </tr>
+                </thead>
+                <tbody>
+                  {stores.map((store) => {
+                    const assignment = assignments[store.id];
+                    const assigned = assignment?.assigned ?? false;
+                    const locked = hydrated && !assigned;
+                    const tree = flattenCategories(treeOf.get(store.id) ?? []);
+                    const positionError = errors[`store_position_${store.id}`];
+
+                    return (
+                      <tr key={store.id} className="border-b border-line align-top last:border-0">
+                        <td className="px-3 py-2.5">
+                          <Checkbox
+                            name="store_ids"
+                            value={store.id}
+                            checked={assigned}
+                            onChange={(event) =>
+                              update(store.id, { assigned: event.target.checked })
+                            }
+                            label={
+                              <span className="inline-flex items-center gap-1.5 font-semibold">
+                                <StoreDot theme={store.theme} />
+                                {store.name}
+                              </span>
+                            }
+                          />
+                        </td>
+                        <td className="px-3 py-2.5 text-center">
+                          <input
+                            type="checkbox"
+                            name={`store_visible_${store.id}`}
+                            checked={assignment?.visible ?? true}
+                            disabled={locked}
+                            aria-label={`Widoczny w sklepie ${store.name}`}
+                            onChange={(event) =>
+                              update(store.id, { visible: event.target.checked })
+                            }
+                            className="mt-0.5 size-4 cursor-pointer accent-ink disabled:cursor-not-allowed"
+                          />
+                        </td>
+                        <td className="px-3 py-1.5">
+                          <Input
+                            name={`store_position_${store.id}`}
+                            type="number"
+                            min={0}
+                            max={MAX_POSITION}
+                            value={assignment?.position ?? "0"}
+                            disabled={locked}
+                            aria-label={`Pozycja w sklepie ${store.name}`}
+                            invalid={positionError !== undefined}
+                            onChange={(event) => update(store.id, { position: event.target.value })}
+                            className="w-18 tabular-nums"
+                          />
+                        </td>
+                        <td className="px-3 py-2">
+                          {tree.length === 0 ? (
+                            <span className="text-ink-3">Ten sklep nie ma kategorii.</span>
+                          ) : (
+                            <fieldset className="flex flex-col gap-1">
+                              <legend className="sr-only">Kategorie w sklepie {store.name}</legend>
+                              {tree.map(({ category, path }) => (
+                                <Checkbox
+                                  key={category.id}
+                                  name="category_ids"
+                                  value={category.id}
+                                  disabled={locked}
+                                  defaultChecked={selectedCategories.has(String(category.id))}
+                                  label={path.map((part, index) => (
+                                    <span key={part}>
+                                      {index > 0 && (
+                                        <span aria-hidden="true" className="text-ink-3">
+                                          {" › "}
+                                        </span>
+                                      )}
+                                      {part}
+                                    </span>
+                                  ))}
+                                />
+                              ))}
+                            </fieldset>
+                          )}
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+            <div className="px-4 pb-4 empty:hidden">
+              <FieldMessages
+                messages={[
+                  ...stores.flatMap((store) => {
+                    const message = errors[`store_position_${store.id}`];
+
+                    return message === undefined ? [] : [`${store.name}: ${message}`];
+                  }),
+                  ...errorsUnder(errors, "stores"),
+                  ...errorsUnder(errors, "category_ids"),
+                ]}
+              />
+            </div>
+          </FormSection>
+        </Form>
+
+        {images}
+
+        <aside
+          aria-label="Publikacja"
+          className={cx(
+            "order-2 flex flex-col gap-4.5 lg:col-start-2 lg:row-start-1",
+            images === undefined ? "lg:row-span-3" : "lg:row-span-4",
+          )}
+        >
+          <section className="flex flex-col gap-2.5 border border-line bg-surface p-3.5">
+            <Field
+              label="Status"
+              error={errors.status}
+              hint="Szkic i zarchiwizowany nie są widoczne w żadnym sklepie."
+            >
+              {(control) => (
+                <Select
+                  {...control}
+                  form={PRODUCT_FORM_ID}
+                  name="status"
+                  defaultValue={defaults.text("status", product?.status ?? "draft")}
+                  onChange={() => setDirty(true)}
+                >
+                  {productStatuses.map((status) => (
+                    <option key={status.value} value={status.value}>
+                      {status.label}
+                    </option>
+                  ))}
+                </Select>
+              )}
+            </Field>
+          </section>
+          {aside}
+        </aside>
+      </div>
+      <div className="sticky bottom-0 z-10 -mx-4 -mb-5 flex flex-wrap items-center gap-2.5 border-t border-line bg-surface px-4 py-2.5 sm:-mx-6 sm:-mb-6 sm:px-6">
+        {dirty && (
+          <span className="flex items-center gap-1.5 text-xs" role="status">
+            <span aria-hidden="true" className="size-2 rounded-full bg-warn" />
+            Niezapisane zmiany
+          </span>
+        )}
+        <span className="flex-1" />
+        <Link to="/products" className={buttonClassName({ variant: "ghost", size: "sm" })}>
+          Anuluj
+        </Link>
+        <SubmitButton intent="save" pendingLabel="Zapisywanie…" size="sm" form={PRODUCT_FORM_ID}>
           {submitLabel}
         </SubmitButton>
       </div>
-    </Form>
+    </>
   );
 }

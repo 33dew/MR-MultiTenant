@@ -4,6 +4,7 @@ import {
   chartCurrency,
   dailySeries,
   formatAxisMoney,
+  formatPeriod,
   labelEvery,
   niceTicks,
   parseRange,
@@ -103,5 +104,15 @@ describe("statusRows", () => {
 
   it("does not divide by zero without orders", () => {
     expect(statusRows({}).every((row) => row.share === 0)).toBe(true);
+  });
+});
+
+describe("formatPeriod", () => {
+  it("prints the year once when the range stays within a year", () => {
+    expect(formatPeriod("2026-11-03", "2026-12-02", "pl")).toBe("03.11 – 02.12.2026");
+  });
+
+  it("prints both years across the new year", () => {
+    expect(formatPeriod("2026-12-20", "2027-01-18", "pl")).toBe("20.12.2026 – 18.01.2027");
   });
 });

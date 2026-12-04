@@ -1,6 +1,12 @@
 import { unwrap } from "@multitenant/api-client";
 
-import type { AdminCategory, AdminStore } from "~/lib/admin-data";
+import {
+  type AdminCategory,
+  type AdminProduct,
+  type AdminStore,
+  type ProductStatus,
+  productStatuses,
+} from "~/lib/admin-data";
 import type { AdminApi } from "~/lib/api.server";
 import { ADMIN_PAGE_SIZE, type ProductFilters } from "~/lib/list-params";
 
@@ -23,6 +29,46 @@ export async function listProducts(api: AdminApi, filters: ProductFilters, signa
       signal,
     }),
   );
+}
+
+export async function countProducts(
+  api: AdminApi,
+  filters: ProductFilters,
+  signal: AbortSignal,
+): Promise<number> {
+  const { meta } = await unwrap(
+    api.GET("/v1/admin/products", {
+      params: {
+        query: {
+          search: filters.search === "" ? undefined : filters.search,
+          status: filters.status ?? undefined,
+          page: 1,
+          per_page: 1,
+        },
+      },
+      signal,
+    }),
+  );
+
+  return meta.total;
+}
+
+export async function countProductsByStatus(
+  api: AdminApi,
+  filters: ProductFilters,
+  signal: AbortSignal,
+): Promise<{ all: number; byStatus: Record<ProductStatus, number> }> {
+  const [all, ...counts] = await Promise.all([
+    countProducts(api, { ...filters, status: null }, signal),
+    ...productStatuses.map(({ value }) =>
+      countProducts(api, { ...filters, status: value }, signal),
+    ),
+  ]);
+  const byStatus = Object.fromEntries(
+    productStatuses.map(({ value }, index) => [value, counts[index] ?? 0]),
+  ) as Record<ProductStatus, number>;
+
+  return { all, byStatus };
 }
 
 export async function getProduct(api: AdminApi, id: number, signal: AbortSignal) {
@@ -75,4 +121,27 @@ export async function deleteImage(api: AdminApi, productId: number, imageId: num
       params: { path: { product: productId, image: imageId } },
     }),
   );
+}
+
+export async function listStoreProducts(
+  api: AdminApi,
+  storeId: number,
+  signal: AbortSignal,
+): Promise<AdminProduct[]> {
+  const products: AdminProduct[] = [];
+
+  for (let page = 1; ; page += 1) {
+    const { data, meta } = await unwrap(
+      api.GET("/v1/admin/products", {
+        params: { query: { page, per_page: 100 }, header: { "X-Store-Id": storeId } },
+        signal,
+      }),
+    );
+
+    products.push(...data);
+
+    if (page >= meta.last_page) {
+      return products;
+    }
+  }
 }

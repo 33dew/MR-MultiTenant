@@ -1,4 +1,5 @@
 import type { Schemas } from "@multitenant/api-client";
+import { isStorePreset } from "@multitenant/ui";
 
 import { isCurrency, isProductStatus } from "./admin-data";
 import type { FieldErrors } from "./form-errors";
@@ -81,6 +82,7 @@ export function formatPriceInput(amount: number): string {
 
 export function parseStoreForm(form: FormData): StorePayload {
   const currency = text(form, "currency");
+  const preset = text(form, "preset");
   const primaryDomain = text(form, "primary_domain");
 
   return {
@@ -94,6 +96,7 @@ export function parseStoreForm(form: FormData): StorePayload {
     theme: {
       accent: nullableText(form, "accent")?.toLowerCase() ?? null,
       accent_dark: nullableText(form, "accent_dark")?.toLowerCase() ?? null,
+      preset: isStorePreset(preset) ? preset : undefined,
     },
     domains: texts(form, "domain_host").map((host, index) => ({
       host: host.toLowerCase(),

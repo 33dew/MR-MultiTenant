@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { pageHref, parseProductFilters } from "./list-params";
+import { filterHref, pageHref, parseProductFilters } from "./list-params";
 
 const params = (query: string) => new URLSearchParams(query);
 
@@ -34,5 +34,14 @@ describe("pageHref", () => {
   it("drops the page parameter for the first page", () => {
     expect(pageHref(params("q=lampa&page=4"), 1)).toBe("?q=lampa");
     expect(pageHref(params("page=4"), 1)).toBe("?");
+  });
+});
+
+describe("filterHref", () => {
+  it("switches one filter, keeps the others and resets the page", () => {
+    expect(filterHref(new URLSearchParams("q=anna&page=3"), "status", "paid")).toBe(
+      "?q=anna&status=paid",
+    );
+    expect(filterHref(new URLSearchParams("status=paid"), "status", null)).toBe("?");
   });
 });

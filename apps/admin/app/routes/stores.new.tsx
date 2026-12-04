@@ -1,11 +1,18 @@
-import { BackLink } from "~/components/back-link";
-import { PageHeader } from "~/components/page-header";
 import { adminOf, formFailure, redirectWithFlash } from "~/lib/admin.server";
+import { trail } from "~/lib/crumbs";
 import { pageTitle } from "~/navigation";
 import { StoreForm } from "~/stores/store-form";
 import { createStore } from "~/stores/store-payload.server";
 
 import type { Route } from "./+types/stores.new";
+
+export const handle = trail({ label: "Nowy sklep" });
+
+export function loader({ context }: Route.LoaderArgs) {
+  const primary = adminOf(context).stores.find((store) => store.is_primary);
+
+  return { primaryStoreName: primary?.name ?? null };
+}
 
 export function meta() {
   return [{ title: pageTitle("Nowy sklep") }];
@@ -27,12 +34,12 @@ export async function action({ request, context }: Route.ActionArgs) {
   }
 }
 
-export default function NewStore({ actionData }: Route.ComponentProps) {
+export default function NewStore({ loaderData, actionData }: Route.ComponentProps) {
   return (
-    <div className="flex flex-col gap-8">
-      <BackLink to="/stores">Sklepy</BackLink>
-      <PageHeader title="Nowy sklep" />
-      <StoreForm failure={actionData} submitLabel="Utwórz sklep" />
-    </div>
+    <StoreForm
+      failure={actionData}
+      primaryStoreName={loaderData.primaryStoreName}
+      submitLabel="Utwórz sklep"
+    />
   );
 }

@@ -22,7 +22,7 @@ export function CategoryForm({ storeId, tree, category, failure, submitLabel }: 
   const parents = flattenCategories(tree).filter(({ category: item }) => !excluded.has(item.id));
 
   return (
-    <Form method="post" className="flex flex-col gap-5">
+    <Form method="post" className="flex flex-col gap-3.5">
       <FailureAlert failure={failure} />
       <input type="hidden" name="store_id" value={storeId} />
       <TextField
@@ -64,7 +64,7 @@ export function CategoryForm({ storeId, tree, category, failure, submitLabel }: 
         error={errors.position}
         className="max-w-40"
       />
-      <SubmitButton intent="save" pendingLabel="Zapisywanie…" className="self-start">
+      <SubmitButton intent="save" pendingLabel="Zapisywanie…" size="sm" className="self-start">
         {submitLabel}
       </SubmitButton>
     </Form>
