@@ -1,7 +1,6 @@
 import { describe, expect, it } from "vitest";
 
 import { contrastRatio, ensureContrast, isViolet, mix, parseHex, readableOn, toHex } from "./color";
-import { palette } from "./palette";
 
 const white = [255, 255, 255] as const;
 const black = [0, 0, 0] as const;
@@ -37,9 +36,9 @@ describe("readableOn", () => {
 
 describe("ensureContrast", () => {
   it("keeps a colour that already passes", () => {
-    const accent = parseHex(palette.accent) ?? black;
+    const accent = parseHex("#c2410c") ?? black;
 
-    expect(toHex(ensureContrast(accent, white, black, 4.5))).toBe(palette.accent);
+    expect(toHex(ensureContrast(accent, white, black, 4.5))).toBe("#c2410c");
   });
 
   it("moves a weak colour toward the target until it passes", () => {
@@ -47,21 +46,6 @@ describe("ensureContrast", () => {
     const result = ensureContrast(yellow, white, black, 4.5);
 
     expect(contrastRatio(result, white)).toBeGreaterThanOrEqual(4.5);
-  });
-});
-
-describe("palette", () => {
-  it("default accent meets AA with white text and on the light canvas", () => {
-    const accent = parseHex(palette.accent) ?? black;
-
-    expect(contrastRatio(accent, white)).toBeGreaterThanOrEqual(4.5);
-  });
-
-  it("dark accent meets AA on the dark canvas", () => {
-    const accentDark = parseHex(palette.accentDark) ?? white;
-    const canvasDark = parseHex(palette.canvasDark) ?? black;
-
-    expect(contrastRatio(accentDark, canvasDark)).toBeGreaterThanOrEqual(4.5);
   });
 });
 

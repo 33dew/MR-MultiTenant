@@ -2,42 +2,56 @@ import type { ComponentProps } from "react";
 
 import { cx } from "../cx";
 
-export type ButtonVariant = "primary" | "secondary" | "ghost" | "danger";
-export type ButtonSize = "sm" | "md";
+export type ButtonVariant = "primary" | "secondary" | "ghost" | "ink" | "danger";
+export type ButtonSize = "sm" | "md" | "lg";
 
 const base =
-  "inline-flex items-center justify-center gap-2 rounded-full font-normal leading-none whitespace-nowrap transition-colors duration-150 disabled:pointer-events-none disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent";
+  "inline-flex shrink-0 cursor-pointer items-center justify-center rounded-sm border border-transparent font-semibold leading-none whitespace-nowrap no-underline transition-colors duration-150 disabled:cursor-not-allowed disabled:opacity-45 aria-disabled:cursor-not-allowed aria-disabled:opacity-45 preset-zabawki:rounded-full";
 
 const variants: Record<ButtonVariant, string> = {
-  primary: "bg-accent text-accent-foreground hover:bg-accent-hover active:bg-accent-press",
+  primary:
+    "bg-accent text-on-accent hover:bg-accent-hover preset-zabawki:border-2 preset-zabawki:border-ink",
   secondary:
-    "border border-accent-text bg-surface text-accent-text hover:bg-accent-soft active:bg-accent-soft",
-  ghost: "text-ink hover:bg-canvas-soft active:bg-hairline",
-  danger: "bg-danger text-ink-inverse hover:bg-danger-hover active:bg-danger-press",
+    "border-line-strong bg-surface text-ink hover:border-ink preset-zabawki:border-2 preset-zabawki:border-ink",
+  ghost: "text-ink hover:bg-sunk",
+  ink: "bg-ink text-bg hover:bg-ink-2",
+  danger: "bg-err text-on-err hover:brightness-90",
 };
 
 const sizes: Record<ButtonSize, string> = {
-  sm: "h-8 px-3.5 text-body-sm",
-  md: "h-10 px-4 text-body-lg",
+  sm: "h-8 gap-1.5 px-3 text-[0.8125rem]",
+  md: "h-11 gap-2 px-5 text-[0.9375rem]",
+  lg: "h-13 gap-2 px-7 text-base",
 };
+
+const iconSizes: Record<ButtonSize, string> = {
+  sm: "size-8 text-[0.8125rem]",
+  md: "size-11 text-[0.9375rem]",
+  lg: "size-13 text-base",
+};
+
+export interface ButtonStyle {
+  variant?: ButtonVariant;
+  size?: ButtonSize;
+  icon?: boolean;
+}
 
 export function buttonClassName({
   variant = "primary",
   size = "md",
-}: {
-  variant?: ButtonVariant;
-  size?: ButtonSize;
-} = {}): string {
-  return cx(base, variants[variant], sizes[size]);
+  icon = false,
+}: ButtonStyle = {}): string {
+  return cx(base, variants[variant], icon ? iconSizes[size] : sizes[size]);
 }
 
-export interface ButtonProps extends ComponentProps<"button"> {
-  variant?: ButtonVariant;
-  size?: ButtonSize;
-}
+export interface ButtonProps extends ComponentProps<"button">, ButtonStyle {}
 
-export function Button({ variant, size, className, type = "button", ...props }: ButtonProps) {
+export function Button({ variant, size, icon, className, type = "button", ...props }: ButtonProps) {
   return (
-    <button type={type} className={cx(buttonClassName({ variant, size }), className)} {...props} />
+    <button
+      type={type}
+      className={cx(buttonClassName({ variant, size, icon }), className)}
+      {...props}
+    />
   );
 }

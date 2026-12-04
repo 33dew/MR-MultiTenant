@@ -13,19 +13,24 @@ export function Textarea({ invalid = false, className, rows = 4, ...props }: Tex
       rows={rows}
       {...props}
       aria-invalid={invalid || props["aria-invalid"]}
-      className={controlClassName(invalid, cx("px-3 py-2 leading-normal", className))}
+      className={controlClassName(
+        invalid,
+        cx("min-h-26 px-(--control-px) py-2.5 leading-normal", className),
+      )}
     />
   );
 }
 
 export interface TextareaFieldProps extends Omit<TextareaProps, "invalid"> {
   label: ReactNode;
+  optional?: ReactNode;
   hint?: ReactNode;
   error?: string;
 }
 
 export function TextareaField({
   label,
+  optional,
   hint,
   error,
   id,
@@ -36,6 +41,7 @@ export function TextareaField({
   return (
     <Field
       label={label}
+      optional={optional}
       hint={hint}
       error={error}
       id={id}

@@ -4,24 +4,25 @@ import { cx } from "../cx";
 
 export type CardTone = "default" | "soft" | "warm" | "inverse";
 export type CardElevation = "flat" | "raised" | "floating";
-export type CardPadding = "md" | "lg";
+export type CardPadding = "none" | "md" | "lg";
 
 const tones: Record<CardTone, string> = {
-  default: "border border-hairline bg-surface text-ink",
-  soft: "border border-hairline bg-canvas-soft text-ink",
-  warm: "bg-canvas-warm text-ink",
-  inverse: "bg-surface-inverse text-ink-inverse",
+  default: "border border-line bg-surface text-ink",
+  soft: "border border-line bg-sunk text-ink",
+  warm: "border border-line bg-sunk text-ink",
+  inverse: "bg-ink text-bg",
 };
 
 const elevations: Record<CardElevation, string> = {
   flat: "",
-  raised: "shadow-raised",
-  floating: "shadow-floating",
+  raised: "shadow-pop",
+  floating: "shadow-pop",
 };
 
 const paddings: Record<CardPadding, string> = {
-  md: "p-6",
-  lg: "p-8",
+  none: "",
+  md: "p-5",
+  lg: "p-7",
 };
 
 export interface CardProps extends ComponentProps<"div"> {
@@ -40,24 +41,29 @@ export function Card({
   return (
     <div
       data-tone={tone}
-      className={cx("rounded-lg", tones[tone], elevations[elevation], paddings[padding], className)}
-      {...props}
-    />
-  );
-}
-
-export function CardTitle({ className, ...props }: ComponentProps<"h3">) {
-  return <h3 className={cx("text-heading-lg", className)} {...props} />;
-}
-
-export function CardDescription({ className, ...props }: ComponentProps<"p">) {
-  return (
-    <p
       className={cx(
-        "mt-1 text-body-sm text-ink-mute in-data-[tone=inverse]:text-ink-inverse-mute",
+        "rounded-md preset-zabawki:border-2 preset-zabawki:border-ink",
+        tones[tone],
+        elevations[elevation],
+        paddings[padding],
         className,
       )}
       {...props}
     />
   );
 }
+
+export function CardTitle({ className, ...props }: ComponentProps<"h2">) {
+  return <h2 className={cx("heading text-h4", className)} {...props} />;
+}
+
+export function CardDescription({ className, ...props }: ComponentProps<"p">) {
+  return (
+    <p
+      className={cx("mt-1 text-sm text-ink-2 in-data-[tone=inverse]:text-line-strong", className)}
+      {...props}
+    />
+  );
+}
+
+export const dialogClassName = "rounded-md border border-line bg-surface text-ink shadow-pop";

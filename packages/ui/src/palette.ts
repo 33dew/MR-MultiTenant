@@ -1,9 +1,9 @@
 export const palette = {
   white: "#ffffff",
   black: "#000000",
-  ink: "#0f1b2d",
-  canvasLight: "#ffffff",
-  canvasDark: "#0b1220",
-  accent: "#c2410c",
-  accentDark: "#ff7a33",
+  ink: "#18181a",
+  bgLight: "#f4f4f2",
+  bgDark: "#111112",
+  surfaceLight: "#ffffff",
+  surfaceDark: "#19191b",
 } as const;

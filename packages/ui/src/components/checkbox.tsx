@@ -5,22 +5,27 @@ import { cx } from "../cx";
 export interface CheckboxProps extends Omit<ComponentProps<"input">, "type"> {
   label: ReactNode;
   type?: "checkbox" | "radio";
+  labelClassName?: string;
 }
 
-export function Checkbox({ label, className, type = "checkbox", ...props }: CheckboxProps) {
+export const checkControlClassName = "mt-px size-5 shrink-0 cursor-pointer accent-ink admin:size-4";
+
+export function Checkbox({
+  label,
+  className,
+  labelClassName,
+  type = "checkbox",
+  ...props
+}: CheckboxProps) {
   return (
     <label
       className={cx(
-        "inline-flex items-center gap-2 text-body-sm text-ink has-disabled:cursor-not-allowed has-disabled:text-ink-mute",
+        "flex cursor-pointer items-start gap-2.5 text-[0.9375rem] text-ink has-disabled:cursor-not-allowed has-disabled:text-ink-3 admin:text-[0.8125rem]",
         className,
       )}
     >
-      <input
-        type={type}
-        className="size-4 shrink-0 accent-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
-        {...props}
-      />
-      {label}
+      <input type={type} className={checkControlClassName} {...props} />
+      <span className={labelClassName}>{label}</span>
     </label>
   );
 }
