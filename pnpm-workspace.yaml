@@ -2,6 +2,7 @@ packages:
   - apps/storefront
   - apps/admin
   - packages/ui
+  - packages/blocks
   - packages/api-client
   - packages/session
   - e2e
