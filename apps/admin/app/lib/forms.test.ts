@@ -7,6 +7,7 @@ import {
   parsePrice,
   parseProductForm,
   parseStoreForm,
+  parseStoreSeoForm,
 } from "./forms";
 
 function form(entries: Array<[string, string]>): FormData {
@@ -133,8 +134,106 @@ describe("parseProductForm", () => {
           { id: 3, is_visible: false, position: 0 },
         ],
         category_ids: [5, 9],
+        meta_title: null,
+        meta_description: null,
+        lead_time_days: null,
+        specs: [],
+        faq: [],
       },
     });
+  });
+
+  it("reads search fields, lead time, specification and questions without empty rows", () => {
+    const result = parseProductForm(
+      form([
+        ...base,
+        ["stock_mode", "made_to_order"],
+        ["meta_title", " Lampa księżyc z druku 3D "],
+        ["meta_description", "Lampa drukowana z PLA."],
+        ["lead_time_days", "3"],
+        ["spec_label", "Materiał"],
+        ["spec_value", "PLA"],
+        ["spec_label", ""],
+        ["spec_value", " "],
+        ["spec_label", "Wysokość"],
+        ["spec_value", "18 cm"],
+        ["faq_question", "Czy świeci ciepło?"],
+        ["faq_answer", "Tak, 2700 K."],
+        ["faq_question", ""],
+        ["faq_answer", ""],
+      ]),
+    );
+
+    expect(result).toMatchObject({
+      ok: true,
+      payload: {
+        meta_title: "Lampa księżyc z druku 3D",
+        meta_description: "Lampa drukowana z PLA.",
+        lead_time_days: 3,
+        specs: [
+          { label: "Materiał", value: "PLA" },
+          { label: "Wysokość", value: "18 cm" },
+        ],
+        faq: [{ question: "Czy świeci ciepło?", answer: "Tak, 2700 K." }],
+      },
+    });
+  });
+
+  it("rejects half-filled rows and an impossible lead time", () => {
+    const result = parseProductForm(
+      form([
+        ...base,
+        ["stock_mode", "made_to_order"],
+        ["lead_time_days", "0"],
+        ["spec_label", "Materiał"],
+        ["spec_value", ""],
+        ["faq_question", ""],
+        ["faq_answer", "Bez pytania"],
+      ]),
+    );
+
+    expect(result.ok ? [] : Object.keys(result.errors)).toEqual(["lead_time_days", "specs", "faq"]);
+  });
+
+  it("drops the lead time of a product sold from stock", () => {
+    const result = parseProductForm(
+      form([...base, ["stock_mode", "tracked"], ["stock_quantity", "4"], ["lead_time_days", "x"]]),
+    );
+
+    expect(result).toMatchObject({ ok: true, payload: { lead_time_days: null } });
+  });
+
+  it("rejects a repeated specification label and question", () => {
+    const result = parseProductForm(
+      form([
+        ...base,
+        ["stock_mode", "made_to_order"],
+        ["spec_label", "Materiał"],
+        ["spec_value", "PLA"],
+        ["spec_label", "materiał"],
+        ["spec_value", "PETG"],
+        ["faq_question", "Co?"],
+        ["faq_answer", "A"],
+        ["faq_question", "Co?"],
+        ["faq_answer", "B"],
+      ]),
+    );
+
+    expect(result).toEqual({
+      ok: false,
+      errors: {
+        specs: "Każda cecha w specyfikacji może wystąpić tylko raz.",
+        faq: "To samo pytanie występuje dwa razy.",
+      },
+    });
+  });
+
+  it.each(["366", "2,5", "tydzień"])("rejects the lead time %j", (value) => {
+    const result = parseProductForm(
+      form([...base, ["stock_mode", "made_to_order"], ["lead_time_days", value]]),
+    );
+
+    expect(result.ok ? {} : result.errors).toHaveProperty("lead_time_days");
   });
 
   it("rejects an out-of-range store position", () => {
@@ -198,7 +297,18 @@ describe("parseCategoryForm", () => {
           ["position", "2"],
         ]),
       ),
-    ).toEqual({ ok: true, payload: { name: "Mosty", slug: "mosty", parent_id: 3, position: 2 } });
+    ).toEqual({
+      ok: true,
+      payload: {
+        name: "Mosty",
+        slug: "mosty",
+        parent_id: 3,
+        position: 2,
+        description: null,
+        meta_title: null,
+        meta_description: null,
+      },
+    });
   });
 
   it("reads a top-level category with defaults", () => {
@@ -213,8 +323,81 @@ describe("parseCategoryForm", () => {
       ),
     ).toEqual({
       ok: true,
-      payload: { name: "Mosty", slug: undefined, parent_id: null, position: 0 },
+      payload: {
+        name: "Mosty",
+        slug: undefined,
+        parent_id: null,
+        position: 0,
+        description: null,
+        meta_title: null,
+        meta_description: null,
+      },
     });
+  });
+
+  it("reads the description and search fields", () => {
+    expect(
+      parseCategoryForm(
+        form([
+          ["name", "Mosty"],
+          ["description", " Mosty kolejowe do torów drewnianych. "],
+          ["meta_title", "Mosty do kolejki"],
+          ["meta_description", ""],
+        ]),
+      ),
+    ).toMatchObject({
+      ok: true,
+      payload: {
+        description: "Mosty kolejowe do torów drewnianych.",
+        meta_title: "Mosty do kolejki",
+        meta_description: null,
+      },
+    });
+  });
+});
+
+describe("parseStoreSeoForm", () => {
+  it("builds the settings and organization payload", () => {
+    expect(
+      parseStoreSeoForm(
+        form([
+          ["title_template", "{title} | Auto"],
+          ["meta_description", " Modele aut. "],
+          ["og_image_media_id", "12"],
+          ["is_indexable", "on"],
+          ["organization_name", "Druk Sp. z o.o."],
+          ["vat_id", "525-000-00 00"],
+          ["street_address", "Prosta 1"],
+          ["postal_code", "00-001"],
+          ["city", "Warszawa"],
+          ["country_code", "pl"],
+          ["email", ""],
+          ["phone", "+48 600 000 000"],
+          ["social_links", "https://instagram.com/druk\n\n  https://facebook.com/druk "],
+        ]),
+      ),
+    ).toEqual({
+      title_template: "{title} | Auto",
+      meta_description: "Modele aut.",
+      og_image_media_id: 12,
+      is_indexable: true,
+      organization: {
+        name: "Druk Sp. z o.o.",
+        vat_id: "5250000000",
+        street_address: "Prosta 1",
+        postal_code: "00-001",
+        city: "Warszawa",
+        country_code: "PL",
+        email: null,
+        phone: "+48 600 000 000",
+        social_links: ["https://instagram.com/druk", "https://facebook.com/druk"],
+      },
+    });
+  });
+
+  it("turns indexing off when the box is unchecked", () => {
+    expect(parseStoreSeoForm(form([])).is_indexable).toBe(false);
+    expect(parseStoreSeoForm(form([["og_image_media_id", ""]])).og_image_media_id).toBeNull();
   });
 });
 

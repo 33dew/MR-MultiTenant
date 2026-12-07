@@ -1,68 +1,89 @@
 <?php
 
+use App\Models\Media;
 use App\Models\Product;
 use App\Models\ProductImage;
-use Illuminate\Contracts\Filesystem\Filesystem;
-use Illuminate\Http\Testing\File;
-use Illuminate\Http\UploadedFile;
-use Illuminate\Support\Facades\Storage;
+use App\Models\Store;
 
 use function Pest\Laravel\deleteJson;
-use function Pest\Laravel\post;
+use function Pest\Laravel\getJson;
+use function Pest\Laravel\postJson;
 
-beforeEach(function () {
-    Storage::fake(ProductImage::DISK);
+it('attaches library images in the given order after the existing ones', function () {
+    $product = Product::factory()->create();
+    ProductImage::factory()->for($product)->create(['position' => 0]);
+    $first = Media::factory()->create();
+    $second = Media::factory()->create();
+
+    postJson("/api/v1/admin/products/{$product->id}/images", ['media_ids' => [$second->id, $first->id]])
+        ->assertCreated()
+        ->assertJsonPath('data.*.media_id', [$second->id, $first->id])
+        ->assertJsonPath('data.*.position', [1, 2])
+        ->assertJsonPath('data.0.alt', $second->alt)
+        ->assertJsonPath('data.0.media.width', 1200);
+
+    expect($product->images()->pluck('media_id')->all())->toHaveCount(3);
 });
 
-function fakePng(string $name, int $kilobytes = 0): File
-{
-    $pixel = base64_decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==', true);
-    $file = UploadedFile::fake()->createWithContent($name, (string) $pixel);
-
-    return $kilobytes > 0 ? $file->size($kilobytes) : $file;
-}
-
-it('uploads images in order', function () {
+it('skips images the product already has', function () {
     $product = Product::factory()->create();
+    $media = Media::factory()->create();
+    ProductImage::factory()->for($product)->for($media)->create();
 
-    post("/api/v1/admin/products/{$product->id}/images", ['image' => fakePng('a.png'), 'alt' => 'Przód'], ['Accept' => 'application/json'])
+    postJson("/api/v1/admin/products/{$product->id}/images", ['media_ids' => [$media->id]])
         ->assertCreated()
-        ->assertJsonPath('data.position', 0)
-        ->assertJsonPath('data.alt', 'Przód');
-    post("/api/v1/admin/products/{$product->id}/images", ['image' => fakePng('b.png')], ['Accept' => 'application/json'])
-        ->assertCreated()
-        ->assertJsonPath('data.position', 1);
+        ->assertJsonCount(0, 'data');
 
-    $paths = $product->images()->pluck('path')->all();
-
-    expect($paths)->toHaveCount(2);
-    Storage::disk(ProductImage::DISK)->assertExists($paths);
+    expect($product->images()->count())->toBe(1);
 });
 
-it('rejects files that are not raster images', function (File $file) {
+it('validates the media ids', function (mixed $ids) {
     $product = Product::factory()->create();
 
-    post("/api/v1/admin/products/{$product->id}/images", ['image' => $file], ['Accept' => 'application/json'])
+    postJson("/api/v1/admin/products/{$product->id}/images", ['media_ids' => $ids])
         ->assertUnprocessable()
-        ->assertJsonValidationErrors('image');
+        ->assertJsonValidationErrors('media_ids');
 })->with([
-    'svg' => fn () => UploadedFile::fake()->createWithContent('logo.svg', '<svg xmlns="http://www.w3.org/2000/svg"/>'),
-    'pdf' => fn () => UploadedFile::fake()->create('file.pdf', 10, 'application/pdf'),
-    'too large' => fn () => fakePng('big.png', 6 * 1024),
+    'missing' => [null],
+    'empty' => [[]],
+    'not a list' => [['a' => 1]],
 ]);
 
-it('deletes an image with its file', function () {
+it('rejects unknown and duplicated media ids', function () {
     $product = Product::factory()->create();
-    Storage::disk(ProductImage::DISK)->put('products/1/a.jpg', 'image');
-    $image = ProductImage::factory()->for($product)->create(['path' => 'products/1/a.jpg']);
+    $media = Media::factory()->create();
+
+    postJson("/api/v1/admin/products/{$product->id}/images", ['media_ids' => [$media->id, 999_999]])
+        ->assertUnprocessable()
+        ->assertJsonValidationErrors('media_ids.1');
+    postJson("/api/v1/admin/products/{$product->id}/images", ['media_ids' => [$media->id, $media->id]])
+        ->assertUnprocessable()
+        ->assertJsonValidationErrors('media_ids.0');
+});
+
+it('refuses images that are still processing or failed', function () {
+    $product = Product::factory()->create();
+
+    foreach ([Media::factory()->processing()->create(), Media::factory()->failed()->create()] as $media) {
+        postJson("/api/v1/admin/products/{$product->id}/images", ['media_ids' => [$media->id]])
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors(['media_ids' => __('errors.media.not_ready')]);
+    }
+
+    expect($product->images()->count())->toBe(0);
+});
+
+it('detaches an image and keeps the file in the library', function () {
+    $product = Product::factory()->create();
+    $image = ProductImage::factory()->for($product)->create();
 
     deleteJson("/api/v1/admin/products/{$product->id}/images/{$image->id}")->assertNoContent();
 
-    expect(ProductImage::query()->whereKey($image->id)->exists())->toBeFalse();
-    Storage::disk(ProductImage::DISK)->assertMissing('products/1/a.jpg');
+    expect(ProductImage::query()->whereKey($image->id)->exists())->toBeFalse()
+        ->and(Media::query()->whereKey($image->media_id)->exists())->toBeTrue();
 });
 
-it('does not delete an image of another product', function () {
+it('does not detach an image of another product', function () {
     $product = Product::factory()->create();
     $image = ProductImage::factory()->create();
 
@@ -71,15 +92,15 @@ it('does not delete an image of another product', function () {
     expect(ProductImage::query()->whereKey($image->id)->exists())->toBeTrue();
 });
 
-it('keeps the image when its file cannot be deleted', function () {
-    $product = Product::factory()->create();
-    $image = ProductImage::factory()->for($product)->create();
+it('serves product images with their variants on the storefront', function () {
+    $store = Store::factory()->withDomain('shop.test')->create();
+    $product = Product::factory()->inStore($store)->create();
+    $media = Media::factory()->create(['alt' => 'Smok']);
+    ProductImage::factory()->for($product)->for($media)->create();
 
-    $disk = Mockery::mock(Filesystem::class);
-    $disk->shouldReceive('delete')->once()->with($image->path)->andReturnFalse();
-    Storage::set(ProductImage::DISK, $disk);
-
-    deleteJson("/api/v1/admin/products/{$product->id}/images/{$image->id}")->assertServerError();
-
-    expect(ProductImage::query()->whereKey($image->id)->exists())->toBeTrue();
+    getJson("/api/v1/products/{$product->slug}", storefront('shop.test'))
+        ->assertOk()
+        ->assertJsonPath('data.images.0.alt', 'Smok')
+        ->assertJsonPath('data.images.0.url', $media->displayUrl())
+        ->assertJsonPath('data.images.0.media.variants.*.width', [400, 800]);
 });

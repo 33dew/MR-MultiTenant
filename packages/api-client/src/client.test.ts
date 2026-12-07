@@ -13,6 +13,24 @@ const store: StoreResource = {
   theme: { accent: "#ff6b2c", accent_dark: null, preset: "druk" },
   logo_url: null,
   is_primary: true,
+  url: "http://multitenant.localhost",
+  seo: {
+    title_template: null,
+    meta_description: null,
+    og_image: null,
+    is_indexable: true,
+    organization: {
+      name: null,
+      vat_id: null,
+      street_address: null,
+      postal_code: null,
+      city: null,
+      country_code: null,
+      email: null,
+      phone: null,
+      social_links: [],
+    },
+  },
 };
 
 function json(body: unknown, init: ResponseInit = {}): Response {

@@ -36,6 +36,25 @@ return [
     'page' => [
         'changed' => 'Strona zmieniła się od chwili otwarcia edytora (wersja :expected, teraz :actual). Wczytaj ją ponownie i nanieś zmiany jeszcze raz.',
     ],
+    'legal' => [
+        'acceptance_outdated' => 'Regulamin lub polityka prywatności zmieniły się, zanim złożono zamówienie. Przeczytaj aktualne wersje i zaakceptuj je ponownie.',
+        'changed' => 'Dokument zmienił się od chwili otwarcia formularza (wersja :expected, teraz :actual). Wczytaj go ponownie i nanieś zmiany jeszcze raz.',
+    ],
+    'pages' => [
+        'too_many_media' => 'Strona może używać co najwyżej :max zdjęć.',
+    ],
+    'media' => [
+        'in_use' => 'Nie można usunąć zdjęcia, bo jest używane: :usages. Najpierw usuń je z tych miejsc.',
+        'used_by_product' => 'produkt „:name”',
+        'used_by_page' => 'strona „:slug” w sklepie :store',
+        'used_by_store_seo' => 'obraz do udostępnień sklepu :store',
+        'not_an_image' => 'Pole :attribute musi być zdjęciem JPEG, PNG, WebP lub AVIF.',
+        'too_large_dimensions' => 'Zdjęcie w polu :attribute może mieć co najwyżej :max pikseli szerokości i wysokości.',
+        'too_many_pixels' => 'Zdjęcie w polu :attribute może mieć co najwyżej :max megapikseli.',
+        'damaged' => 'Zdjęcie w polu :attribute jest uszkodzone albo niekompletne.',
+        'not_ready' => 'Zdjęcie jest jeszcze przetwarzane albo jego przetwarzanie się nie udało.',
+        'not_failed' => 'Ponowić można tylko przetwarzanie, które się nie udało.',
+    ],
     'json' => [
         'object' => 'Pole :attribute musi być obiektem.',
         'too_large' => 'Pole :attribute może mieć co najwyżej :max KB.',

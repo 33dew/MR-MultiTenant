@@ -85,6 +85,31 @@ export function PagesIcon(props: IconProps) {
   );
 }
 
+export function LegalIcon(props: IconProps) {
+  return (
+    <Icon {...props}>
+      <path d="M6 3h9l3 3v15H6zM14 3v4h4M9 11h6M9 15h6M9 19h3" />
+    </Icon>
+  );
+}
+
+export function NewsletterIcon(props: IconProps) {
+  return (
+    <Icon {...props}>
+      <path d="M3 6h18v12H3zM3 7l9 6 9-6" />
+    </Icon>
+  );
+}
+
+export function MediaIcon(props: IconProps) {
+  return (
+    <Icon {...props}>
+      <path d="M4 5h16v14H4zM4 15l4.5-4.5L13 15l2.5-2.5L20 17" />
+      <circle cx="15.5" cy="9" r="1.5" />
+    </Icon>
+  );
+}
+
 export function LogoMark({ size = 22 }: { size?: number }) {
   return (
     <svg width={size} height={size} viewBox="0 0 30 30" aria-hidden="true" focusable="false">

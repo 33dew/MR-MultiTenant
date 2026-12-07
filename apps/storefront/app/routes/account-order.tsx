@@ -12,8 +12,6 @@ import {
   TableRow,
 } from "@multitenant/ui";
 import { data, Link } from "react-router";
-
-import { pageMeta } from "~/catalogue/meta";
 import { addressLines } from "~/checkout/address";
 import { OrderTotals } from "~/components/cart/order-totals";
 import { Price } from "~/components/price";
@@ -23,6 +21,7 @@ import {
   orderProgress,
   type ProgressStep,
 } from "~/orders/orders";
+import { pageMeta } from "~/seo/meta";
 import { orSignedOut, storefrontOf } from "~/store/storefront.server";
 import { useStorefront } from "~/store/use-storefront";
 
@@ -52,7 +51,7 @@ export async function loader({ context, request, params }: Route.LoaderArgs) {
 }
 
 export function meta({ matches, loaderData }: Route.MetaArgs): Route.MetaDescriptors {
-  return pageMeta(matches[0].loaderData?.store.name, {
+  return pageMeta(matches[0].loaderData?.store, {
     title: loaderData === undefined ? "Zamówienie" : `Zamówienie ${loaderData.order.number}`,
     noindex: true,
   });

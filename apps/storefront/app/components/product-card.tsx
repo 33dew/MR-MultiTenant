@@ -11,9 +11,13 @@ import { type ProductSummary, productHref, sortedImages } from "~/catalogue/prod
 import { Price } from "./price";
 
 export function productStock(
-  product: Pick<ProductSummary, "availability" | "stock_quantity">,
+  product: Pick<ProductSummary, "availability" | "stock_quantity" | "lead_time_days">,
 ): StockState {
-  return { availability: product.availability, stockQuantity: product.stock_quantity };
+  return {
+    availability: product.availability,
+    stockQuantity: product.stock_quantity,
+    leadTimeDays: product.lead_time_days,
+  };
 }
 
 export function ProductCard({ product }: { product: ProductSummary }) {

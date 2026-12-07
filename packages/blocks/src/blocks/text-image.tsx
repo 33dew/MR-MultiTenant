@@ -2,12 +2,19 @@ import { cx, ProductImage } from "@multitenant/ui";
 import { useId } from "react";
 
 import { anchorId } from "../data";
+import { blockMedia, imageAlt } from "../media";
 import type { BlockData, TextImageProps } from "../types";
+import { BlockImage } from "./block-image";
 import { paragraphs, present, Section } from "./shared";
 
 export function TextImage({ data, ...props }: TextImageProps & { data: BlockData }) {
   const titleId = useId();
   const items = (props.items ?? []).filter((item) => present(item.title));
+  const media = blockMedia(data, props.imageId);
+  const frame = cx(
+    "aspect-[2/1] max-h-80 overflow-hidden rounded-xs",
+    data.preset === "zabawki" && "rounded-md border-2 border-ink",
+  );
 
   if (!present(props.title)) {
     return null;
@@ -49,7 +56,16 @@ export function TextImage({ data, ...props }: TextImageProps & { data: BlockData
               ))}
             </ol>
           )}
-          {present(props.imageAlt) && (
+          {media !== null && (
+            <div className={frame}>
+              <BlockImage
+                media={media}
+                alt={imageAlt(props.imageAlt, media)}
+                sizes="(min-width: 1440px) 860px, (min-width: 1040px) 60vw, 100vw"
+              />
+            </div>
+          )}
+          {media === null && present(props.imageAlt) && (
             <div role="img" aria-label={props.imageAlt} className="aspect-[2/1] max-h-80">
               <ProductImage
                 tint={2}

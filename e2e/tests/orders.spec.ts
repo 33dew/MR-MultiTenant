@@ -54,11 +54,16 @@ test("a guest buys a toy and gets a confirmation e-mail", async ({ page }) => {
   await expect(page.getByRole("list", { name: "Produkty w koszyku" })).toContainText(guestProduct);
   await page.getByRole("link", { name: "Przejdź do zamówienia" }).click();
 
-  await page.getByLabel("E-mail").fill(guestEmail);
+  await page.getByLabel("E-mail", { exact: true }).fill(guestEmail);
   await page.getByLabel("Imię i nazwisko").fill("Anna Testowa");
   await page.getByLabel("Ulica i numer").fill("ul. Długa 1");
   await page.getByLabel("Kod pocztowy").fill("80-831");
   await page.getByLabel("Miejscowość").fill("Gdańsk");
+  await page.getByRole("button", { name: "Zamawiam z obowiązkiem zapłaty" }).click();
+  await expect(
+    page.getByText("Zaakceptuj regulamin i politykę prywatności, aby złożyć zamówienie."),
+  ).toBeVisible();
+  await page.getByRole("checkbox", { name: /Akceptuję regulamin/ }).check();
   await page.getByRole("button", { name: "Zamawiam z obowiązkiem zapłaty" }).click();
 
   guestOrder = await confirmedOrderNumber(page);
@@ -90,6 +95,7 @@ test("a customer orders to a saved address and sees the order in the account", a
   await page.getByRole("link", { name: /Koszyk\s*1\s*szt/ }).click();
   await page.getByRole("link", { name: "Przejdź do zamówienia" }).click();
   await expect(page.getByRole("radio", { name: /ul\. Polna 7/ })).toBeChecked();
+  await page.getByRole("checkbox", { name: /Akceptuję regulamin/ }).check();
   await page.getByRole("button", { name: "Zamawiam z obowiązkiem zapłaty" }).click();
 
   customerOrder = await confirmedOrderNumber(page);

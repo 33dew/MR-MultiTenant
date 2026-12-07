@@ -3,9 +3,9 @@ import { buttonClassName, EmptyState, UiLink } from "@multitenant/ui";
 
 import { redirectBeyondLastPage } from "~/catalogue/catalogue.server";
 import { parseListParams } from "~/catalogue/listing";
-import { pageMeta } from "~/catalogue/meta";
 import { ListingPagination } from "~/components/listing-controls";
 import { OrdersTable } from "~/components/orders-table";
+import { pageMeta } from "~/seo/meta";
 import { orSignedOut, storefrontOf } from "~/store/storefront.server";
 import { useStorefront } from "~/store/use-storefront";
 
@@ -31,7 +31,7 @@ export async function loader({ context, request, url }: Route.LoaderArgs) {
 }
 
 export function meta({ matches }: Route.MetaArgs): Route.MetaDescriptors {
-  return pageMeta(matches[0].loaderData?.store.name, { title: "Zamówienia", noindex: true });
+  return pageMeta(matches[0].loaderData?.store, { title: "Zamówienia", noindex: true });
 }
 
 export default function AccountOrders({ loaderData }: Route.ComponentProps) {

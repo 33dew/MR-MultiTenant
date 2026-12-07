@@ -1,4 +1,5 @@
 import { isHrefField, isSafeHref, safeHref } from "./links";
+import { isMediaField, mediaId } from "./media";
 import type { BlockProps, BlockType, PageBlock, PageDocument } from "./types";
 
 export const blockDefaults: { [T in BlockType]: BlockProps[T] } = {
@@ -10,6 +11,7 @@ export const blockDefaults: { [T in BlockType]: BlockProps[T] } = {
     primaryHref: "/katalog",
     secondaryLabel: "",
     secondaryHref: "",
+    imageId: null,
     imageAlt: "",
     tone: "light",
   },
@@ -24,17 +26,35 @@ export const blockDefaults: { [T in BlockType]: BlockProps[T] } = {
     linkLabel: "",
     linkHref: "",
   },
-  Banner: { eyebrow: "", title: "Tytuł banera", text: "", ctaLabel: "", ctaHref: "", tone: "soft" },
+  Banner: {
+    eyebrow: "",
+    title: "Tytuł banera",
+    text: "",
+    ctaLabel: "",
+    ctaHref: "",
+    imageId: null,
+    imageAlt: "",
+    tone: "soft",
+  },
   MadeToOrder: { eyebrow: "", title: "Druk na zamówienie", text: "", steps: [] },
   TextImage: {
     eyebrow: "",
     title: "Tytuł sekcji",
     text: "",
+    imageId: null,
     imageAlt: "",
     imageSide: "right",
     items: [],
   },
   LinkTiles: { title: "", items: [] },
+  Gallery: { title: "", layout: "grid", items: [] },
+  Newsletter: {
+    eyebrow: "",
+    title: "Zapisz się na newsletter",
+    text: "Nowości i promocje prosto na Twoją skrzynkę. Bez spamu.",
+    buttonLabel: "Zapisz się",
+    tone: "soft",
+  },
 };
 
 const choices: Partial<Record<string, readonly string[]>> = {
@@ -42,6 +62,8 @@ const choices: Partial<Record<string, readonly string[]>> = {
   "Banner.tone": ["accent", "dark", "soft"],
   "ProductGrid.source": ["newest", "category", "manual"],
   "TextImage.imageSide": ["left", "right"],
+  "Gallery.layout": ["grid", "carousel"],
+  "Newsletter.tone": ["accent", "dark", "soft"],
 };
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -60,18 +82,26 @@ function sameShape(fallback: unknown, value: unknown): boolean {
   return typeof value === typeof fallback;
 }
 
-function arrayItem(value: unknown): Record<string, string> | null {
+function arrayItem(value: unknown): Record<string, string | number | null> | null {
   if (!isRecord(value)) {
     return null;
   }
 
-  const entries = Object.entries(value).filter(
-    (entry): entry is [string, string] => typeof entry[1] === "string",
-  );
+  const entries: Array<[string, string | number | null]> = [];
 
-  return entries.some(([key, href]) => isHrefField(key) && !isSafeHref(href))
-    ? null
-    : Object.fromEntries(entries);
+  for (const [key, item] of Object.entries(value)) {
+    if (isMediaField(key)) {
+      entries.push([key, mediaId(item)]);
+    } else if (typeof item === "string") {
+      if (isHrefField(key) && !isSafeHref(item)) {
+        return null;
+      }
+
+      entries.push([key, item]);
+    }
+  }
+
+  return Object.fromEntries(entries);
 }
 
 function normalizeProps<T extends BlockType>(type: T, raw: Record<string, unknown>): BlockProps[T] {
@@ -82,7 +112,9 @@ function normalizeProps<T extends BlockType>(type: T, raw: Record<string, unknow
     const value = raw[key];
     const allowed = choices[`${type}.${key}`];
 
-    if (!sameShape(fallback, value) || (allowed !== undefined && !allowed.includes(String(value)))) {
+    if (isMediaField(key)) {
+      props[key] = mediaId(value);
+    } else if (!sameShape(fallback, value) || (allowed !== undefined && !allowed.includes(String(value)))) {
       props[key] = fallback;
     } else if (Array.isArray(value)) {
       props[key] = value.map(arrayItem).filter((item) => item !== null);

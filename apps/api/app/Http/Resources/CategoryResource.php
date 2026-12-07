@@ -18,6 +18,9 @@ final class CategoryResource extends JsonResource
             'id' => $this->id,
             'name' => $this->name,
             'slug' => $this->slug,
+            'description' => $this->description,
+            'meta_title' => $this->meta_title,
+            'meta_description' => $this->meta_description,
             'children' => self::collection($this->whenLoaded('children')),
         ];
     }

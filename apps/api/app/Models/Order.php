@@ -40,6 +40,18 @@ class Order extends Model
         return $this->belongsTo(Customer::class);
     }
 
+    /** @return BelongsTo<LegalDocument, $this> */
+    public function acceptedTerms(): BelongsTo
+    {
+        return $this->belongsTo(LegalDocument::class, 'accepted_terms_id');
+    }
+
+    /** @return BelongsTo<LegalDocument, $this> */
+    public function acceptedPrivacy(): BelongsTo
+    {
+        return $this->belongsTo(LegalDocument::class, 'accepted_privacy_id');
+    }
+
     /** @return HasMany<OrderItem, $this> */
     public function items(): HasMany
     {

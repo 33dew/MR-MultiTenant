@@ -10,6 +10,7 @@ use App\Rules\MaxJsonBytes;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\Validator;
 use stdClass;
 
 final class SavePageRequest extends FormRequest
@@ -32,6 +33,24 @@ final class SavePageRequest extends FormRequest
             /** @var array<string, mixed> */
             'data.content.*.props' => ['required', new JsonObject],
             'data.content.*.props.id' => ['required', 'string', 'max:100', 'distinct'],
+        ];
+    }
+
+    /** @return list<\Closure(Validator): void> */
+    public function after(): array
+    {
+        return [
+            function (Validator $validator): void {
+                if ($validator->errors()->isNotEmpty()) {
+                    return;
+                }
+
+                $max = config()->integer('shop.pages.max_media');
+
+                if (count($this->pageData()->mediaIds()) > $max) {
+                    $validator->errors()->add('data', __('errors.pages.too_many_media', ['max' => $max]));
+                }
+            },
         ];
     }
 

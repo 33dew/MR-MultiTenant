@@ -12,4 +12,6 @@ enum PageBlockType: string
     case UspBar = 'UspBar';
     case TextImage = 'TextImage';
     case LinkTiles = 'LinkTiles';
+    case Gallery = 'Gallery';
+    case Newsletter = 'Newsletter';
 }

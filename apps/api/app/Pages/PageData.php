@@ -63,9 +63,44 @@ final readonly class PageData implements JsonSerializable
         return $this->toPuck();
     }
 
+    /** @return list<int> */
+    public function mediaIds(): array
+    {
+        $ids = [];
+
+        foreach ($this->content as $block) {
+            self::collectMediaIds($block['props'], $ids);
+        }
+
+        return array_values(array_unique($ids));
+    }
+
     public function toJson(): string
     {
         return json_encode($this->toPuck(), JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+    }
+
+    public static function isMediaKey(string $key): bool
+    {
+        return $key === 'imageId' || str_ends_with($key, 'ImageId');
+    }
+
+    /** @param  list<int>  $ids */
+    private static function collectMediaIds(mixed $value, array &$ids): void
+    {
+        foreach (self::fields($value) as $key => $item) {
+            if (is_string($key) && self::isMediaKey($key)) {
+                if (is_int($item) && $item > 0) {
+                    $ids[] = $item;
+                }
+
+                continue;
+            }
+
+            if (is_array($item) || $item instanceof stdClass) {
+                self::collectMediaIds($item, $ids);
+            }
+        }
     }
 
     /** @return array<string, mixed> */

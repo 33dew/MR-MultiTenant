@@ -23,14 +23,19 @@ describe("parseBlockSources", () => {
         { key: "newest", source: "newest", category: null, limit: 4 },
         { key: "category:uchwyty", source: "category", category: "uchwyty", limit: 8 },
       ],
+      media: [],
     });
+  });
+
+  it("keeps positive image ids once", () => {
+    expect(parseBlockSources({ media: [3, 3, "4", 0, -2, 1.5, 7] }).media).toEqual([3, 7]);
   });
 
   it("clamps limits and ignores anything that is not an object", () => {
     expect(parseBlockSources({ lists: [{ source: "newest", limit: 500 }] }).lists).toEqual([
       { key: "newest", source: "newest", category: null, limit: 12 },
     ]);
-    expect(parseBlockSources("[]")).toEqual({ categories: [], products: [], lists: [] });
+    expect(parseBlockSources("[]")).toEqual({ categories: [], products: [], lists: [], media: [] });
   });
 });
 
@@ -54,6 +59,12 @@ describe("blockSourcesKey", () => {
     expect(blockSourcesKey(first)).toBe(blockSourcesKey(second));
     expect(blockSourcesKey(first)).not.toBe(
       blockSourcesKey(parseBlockSources({ products: ["a", "b"] })),
+    );
+    expect(blockSourcesKey(parseBlockSources({ media: [2, 1] }))).toBe(
+      blockSourcesKey(parseBlockSources({ media: [1, 2] })),
+    );
+    expect(blockSourcesKey(parseBlockSources({ media: [1] }))).not.toBe(
+      blockSourcesKey(parseBlockSources({})),
     );
   });
 });

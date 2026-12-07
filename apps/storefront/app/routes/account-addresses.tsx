@@ -12,10 +12,10 @@ import { data, Form, redirect, useNavigation } from "react-router";
 
 import { addressFailure, parseAddressForm } from "~/account/address-form";
 import { fetchAddresses } from "~/account/addresses.server";
-import { pageMeta } from "~/catalogue/meta";
 import { AddressCard } from "~/components/address-card";
 import { AddressFields } from "~/components/address-fields";
 import { ACCOUNT_ADDRESSES_PATH } from "~/orders/orders";
+import { pageMeta } from "~/seo/meta";
 import { orSignedOut, storefrontOf } from "~/store/storefront.server";
 
 import type { Route } from "./+types/account-addresses";
@@ -115,7 +115,7 @@ function newestAddressId(addresses: readonly { id: number }[]): number {
 }
 
 export function meta({ matches }: Route.MetaArgs): Route.MetaDescriptors {
-  return pageMeta(matches[0].loaderData?.store.name, { title: "Książka adresowa", noindex: true });
+  return pageMeta(matches[0].loaderData?.store, { title: "Książka adresowa", noindex: true });
 }
 
 const NEW_ADDRESS_ID = "nowy-adres";

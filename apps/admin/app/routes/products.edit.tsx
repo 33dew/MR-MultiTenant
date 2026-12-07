@@ -18,15 +18,19 @@ import { conflict, failureFor, invalidForm } from "~/lib/form-errors";
 import { formatDate, formatNumericDateTime } from "~/lib/format";
 import { deleteConfirmed, parseProductForm } from "~/lib/forms";
 import { productLocation } from "~/lib/store-scope";
+import { uploadedFiles } from "~/media/media.server";
+import { MEDIA_MAX_FILES, parseMediaIds } from "~/media/media-data";
 import { pageTitle } from "~/navigation";
 import { ProductForm } from "~/products/product-form";
 import { ProductImages } from "~/products/product-images";
 import {
+  attachImages,
   categoriesByStore,
   deleteImage,
   getProduct,
-  uploadImage,
+  uploadImages,
 } from "~/products/products.server";
+import { scopedPreviewStore } from "~/seo/search-preview";
 
 import type { Route } from "./+types/products.edit";
 
@@ -35,7 +39,7 @@ function productId(value: string): number {
 }
 
 export async function loader({ context, request, params }: Route.LoaderArgs) {
-  const { api, stores } = adminOf(context);
+  const { api, stores, store } = adminOf(context);
   const [product, categories] = await orRouteError(
     Promise.all([
       getProduct(api, productId(params.id), request.signal),
@@ -43,10 +47,13 @@ export async function loader({ context, request, params }: Route.LoaderArgs) {
     ]),
   );
 
+  const assigned = stores.filter((item) => product.stores?.some(({ id }) => id === item.id));
+
   return {
     product,
     categories,
     stores: stores.map(({ id, name, theme }) => ({ id, name, theme })),
+    previewStore: scopedPreviewStore(store, assigned.length > 0 ? assigned : stores),
   };
 }
 
@@ -74,18 +81,35 @@ async function perform({ api, session, store }: AdminRequest, form: FormData, id
         message: "Usunięto produkt.",
       });
 
-    case "upload-image": {
-      const image = form.get("image");
-      const alt = form.get("alt");
+    case "upload-images": {
+      const files = uploadedFiles(form);
 
-      if (!(image instanceof File) || image.size === 0) {
-        return data(invalidForm({ image: "Wybierz plik ze zdjęciem." }, form), { status: 422 });
+      if (files.length === 0 || files.length > MEDIA_MAX_FILES) {
+        return data(invalidForm({ files: `Wybierz od 1 do ${MEDIA_MAX_FILES} zdjęć.` }, form), {
+          status: 422,
+        });
       }
 
-      await uploadImage(api, id, image, typeof alt === "string" ? alt.trim() : "");
+      await uploadImages(api, id, files);
       return redirectWithFlash(session, `/products/${id}`, {
         tone: "success",
-        message: "Dodano zdjęcie.",
+        message: files.length === 1 ? "Dodano zdjęcie." : `Dodano zdjęcia: ${files.length}.`,
+      });
+    }
+
+    case "attach-images": {
+      const mediaIds = parseMediaIds(form.getAll("media_ids"), MEDIA_MAX_FILES);
+
+      if (mediaIds.length === 0) {
+        return data(invalidForm({ media_ids: "Wybierz zdjęcia z biblioteki." }, form), {
+          status: 422,
+        });
+      }
+
+      await attachImages(api, id, mediaIds);
+      return redirectWithFlash(session, `/products/${id}`, {
+        tone: "success",
+        message: mediaIds.length === 1 ? "Dodano zdjęcie." : `Dodano zdjęcia: ${mediaIds.length}.`,
       });
     }
 
@@ -144,7 +168,7 @@ export async function action({ request, context, params }: Route.ActionArgs) {
 }
 
 export default function EditProduct({ loaderData, actionData }: Route.ComponentProps) {
-  const { product, categories, stores } = loaderData;
+  const { product, categories, stores, previewStore } = loaderData;
   const status = productStatuses.find((item) => item.value === product.status);
 
   return (
@@ -169,10 +193,11 @@ export default function EditProduct({ loaderData, actionData }: Route.ComponentP
         categories={categories}
         failure={failureFor(actionData, "save")}
         submitLabel="Zapisz zmiany"
+        previewStore={previewStore}
         images={
           <ProductImages
             product={product}
-            errors={failureFor(actionData, "upload-image")?.errors ?? {}}
+            errors={failureFor(actionData, "upload-images", "attach-images")?.errors ?? {}}
             className="order-2 lg:col-start-1"
           />
         }

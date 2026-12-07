@@ -27,6 +27,7 @@ export {
   dialogClassName,
 } from "./components/card";
 export { Checkbox, type CheckboxProps, checkControlClassName } from "./components/checkbox";
+export { Dialog, type DialogProps, focusableIn, trapFocus } from "./components/dialog";
 export {
   Dot,
   EmptyState,
@@ -49,6 +50,7 @@ export {
   BagIcon,
   CheckIcon,
   ChevronDownIcon,
+  ChevronLeftIcon,
   ChevronRightIcon,
   ClockIcon,
   CloseIcon,
@@ -93,6 +95,7 @@ export {
   type QuantityStepperProps,
   quantityValueClassName,
 } from "./components/quantity";
+export { RichText, type RichTextProps } from "./components/rich-text";
 export {
   Select,
   SelectField,
@@ -126,9 +129,11 @@ export {
   orderStatusMark,
   orderStatusTone,
 } from "./order-status";
+export { DEFAULT_TITLE_TEMPLATE, formatPageTitle } from "./page-title";
 export { type PageItem, pageItems } from "./pagination";
 export { palette } from "./palette";
 export {
+  daysLabel,
   LOW_STOCK_THRESHOLD,
   type StockAvailability as StockAvailabilityValue,
   type StockState,

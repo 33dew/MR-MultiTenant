@@ -1,15 +1,25 @@
-import { Breadcrumbs, cx, StockAvailability, stockStatus } from "@multitenant/ui";
+import { Availability, Breadcrumbs, cx, StockAvailability, stockStatus } from "@multitenant/ui";
 import { Link } from "react-router";
 
 import { fetchProduct, fetchProducts } from "~/catalogue/catalogue.server";
 import { categoryHref, categoryPath } from "~/catalogue/categories";
 import { DEFAULT_SORT } from "~/catalogue/listing";
-import { pageMeta } from "~/catalogue/meta";
-import { excerpt, sortedImages } from "~/catalogue/product";
+import {
+  availabilityHeadline,
+  availabilityNote,
+  excerpt,
+  productHref,
+  sortedImages,
+  workingDays,
+} from "~/catalogue/product";
 import { AddToCart } from "~/components/cart/add-to-cart";
+import { JsonLd } from "~/components/json-ld";
 import { Price } from "~/components/price";
 import { ProductGrid, productStock } from "~/components/product-card";
+import { ProductFaq, ProductSpecs } from "~/components/product-facts";
 import { ProductGallery } from "~/components/product-gallery";
+import { breadcrumbNode, faqNode, jsonLdGraph, productNode } from "~/seo/json-ld";
+import { pageMeta } from "~/seo/meta";
 import { storefrontOf } from "~/store/storefront.server";
 import { useStorefront, useStorePreset } from "~/store/use-storefront";
 
@@ -44,22 +54,15 @@ export async function loader({ context, request, params }: Route.LoaderArgs) {
 }
 
 export function meta({ loaderData, matches }: Route.MetaArgs): Route.MetaDescriptors {
-  return pageMeta(matches[0].loaderData?.store.name, {
-    title: loaderData?.product.name ?? "Produkt",
-    description: excerpt(loaderData?.product.description),
+  const product = loaderData?.product;
+
+  return pageMeta(matches[0].loaderData?.store, {
+    title: product?.meta_title ?? product?.name ?? "Produkt",
+    description: product?.meta_description ?? excerpt(product?.description),
+    path: product === undefined ? undefined : productHref(product),
+    image: loaderData?.images[0]?.url,
+    type: "product",
   });
-}
-
-function StockNote({ status }: { status: ReturnType<typeof stockStatus> }) {
-  if (status === "order") {
-    return "Drukujemy po opłaceniu zamówienia. Czas liczymy od zaksięgowania płatności.";
-  }
-
-  if (status === "low") {
-    return "Ostatnie sztuki w magazynie.";
-  }
-
-  return status === "in" ? "Wysyłamy z magazynu." : "Chwilowo niedostępny.";
 }
 
 export default function ProductPage({ loaderData }: Route.ComponentProps) {
@@ -70,6 +73,33 @@ export default function ProductPage({ loaderData }: Route.ComponentProps) {
   const status = stockStatus(stock);
   const category = path.at(-1);
   const description = product.description?.trim() ?? "";
+  const headline = availabilityHeadline(product);
+  const note = availabilityNote(product, status === "low");
+  const facts = [
+    ...product.specs,
+    ...(product.availability === "made_to_order" && product.lead_time_days !== null
+      ? [{ label: "Czas realizacji", value: workingDays(product.lead_time_days) }]
+      : []),
+  ];
+  const structuredData = jsonLdGraph([
+    productNode(store, {
+      name: product.name,
+      path: productHref(product),
+      sku: product.sku,
+      description: product.meta_description ?? excerpt(product.description, 5000),
+      images: images.map((image) => image.url),
+      price: product.price,
+      availability: product.availability,
+      leadTimeDays: product.lead_time_days,
+      specs: product.specs,
+    }),
+    breadcrumbNode(store, [
+      { name: store.name, path: "/" },
+      ...path.map((item) => ({ name: item.name, path: categoryHref(item) })),
+      { name: product.name, path: productHref(product) },
+    ]),
+    faqNode(product.faq),
+  ]);
   const purchase = (
     <AddToCart
       product={product}
@@ -80,6 +110,7 @@ export default function ProductPage({ loaderData }: Route.ComponentProps) {
 
   return (
     <main className="shell pt-4 max-md:pb-28 md:pt-8">
+      <JsonLd data={structuredData} />
       <Breadcrumbs
         items={[
           { label: store.name, href: "/" },
@@ -124,21 +155,29 @@ export default function ProductPage({ loaderData }: Route.ComponentProps) {
                 <StockAvailability stock={stock} className="text-[0.9375rem]" />
               )}
             </div>
-            {preset === "druk" && (
+            {preset === "druk" ? (
               <div
                 className={cx(
                   "flex flex-col gap-1.5 rounded-sm px-4 py-3.5",
                   status === "order" ? "bg-accent-soft" : "bg-sunk",
                 )}
               >
-                <StockAvailability stock={stock} className="text-[0.9375rem]" />
-                <span className="text-sm text-ink-2">
-                  <StockNote status={status} />
-                </span>
+                {headline === null ? (
+                  <StockAvailability stock={stock} className="text-[0.9375rem]" />
+                ) : (
+                  <Availability status="order" className="text-[0.9375rem]">
+                    {headline}
+                  </Availability>
+                )}
+                <p className="m-0 text-sm text-ink-2">{note}</p>
               </div>
+            ) : (
+              <p className="m-0 text-sm text-ink-2">{note}</p>
             )}
             {purchase}
           </div>
+          {facts.length > 0 && <ProductSpecs specs={facts} />}
+          {product.faq.length > 0 && <ProductFaq questions={product.faq} />}
         </section>
       </div>
       {category !== undefined && related.length > 0 && (

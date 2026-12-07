@@ -1,5 +1,6 @@
 <?php
 
+use App\Enums\PageBlockType;
 use App\Models\Store;
 use Illuminate\Support\Facades\Gate;
 
@@ -221,7 +222,22 @@ it('documents the store pages and the theme preset', function () {
         ->and(collect((array) $spec->json("paths.{$page}.put.parameters"))->pluck('name')->all())->not->toContain('X-Store-Id')
         ->and($spec->json('components.schemas.PageResource.properties.published.$ref'))->toBe('#/components/schemas/PageData')
         ->and($spec->json('components.schemas.PageData.properties.content.items.properties.type.$ref'))->toBe('#/components/schemas/PageBlockType')
-        ->and($spec->json('components.schemas.PageBlockType.enum'))->toBe(['Hero', 'CategoryTiles', 'ProductGrid', 'Banner', 'MadeToOrder', 'UspBar', 'TextImage', 'LinkTiles'])
+        ->and($spec->json('components.schemas.PageBlockType.enum'))->toBe(array_map(fn (PageBlockType $type): string => $type->value, PageBlockType::cases()))
         ->and($spec->json('components.schemas.StoreResource.properties.theme.properties.preset.$ref'))->toBe('#/components/schemas/ThemePreset')
         ->and($spec->json('components.schemas.ThemePreset.enum'))->toBe(['druk', 'auto', 'zabawki']);
+});
+
+it('documents the media library', function () {
+    Gate::define('viewApiDocs', fn (mixed $user = null): bool => true);
+
+    $spec = getJson('/docs/api.json')->assertOk();
+    $statuses = fn (string $path, string $method): array => array_map('strval', array_keys((array) $spec->json("paths.{$path}.{$method}.responses")));
+
+    expect($statuses('/v1/admin/media', 'post'))->toContain('201', '422')
+        ->and($statuses('/v1/admin/media/{media}', 'delete'))->toContain('204', '409')
+        ->and($statuses('/v1/admin/products/{product}/images', 'post'))->toContain('201', '422')
+        ->and($spec->json('paths./v1/admin/media.post.requestBody.content.multipart/form-data.schema.$ref'))->toBe('#/components/schemas/UploadMediaRequest')
+        ->and($spec->json('components.schemas.UploadMediaRequest.properties.files.items.format'))->toBe('binary')
+        ->and($spec->json('components.schemas.MediaResource.properties.focal_point.properties.x.type'))->toBe('integer')
+        ->and($spec->json('components.schemas.MediaResource.properties.variants.items.properties.url.type'))->toBe('string');
 });

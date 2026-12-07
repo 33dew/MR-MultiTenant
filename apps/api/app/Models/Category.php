@@ -4,9 +4,11 @@ namespace App\Models;
 
 use App\Models\Collections\CategoryCollection;
 use App\Models\Concerns\BelongsToStore;
+use App\Seo\CatalogueMapObserver;
 use Database\Factories\CategoryFactory;
 use Illuminate\Database\Eloquent\Attributes\CollectedBy;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Attributes\ObservedBy;
 use Illuminate\Database\Eloquent\Attributes\Scope;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -15,7 +17,8 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
-#[Fillable(['parent_id', 'name', 'slug', 'position'])]
+#[ObservedBy(CatalogueMapObserver::class)]
+#[Fillable(['parent_id', 'name', 'slug', 'position', 'description', 'meta_title', 'meta_description'])]
 #[CollectedBy(CategoryCollection::class)]
 class Category extends Model
 {
@@ -45,6 +48,12 @@ class Category extends Model
     public function products(): BelongsToMany
     {
         return $this->belongsToMany(Product::class);
+    }
+
+    /** @return HasMany<CategorySlugRedirect, $this> */
+    public function slugRedirects(): HasMany
+    {
+        return $this->hasMany(CategorySlugRedirect::class);
     }
 
     /** @param  Builder<self>  $query */

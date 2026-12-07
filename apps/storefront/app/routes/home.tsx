@@ -1,7 +1,10 @@
 import { PageRender } from "@multitenant/blocks";
 
-import { pageMeta } from "~/catalogue/meta";
+import { JsonLd } from "~/components/json-ld";
+import { SEARCH_PATH } from "~/components/search-form";
 import { loadHomePage } from "~/home/page.server";
+import { jsonLdGraph, organizationNode, websiteNode } from "~/seo/json-ld";
+import { pageMeta } from "~/seo/meta";
 import { storefrontOf } from "~/store/storefront.server";
 import { useStorefront } from "~/store/use-storefront";
 
@@ -12,20 +15,17 @@ export function loader({ context, request }: Route.LoaderArgs) {
 }
 
 export function meta({ matches }: Route.MetaArgs): Route.MetaDescriptors {
-  const name = matches[0].loaderData?.store.name;
+  const store = matches[0].loaderData?.store;
 
-  if (name === undefined) {
+  if (store === undefined) {
     return [];
   }
 
-  return [
-    ...pageMeta(name, {
-      title: name,
-      description: `Sklep internetowy ${name}: produkty i kategorie.`,
-    }),
-    { property: "og:type", content: "website" },
-    { property: "og:site_name", content: name },
-  ];
+  return pageMeta(store, {
+    title: store.name,
+    description: store.seo.description ?? `Sklep internetowy ${store.name}: produkty i kategorie.`,
+    path: "/",
+  });
 }
 
 export default function Home({ loaderData }: Route.ComponentProps) {
@@ -34,6 +34,7 @@ export default function Home({ loaderData }: Route.ComponentProps) {
 
   return (
     <main className="flex flex-col">
+      <JsonLd data={jsonLdGraph([organizationNode(store), websiteNode(store, SEARCH_PATH)])} />
       {!opensWithHero && <h1 className="sr-only">{loaderData.title ?? store.name}</h1>}
       <PageRender page={loaderData.page} data={loaderData.data} />
     </main>

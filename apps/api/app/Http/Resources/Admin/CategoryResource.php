@@ -21,6 +21,9 @@ final class CategoryResource extends JsonResource
             'name' => $this->name,
             'slug' => $this->slug,
             'position' => $this->position,
+            'description' => $this->description,
+            'meta_title' => $this->meta_title,
+            'meta_description' => $this->meta_description,
             'products_count' => $this->whenCounted('products'),
             'children' => self::collection($this->whenLoaded('children')),
         ];

@@ -3,6 +3,7 @@
 namespace App\Http\Resources;
 
 use App\Models\Store;
+use App\Models\StoreSeoSettings;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
@@ -27,6 +28,8 @@ final class StoreResource extends JsonResource
                 'preset' => $this->themePreset(),
             ],
             'logo_url' => $this->logoUrl(),
+            'url' => $this->url(),
+            'seo' => new StoreSeoResource($this->seoSettings ?? new StoreSeoSettings),
         ];
     }
 }

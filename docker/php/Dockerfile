@@ -4,7 +4,7 @@ COPY --from=mlocati/php-extension-installer:2 /usr/bin/install-php-extensions /u
 COPY --from=composer:2 /usr/bin/composer /usr/bin/composer
 
 RUN apk add --no-cache bash git unzip shadow \
-    && install-php-extensions bcmath intl opcache pcntl pdo_pgsql redis zip
+    && install-php-extensions bcmath gd intl opcache pcntl pdo_pgsql redis zip
 
 ARG UID=1000
 ARG GID=1000

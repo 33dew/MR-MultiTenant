@@ -1,14 +1,20 @@
 import { isApiError, unwrap } from "@multitenant/api-client";
 import { requestedNextPath, safeNextPath } from "@multitenant/session";
-import { TextField } from "@multitenant/ui";
+import { Checkbox, TextField } from "@multitenant/ui";
 import { data, redirect } from "react-router";
 
 import { MIN_PASSWORD_LENGTH, parseRegistration, registrationFailure } from "~/account/auth-forms";
 import { nextPathOptions } from "~/account/paths";
 import { claimNotice } from "~/cart/cart";
 import { claimCartAfterSignIn } from "~/cart/cart-session.server";
-import { pageMeta } from "~/catalogue/meta";
 import { AuthCard } from "~/components/auth-card";
+import {
+  NEWSLETTER_OPT_IN_FIELD,
+  NEWSLETTER_OPT_IN_LABEL,
+  newsletterConsent,
+  newsletterOptIn,
+} from "~/newsletter/newsletter";
+import { pageMeta } from "~/seo/meta";
 import { storefrontOf } from "~/store/storefront.server";
 
 import type { Route } from "./+types/register";
@@ -24,7 +30,7 @@ export function loader({ context, url }: Route.LoaderArgs) {
 }
 
 export function meta({ matches }: Route.MetaArgs): Route.MetaDescriptors {
-  return pageMeta(matches[0].loaderData?.store.name, { title: "Załóż konto", noindex: true });
+  return pageMeta(matches[0].loaderData?.store, { title: "Załóż konto", noindex: true });
 }
 
 export async function action({ request, context, url }: Route.ActionArgs) {
@@ -45,7 +51,12 @@ export async function action({ request, context, url }: Route.ActionArgs) {
   try {
     const { data: issued } = await unwrap(
       customer.api.POST("/v1/auth/register", {
-        body: { ...values, password, password_confirmation: password },
+        body: {
+          ...values,
+          password,
+          password_confirmation: password,
+          ...newsletterConsent(newsletterOptIn(form)),
+        },
         signal: request.signal,
       }),
     );
@@ -116,6 +127,7 @@ export default function Register({ loaderData, actionData }: Route.ComponentProp
         hint="Co najmniej 10 znaków, w tym małe i wielkie litery oraz cyfry."
         error={actionData?.errors.password}
       />
+      <Checkbox name={NEWSLETTER_OPT_IN_FIELD} label={NEWSLETTER_OPT_IN_LABEL} />
     </AuthCard>
   );
 }

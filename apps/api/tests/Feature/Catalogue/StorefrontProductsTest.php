@@ -1,10 +1,12 @@
 <?php
 
 use App\Models\Category;
+use App\Models\Media;
 use App\Models\Product;
 use App\Models\ProductImage;
 use App\Models\Store;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Storage;
 
 use function Pest\Laravel\getJson;
 
@@ -148,14 +150,15 @@ it('shows product details with images and categories of the current store', func
         ->hasAttached($foreignCategory)
         ->priced(8900)
         ->create(['slug' => 'dragon', 'stock_quantity' => null]);
-    ProductImage::factory()->for($product)->create(['path' => 'products/second.jpg', 'position' => 1]);
-    ProductImage::factory()->for($product)->create(['path' => 'products/first.jpg', 'position' => 0]);
+    ProductImage::factory()->for($product)->create(['position' => 1]);
+    $first = ProductImage::factory()->for($product)->for(Media::factory()->state(['path' => 'media/first/original.jpg']))->create(['position' => 0]);
 
     getJson('/api/v1/products/dragon', ['X-Store-Domain' => 'shop.test'])
         ->assertOk()
         ->assertJsonPath('data.price', ['amount' => 8900, 'currency' => 'PLN'])
         ->assertJsonPath('data.availability', 'made_to_order')
-        ->assertJsonPath('data.images.0.url', ProductImage::query()->where('path', 'products/first.jpg')->sole()->url())
+        ->assertJsonPath('data.images.0.url', Storage::disk(Media::VARIANTS_DISK)->url('media/first/800.webp'))
+        ->assertJsonPath('data.images.0.media_id', $first->media_id)
         ->assertJsonCount(2, 'data.images')
         ->assertJsonPath('data.categories.*.slug', ['figurki']);
 });

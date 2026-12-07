@@ -6,7 +6,7 @@ export const customerAccount = { email: "klient@multitenant.localhost", password
 
 export async function signInToAdmin(page: Page): Promise<void> {
   await page.goto(`${hosts.admin}/login`);
-  await page.getByLabel("E-mail").fill(adminAccount.email);
+  await page.getByLabel("E-mail", { exact: true }).fill(adminAccount.email);
   await page.getByLabel("Hasło").fill(adminAccount.password);
   await page.getByRole("button", { name: "Zaloguj się" }).click();
   await expect(page.getByRole("navigation", { name: "Sekcje panelu" })).toBeVisible();
@@ -14,7 +14,7 @@ export async function signInToAdmin(page: Page): Promise<void> {
 
 export async function signInToStore(page: Page, store: string): Promise<void> {
   await page.goto(`${store}/logowanie`);
-  await page.getByLabel("E-mail").fill(customerAccount.email);
+  await page.getByLabel("E-mail", { exact: true }).fill(customerAccount.email);
   await page.getByLabel("Hasło").fill(customerAccount.password);
   await page.getByRole("main").getByRole("button", { name: "Zaloguj się" }).click();
   await expect(page.getByRole("link", { name: "Konto", exact: true })).toBeVisible();

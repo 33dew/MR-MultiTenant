@@ -31,6 +31,7 @@ function line(productId: number, quantity: number, overrides: Partial<CartLine> 
       price: { amount: 1000, currency: "PLN" },
       availability: "in_stock",
       stock_quantity: 10,
+      lead_time_days: null,
     },
     quantity,
     unit_price: { amount: 1000, currency: "PLN" },

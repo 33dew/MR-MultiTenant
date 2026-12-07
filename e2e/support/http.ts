@@ -1,12 +1,18 @@
-import { request as httpRequest } from "node:http";
+import { request as httpRequest, type IncomingHttpHeaders } from "node:http";
 
 export type LocalResponse = {
   status: number;
+  headers: IncomingHttpHeaders;
   body: string;
 };
 
-export function localRequest(url: string, method = "GET"): Promise<LocalResponse> {
+export function localRequest(
+  url: string,
+  method = "GET",
+  form?: Record<string, string>,
+): Promise<LocalResponse> {
   const target = new URL(url);
+  const body = form === undefined ? undefined : new URLSearchParams(form).toString();
 
   return new Promise((resolve, reject) => {
     const request = httpRequest(
@@ -15,7 +21,16 @@ export function localRequest(url: string, method = "GET"): Promise<LocalResponse
         port: target.port === "" ? 80 : Number(target.port),
         path: `${target.pathname}${target.search}`,
         method,
-        headers: { Host: target.host, Accept: "application/json, text/html" },
+        headers: {
+          Host: target.host,
+          Accept: "application/json, text/html",
+          ...(body === undefined
+            ? {}
+            : {
+                "Content-Type": "application/x-www-form-urlencoded",
+                "Content-Length": String(Buffer.byteLength(body)),
+              }),
+        },
       },
       (response) => {
         const chunks: Buffer[] = [];
@@ -23,6 +38,7 @@ export function localRequest(url: string, method = "GET"): Promise<LocalResponse
         response.on("end", () =>
           resolve({
             status: response.statusCode ?? 0,
+            headers: response.headers,
             body: Buffer.concat(chunks).toString("utf8"),
           }),
         );
@@ -31,7 +47,7 @@ export function localRequest(url: string, method = "GET"): Promise<LocalResponse
 
     request.setTimeout(5_000, () => request.destroy(new Error(`${method} ${url} timed out`)));
     request.on("error", reject);
-    request.end();
+    request.end(body);
   });
 }
 

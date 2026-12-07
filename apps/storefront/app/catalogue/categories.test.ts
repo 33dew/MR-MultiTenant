@@ -2,22 +2,16 @@ import { describe, expect, it } from "vitest";
 
 import { type Category, categoryHref, categoryPath } from "./categories";
 
+function category(id: number, name: string, slug: string, children?: Category[]): Category {
+  return { id, name, slug, description: null, meta_title: null, meta_description: null, children };
+}
+
 const tree: Category[] = [
-  {
-    id: 1,
-    name: "Figurki i modele",
-    slug: "figurki-i-modele",
-    children: [
-      { id: 2, name: "Fantasy", slug: "figurki-fantasy", children: [] },
-      {
-        id: 3,
-        name: "Architektura",
-        slug: "architektura",
-        children: [{ id: 9, name: "Mosty", slug: "mosty" }],
-      },
-    ],
-  },
-  { id: 4, name: "Doniczki", slug: "doniczki" },
+  category(1, "Figurki i modele", "figurki-i-modele", [
+    category(2, "Fantasy", "figurki-fantasy", []),
+    category(3, "Architektura", "architektura", [category(9, "Mosty", "mosty")]),
+  ]),
+  category(4, "Doniczki", "doniczki"),
 ];
 
 describe("categoryPath", () => {

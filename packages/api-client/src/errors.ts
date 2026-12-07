@@ -82,7 +82,12 @@ export type ConflictReason =
   | "primary_store_required"
   | "store_has_orders"
   | "category_has_children"
-  | "invalid_order_transition";
+  | "invalid_order_transition"
+  | "page_changed"
+  | "media_in_use"
+  | "legal_document_changed"
+  | "legal_acceptance_outdated"
+  | "media_not_failed";
 
 export function isConflict(error: unknown, reason?: ConflictReason): error is ApiError {
   return isApiError(error, 409) && (reason === undefined || error.reason === reason);

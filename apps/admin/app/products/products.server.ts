@@ -9,6 +9,7 @@ import {
 } from "~/lib/admin-data";
 import type { AdminApi } from "~/lib/api.server";
 import { ADMIN_PAGE_SIZE, type ProductFilters } from "~/lib/list-params";
+import { uploadMedia } from "~/media/media.server";
 
 export interface StoreCategories {
   store: Pick<AdminStore, "id" | "name">;
@@ -98,20 +99,22 @@ export async function categoriesByStore(
   );
 }
 
-export async function uploadImage(api: AdminApi, productId: number, image: File, alt: string) {
-  const body = new FormData();
-  body.append("image", image);
-
-  if (alt !== "") {
-    body.append("alt", alt);
-  }
-
+export async function attachImages(api: AdminApi, productId: number, mediaIds: readonly number[]) {
   await unwrap(
     api.POST("/v1/admin/products/{product}/images", {
       params: { path: { product: productId } },
-      body: { image: image.name, alt: alt === "" ? null : alt },
-      bodySerializer: () => body,
+      body: { media_ids: [...mediaIds] },
     }),
+  );
+}
+
+export async function uploadImages(api: AdminApi, productId: number, files: readonly File[]) {
+  const uploaded = await uploadMedia(api, files);
+
+  await attachImages(
+    api,
+    productId,
+    uploaded.map((item) => item.id),
   );
 }
 

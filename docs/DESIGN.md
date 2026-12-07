@@ -172,10 +172,11 @@ All in `@multitenant/ui`, typed, accepting native props and `className`. Links i
 | `EmptyState` | Dashed frame, mono eyebrow, heading, text and actions. |
 | `Skeleton`, `LoadingBar` | Sunk blocks for the first load; a 3px accent bar at the top after 300ms of waiting. |
 | `Card`, `CardTitle`, `CardDescription`, `dialogClassName` | Flat panel with a 1px line; `shadow-pop` only for floating layers. |
+| `Dialog` | Native modal `<dialog>` with `dialogClassName` and an `ink` backdrop; Escape and a backdrop click call `onClose`, Tab stays inside, focus returns to the opener. Used by the media picker and the gallery lightbox. |
 | `StoreLogo` | A safe `logoUrl`, or the preset wordmark: layered mark and "druk**3d**" in Druk, a frame mark and "Auto**/**gadżety" in Auto, the name in an accent pill in Zabawki. |
 | `BrandScope` | Applies a store theme and preset to a subtree. |
 | `Kbd`, `Dot` | Keyboard hint, colour dot. |
-| Icons | `SearchIcon`, `UserIcon`, `BagIcon`, `MenuIcon`, `ChevronDownIcon`, `ArrowRightIcon`, `PlusIcon`, `MinusIcon`, `TrashIcon`, `CheckIcon`, `InfoIcon`, `WarningIcon`, `ErrorIcon` and more, 1.75px stroke, `currentColor`. |
+| Icons | `SearchIcon`, `UserIcon`, `BagIcon`, `MenuIcon`, `ChevronDownIcon`, `ChevronLeftIcon`, `ArrowRightIcon`, `PlusIcon`, `MinusIcon`, `TrashIcon`, `CheckIcon`, `InfoIcon`, `WarningIcon`, `ErrorIcon` and more, 1.75px stroke, `currentColor`. |
 
 ## Light and dark mode
 

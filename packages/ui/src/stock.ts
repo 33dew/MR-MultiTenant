@@ -7,6 +7,11 @@ export const LOW_STOCK_THRESHOLD = 3;
 export interface StockState {
   availability: StockAvailability;
   stockQuantity: number | null;
+  leadTimeDays?: number | null;
+}
+
+export function daysLabel(days: number): string {
+  return days === 1 ? "1 dzień" : `${days} dni`;
 }
 
 export function stockStatus({ availability, stockQuantity }: StockState): AvailabilityStatus {
@@ -24,7 +29,9 @@ export function stockStatus({ availability, stockQuantity }: StockState): Availa
 export function stockLabel(state: StockState): string {
   switch (stockStatus(state)) {
     case "order":
-      return "Na zamówienie";
+      return state.leadTimeDays === undefined || state.leadTimeDays === null
+        ? "Na zamówienie"
+        : `Na zamówienie · ${daysLabel(state.leadTimeDays)}`;
     case "out":
       return "Brak";
     case "low":

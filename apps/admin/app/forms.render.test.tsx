@@ -6,7 +6,14 @@ import { CategoryForm } from "./categories/category-form";
 import type { AdminCategory, AdminProduct, AdminStore } from "./lib/admin-data";
 import { ProductForm } from "./products/product-form";
 import { ProductImages } from "./products/product-images";
+import type { PreviewStore } from "./seo/search-preview";
 import { StoreForm } from "./stores/store-form";
+
+const previewStore: PreviewStore = {
+  host: "auto.multitenant.localhost",
+  name: "Auto gadżety",
+  titleTemplate: "{title} | {store}",
+};
 
 const store: AdminStore = {
   id: 2,
@@ -35,8 +42,21 @@ const categories: AdminCategory[] = [
     name: "Uchwyty",
     slug: "uchwyty",
     position: 0,
+    description: "Uchwyty do auta.",
+    meta_title: null,
+    meta_description: null,
     children: [
-      { id: 10, store_id: 2, parent_id: 9, name: "Magnetyczne", slug: "magnetyczne", position: 0 },
+      {
+        id: 10,
+        store_id: 2,
+        parent_id: 9,
+        name: "Magnetyczne",
+        slug: "magnetyczne",
+        position: 0,
+        description: null,
+        meta_title: null,
+        meta_description: null,
+      },
     ],
   },
 ];
@@ -51,9 +71,31 @@ const product: AdminProduct = {
   price: { amount: 4500, currency: "PLN" },
   stock_quantity: null,
   availability: "made_to_order",
+  lead_time_days: 4,
+  meta_title: "Uchwyt magnetyczny do auta",
+  meta_description: null,
+  specs: [{ label: "Materiał", value: "PETG" }],
+  faq: [{ question: "Czy trzyma duży telefon?", answer: "Tak, do 300 g." }],
   stores: [{ id: 2, slug: "auto-gadzety", name: "Auto gadżety", is_visible: false, position: 3 }],
   categories: [categories[0]?.children?.[0] ?? categories[0]].filter((item) => item !== undefined),
-  images: [{ id: 1, url: "/storage/a.jpg", alt: null, position: 0 }],
+  images: [
+    {
+      id: 1,
+      media_id: 7,
+      url: "/storage/a.jpg",
+      alt: null,
+      position: 0,
+      media: {
+        id: 7,
+        url: "/storage/a.jpg",
+        alt: "",
+        width: 600,
+        height: 600,
+        focal_point: null,
+        variants: [],
+      },
+    },
+  ],
   created_at: null,
   updated_at: null,
 };
@@ -107,6 +149,7 @@ describe("admin forms render on the server", () => {
         ]}
         categories={[{ store: { id: 2, name: "Auto gadżety" }, categories }]}
         submitLabel="Zapisz"
+        previewStore={previewStore}
       />,
     );
 
@@ -116,22 +159,55 @@ describe("admin forms render on the server", () => {
     expect(html).toMatch(/name="category_ids"[^>]*checked=""[^>]*value="10"/);
   });
 
-  it("renders the image manager", () => {
-    const html = render(<ProductImages product={product} errors={{ image: "Za duży plik." }} />);
+  it("renders the product facts, questions and search preview without JavaScript", () => {
+    const html = render(
+      <ProductForm
+        product={product}
+        stores={[{ id: 2, name: "Auto gadżety", theme: store.theme }]}
+        categories={[]}
+        submitLabel="Zapisz"
+        previewStore={previewStore}
+      />,
+    );
+
+    expect(html).toMatch(/name="lead_time_days"[^>]*value="4"/);
+    expect(html).toMatch(/name="spec_label"[^>]*value="Materiał"/);
+    expect(html).toMatch(/name="spec_value"[^>]*value="PETG"/);
+    expect(html.match(/name="spec_label"/g)).toHaveLength(2);
+    expect(html).toMatch(/name="faq_question"[^>]*value="Czy trzyma duży telefon\?"/);
+    expect(html).toContain("Tak, do 300 g.</textarea>");
+    expect(html).toContain("auto.multitenant.localhost › p › uchwyt-na-telefon");
+    expect(html).toContain("Uchwyt magnetyczny do auta | Auto gadżety");
+    expect(html).not.toContain("Dodaj cechę");
+  });
+
+  it("renders the image manager with an upload that works without JavaScript", () => {
+    const html = render(<ProductImages product={product} errors={{ files: "Za duży plik." }} />);
 
     expect(html).toContain('src="/storage/a.jpg"');
     expect(html).toContain("Za duży plik.");
+    expect(html).toMatch(/<input[^>]*type="file"[^>]*multiple=""[^>]*name="files"/);
+    expect(html).toContain('value="upload-images"');
   });
 
   it("does not offer a category or its children as its own parent", () => {
     const [root] = categories;
     const html = render(
       root === undefined ? null : (
-        <CategoryForm storeId={1} tree={categories} category={root} submitLabel="Zapisz" />
+        <CategoryForm
+          storeId={1}
+          tree={categories}
+          category={root}
+          submitLabel="Zapisz"
+          previewStore={previewStore}
+        />
       ),
     );
 
     expect(html).not.toContain('<option value="9"');
     expect(html).not.toContain('<option value="10"');
+    expect(html).toContain("Uchwyty do auta.</textarea>");
+    expect(html).toContain("auto.multitenant.localhost › c › uchwyty");
+    expect(html).toContain("Uchwyty | Auto gadżety");
   });
 });

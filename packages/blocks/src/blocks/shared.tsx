@@ -3,6 +3,14 @@ import type { ReactNode } from "react";
 
 import { isSafeHref } from "../links";
 
+export type PanelTone = "accent" | "dark" | "soft";
+
+export const panelTones: Record<PanelTone, string> = {
+  accent: "border-2 border-ink bg-accent text-on-accent preset-druk:border-0 preset-auto:border-0",
+  dark: "bg-bg text-ink",
+  soft: "border-2 border-dashed border-line-strong preset-zabawki:border-ink",
+};
+
 export function present(value: string | undefined): value is string {
   return value !== undefined && value.trim() !== "";
 }

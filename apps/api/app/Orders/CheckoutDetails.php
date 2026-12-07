@@ -13,5 +13,8 @@ final readonly class CheckoutDetails
         public ?int $addressId,
         public ?ShippingAddress $shippingAddress,
         public ?int $cartVersion = null,
+        public bool $acceptedTerms = false,
+        public ?int $acceptedTermsId = null,
+        public ?int $acceptedPrivacyId = null,
     ) {}
 }

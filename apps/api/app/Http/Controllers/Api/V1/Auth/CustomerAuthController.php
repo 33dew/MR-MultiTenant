@@ -7,6 +7,7 @@ use App\Auth\IssuedToken;
 use App\Auth\PasswordAuthenticator;
 use App\Auth\TokenAbility;
 use App\Auth\TokenIssuer;
+use App\Enums\NewsletterSource;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Auth\LoginRequest;
 use App\Http\Requests\Auth\RegisterCustomerRequest;
@@ -14,6 +15,8 @@ use App\Http\Resources\CustomerResource;
 use App\Http\Resources\CustomerTokenResource;
 use App\Models\Customer;
 use App\Models\Store;
+use App\Newsletter\ConsentContext;
+use App\Newsletter\NewsletterOptIn;
 use App\Stores\CurrentStore;
 use Illuminate\Container\Attributes\CurrentUser;
 use Illuminate\Http\JsonResponse;
@@ -26,9 +29,15 @@ final class CustomerAuthController extends Controller
         private readonly TokenIssuer $tokens,
     ) {}
 
-    public function register(RegisterCustomerRequest $request, RegisterCustomer $registerCustomer): JsonResponse
+    public function register(RegisterCustomerRequest $request, RegisterCustomer $registerCustomer, NewsletterOptIn $newsletterOptIn): JsonResponse
     {
-        $token = $registerCustomer($this->currentStore->require(), $request->profile(), $request->password());
+        $store = $this->currentStore->require();
+        $profile = $request->profile();
+        $token = $registerCustomer($store, $profile, $request->password());
+
+        if ($request->newsletterConsent()) {
+            $newsletterOptIn($store, $profile['email'], NewsletterSource::Registration, ConsentContext::fromRequest($request));
+        }
 
         return (new CustomerTokenResource($token))
             ->response()

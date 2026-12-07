@@ -5,9 +5,9 @@ import { loginLinkFor } from "~/account/paths";
 import { CART_PATH, CHECKOUT_PATH, canCheckOut, problemLines } from "~/cart/cart";
 import { changeCart } from "~/cart/cart-actions.server";
 import { CATALOGUE_PATH } from "~/catalogue/listing";
-import { pageMeta } from "~/catalogue/meta";
 import { CartLineItem } from "~/components/cart/cart-line";
 import { OrderTotals } from "~/components/cart/order-totals";
+import { pageMeta } from "~/seo/meta";
 import { orSignedOut, storefrontOf } from "~/store/storefront.server";
 
 import type { Route } from "./+types/cart";
@@ -46,7 +46,7 @@ export async function action({ request, context }: Route.ActionArgs) {
 }
 
 export function meta({ matches }: Route.MetaArgs): Route.MetaDescriptors {
-  return pageMeta(matches[0].loaderData?.store.name, { title: "Koszyk", noindex: true });
+  return pageMeta(matches[0].loaderData?.store, { title: "Koszyk", noindex: true });
 }
 
 function useSignedIn(): boolean {

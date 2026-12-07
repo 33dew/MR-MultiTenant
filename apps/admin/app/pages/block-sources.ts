@@ -1,4 +1,10 @@
-import { type BlockSources, gridLimit, type ProductList } from "@multitenant/blocks";
+import {
+  type BlockSources,
+  gridLimit,
+  MAX_PAGE_MEDIA,
+  mediaId,
+  type ProductList,
+} from "@multitenant/blocks";
 
 const SLUG = /^[a-z0-9](?:[a-z0-9-]{0,254})$/;
 const MAX_SOURCES = 50;
@@ -40,9 +46,15 @@ function productList(value: unknown): ProductList | null {
   };
 }
 
+function mediaIds(value: unknown): number[] {
+  return Array.isArray(value)
+    ? [...new Set(value.map(mediaId).filter((id) => id !== null))].slice(0, MAX_PAGE_MEDIA)
+    : [];
+}
+
 export function parseBlockSources(value: unknown): BlockSources {
   if (!isRecord(value)) {
-    return { categories: [], products: [], lists: [] };
+    return { categories: [], products: [], lists: [], media: [] };
   }
 
   const lists = new Map<string, ProductList>();
@@ -62,6 +74,7 @@ export function parseBlockSources(value: unknown): BlockSources {
     categories: slugs(value.categories),
     products: slugs(value.products),
     lists: [...lists.values()],
+    media: mediaIds(value.media),
   };
 }
 
@@ -69,5 +82,6 @@ export function blockSourcesKey(sources: BlockSources): string {
   return JSON.stringify({
     products: [...sources.products].sort(),
     lists: sources.lists.map(({ key, limit }) => `${key}:${limit}`).sort(),
+    media: [...sources.media].sort((a, b) => a - b),
   });
 }

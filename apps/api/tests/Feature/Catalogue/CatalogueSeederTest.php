@@ -1,6 +1,7 @@
 <?php
 
 use App\Models\Category;
+use App\Models\Media;
 use App\Models\Product;
 use App\Models\ProductImage;
 use App\Stores\CurrentStore;
@@ -12,7 +13,8 @@ use function Pest\Laravel\getJson;
 use function Pest\Laravel\seed;
 
 beforeEach(function () {
-    Storage::fake(ProductImage::DISK);
+    Storage::fake(Media::ORIGINALS_DISK);
+    Storage::fake(Media::VARIANTS_DISK);
 });
 
 it('seeds a catalogue with products shared between stores', function () {
@@ -28,7 +30,9 @@ it('seeds a catalogue with products shared between stores', function () {
         getJson('/api/v1/categories', ['X-Store-Domain' => $host])->assertOk()->assertJsonCount(4, 'data');
     }
 
-    Storage::disk(ProductImage::DISK)->assertExists('products/placeholders/druk-smok-01.svg');
+    Storage::disk(Media::ORIGINALS_DISK)->assertExists('media/seed/products/druk-smok-01/original.png');
+    Storage::disk(Media::VARIANTS_DISK)->assertMissing('media/seed/products/druk-smok-01/original.png');
+    Storage::disk(Media::VARIANTS_DISK)->assertExists(['media/seed/products/druk-smok-01/400.webp', 'media/seed/products/druk-smok-01/600.webp']);
 });
 
 it('can be run again without duplicates', function () {
@@ -38,6 +42,7 @@ it('can be run again without duplicates', function () {
         Product::query()->count(),
         app(CurrentStore::class)->runAcrossAllStores(fn () => Category::query()->count()),
         ProductImage::query()->count(),
+        Media::query()->count(),
     ];
     $before = $counts();
 

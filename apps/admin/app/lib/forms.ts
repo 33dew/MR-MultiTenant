@@ -7,6 +7,9 @@ import type { FieldErrors } from "./form-errors";
 type StorePayload = Schemas["CreateStoreRequest"];
 type ProductPayload = Schemas["CreateProductRequest"];
 type CategoryPayload = Schemas["CreateCategoryRequest"];
+type StoreSeoPayload = Schemas["UpdateStoreSeoRequest"];
+type ProductSpec = NonNullable<ProductPayload["specs"]>[number];
+type ProductQuestion = NonNullable<ProductPayload["faq"]>[number];
 
 export type Parsed<T> = { ok: true; payload: T } | { ok: false; errors: FieldErrors };
 
@@ -36,6 +39,10 @@ function checked(form: FormData, name: string): boolean {
 
 export const MAX_POSITION = 1_000_000;
 export const MAX_STOCK = 1_000_000;
+export const MAX_LEAD_TIME_DAYS = 365;
+export const MAX_SPECS = 30;
+export const MAX_QUESTIONS = 20;
+export const MAX_SOCIAL_LINKS = 10;
 
 function integer(value: string, max = Number.MAX_SAFE_INTEGER): number | null {
   if (!/^\d{1,9}$/.test(value)) {
@@ -61,6 +68,53 @@ function position(form: FormData, name: string, errors: FieldErrors, errorKey: s
   }
 
   return parsed ?? 0;
+}
+
+function pairs(form: FormData, first: string, second: string): Array<[string, string]> {
+  const lefts = texts(form, first);
+  const rights = texts(form, second);
+
+  return Array.from({ length: Math.max(lefts.length, rights.length) }, (_, index) => [
+    lefts[index] ?? "",
+    rights[index] ?? "",
+  ]);
+}
+
+function filledPairs(
+  form: FormData,
+  first: string,
+  second: string,
+  errors: FieldErrors,
+  errorKey: string,
+  message: string,
+  duplicateMessage: string,
+): Array<[string, string]> {
+  const rows = pairs(form, first, second).filter(([left, right]) => left !== "" || right !== "");
+  const keys = rows.map(([left]) => left.toLocaleLowerCase("pl"));
+
+  if (rows.some(([left, right]) => left === "" || right === "")) {
+    errors[errorKey] = message;
+  } else if (new Set(keys).size !== keys.length) {
+    errors[errorKey] = duplicateMessage;
+  }
+
+  return rows;
+}
+
+function leadTime(form: FormData, errors: FieldErrors): number | null {
+  const value = text(form, "lead_time_days");
+
+  if (value === "") {
+    return null;
+  }
+
+  const days = integer(value, MAX_LEAD_TIME_DAYS);
+
+  if (days === null || days < 1) {
+    errors.lead_time_days = `Podaj liczbę dni od 1 do ${MAX_LEAD_TIME_DAYS} albo zostaw puste.`;
+  }
+
+  return days;
 }
 
 export function parsePrice(value: string): number | null {
@@ -133,6 +187,26 @@ export function parseProductForm(form: FormData): Parsed<ProductPayload> {
     .map((value) => integer(value))
     .filter((id): id is number => id !== null);
 
+  const leadTimeDays = madeToOrder ? leadTime(form, errors) : null;
+  const specs = filledPairs(
+    form,
+    "spec_label",
+    "spec_value",
+    errors,
+    "specs",
+    "Uzupełnij nazwę i wartość w każdym wierszu specyfikacji albo wyczyść cały wiersz.",
+    "Każda cecha w specyfikacji może wystąpić tylko raz.",
+  ).map(([label, value]): ProductSpec => ({ label, value }));
+  const faq = filledPairs(
+    form,
+    "faq_question",
+    "faq_answer",
+    errors,
+    "faq",
+    "Każde pytanie potrzebuje odpowiedzi. Wyczyść oba pola, aby usunąć pytanie.",
+    "To samo pytanie występuje dwa razy.",
+  ).map(([question, answer]): ProductQuestion => ({ question, answer }));
+
   if (Object.keys(errors).length > 0 || price === null) {
     return { ok: false, errors };
   }
@@ -149,6 +223,11 @@ export function parseProductForm(form: FormData): Parsed<ProductPayload> {
       stock_quantity: madeToOrder ? null : stock,
       stores,
       category_ids: categoryIds,
+      meta_title: nullableText(form, "meta_title"),
+      meta_description: nullableText(form, "meta_description"),
+      lead_time_days: leadTimeDays,
+      specs,
+      faq,
     },
   };
 }
@@ -160,9 +239,37 @@ export function parseCategoryForm(form: FormData): Parsed<CategoryPayload> {
     slug: optionalText(form, "slug"),
     parent_id: integer(text(form, "parent_id")),
     position: position(form, "position", errors, "position"),
+    description: nullableText(form, "description"),
+    meta_title: nullableText(form, "meta_title"),
+    meta_description: nullableText(form, "meta_description"),
   };
 
   return Object.keys(errors).length > 0 ? { ok: false, errors } : { ok: true, payload };
+}
+
+export function parseStoreSeoForm(form: FormData): StoreSeoPayload {
+  const vatId = nullableText(form, "vat_id");
+  const countryCode = nullableText(form, "country_code");
+
+  return {
+    title_template: nullableText(form, "title_template"),
+    meta_description: nullableText(form, "meta_description"),
+    og_image_media_id: integer(text(form, "og_image_media_id")),
+    is_indexable: checked(form, "is_indexable"),
+    organization: {
+      name: nullableText(form, "organization_name"),
+      vat_id: vatId === null ? null : vatId.replace(/[\s-]/g, ""),
+      street_address: nullableText(form, "street_address"),
+      postal_code: nullableText(form, "postal_code"),
+      city: nullableText(form, "city"),
+      country_code: countryCode === null ? null : countryCode.toUpperCase(),
+      email: nullableText(form, "email"),
+      phone: nullableText(form, "phone"),
+      social_links: text(form, "social_links")
+        .split(/\s+/)
+        .filter((link) => link !== ""),
+    },
+  };
 }
 
 export function deleteConfirmed(form: FormData): boolean {

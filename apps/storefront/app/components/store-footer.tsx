@@ -6,7 +6,9 @@ import { ACCOUNT_PATH, LOGIN_PATH, REGISTER_PATH } from "~/account/paths";
 import { CART_PATH } from "~/cart/cart";
 import { type Category, categoryHref } from "~/catalogue/categories";
 import { CATALOGUE_PATH } from "~/catalogue/listing";
+import type { LegalLink } from "~/legal/legal";
 import type { Storefront } from "~/store/storefront";
+import { NewsletterSignup } from "./newsletter-signup";
 
 const FOOTER_CATEGORIES = 6;
 
@@ -40,11 +42,13 @@ export function StoreFooter({
   preset,
   categories,
   signedIn,
+  legal,
 }: {
   store: Storefront;
   preset: StorePreset;
   categories: readonly Category[];
   signedIn: boolean;
+  legal: readonly LegalLink[];
 }) {
   const shopLinks = [
     ...categories
@@ -88,6 +92,8 @@ export function StoreFooter({
         </div>
         <FooterNav label="Sklep" heading="Sklep" links={shopLinks} />
         <FooterNav label="Konto w stopce" heading="Konto" links={accountLinks} />
+        {legal.length > 0 && <FooterNav label="Informacje" heading="Informacje" links={legal} />}
+        <NewsletterSignup />
       </div>
       <div className="shell mono flex flex-wrap justify-between gap-4 border-t border-line pt-5 pb-8 text-xs text-ink-3">
         <span>© {store.name}</span>

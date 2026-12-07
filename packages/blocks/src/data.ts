@@ -1,6 +1,6 @@
 import { DEFAULT_STORE_PRESET, isStorePreset } from "@multitenant/ui";
 
-import type { BlockCategory, BlockData, BlockProduct } from "./types";
+import type { BlockCategory, BlockData, BlockMedia, BlockProduct } from "./types";
 
 export const emptyBlockData: BlockData = {
   preset: DEFAULT_STORE_PRESET,
@@ -8,6 +8,7 @@ export const emptyBlockData: BlockData = {
   categories: [],
   products: {},
   lists: {},
+  media: {},
 };
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -31,6 +32,9 @@ export function blockData(metadata: unknown): BlockData {
     lists: isRecord(metadata.lists)
       ? (metadata.lists as Record<string, string[]>)
       : emptyBlockData.lists,
+    media: isRecord(metadata.media)
+      ? (metadata.media as Record<string, BlockMedia>)
+      : emptyBlockData.media,
   };
 }
 

@@ -38,6 +38,24 @@ it('returns the store resource shape', function () {
             'locale' => 'pl',
             'theme' => ['accent' => '#000000', 'accent_dark' => null, 'preset' => 'druk'],
             'logo_url' => Storage::disk('public')->url('logos/shop.svg'),
+            'url' => 'http://shop.test',
+            'seo' => [
+                'title_template' => null,
+                'meta_description' => null,
+                'og_image' => null,
+                'is_indexable' => true,
+                'organization' => [
+                    'name' => null,
+                    'vat_id' => null,
+                    'street_address' => null,
+                    'postal_code' => null,
+                    'city' => null,
+                    'country_code' => null,
+                    'email' => null,
+                    'phone' => null,
+                    'social_links' => [],
+                ],
+            ],
         ]]);
 });
 

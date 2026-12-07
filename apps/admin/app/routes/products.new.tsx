@@ -10,16 +10,18 @@ import { productLocation } from "~/lib/store-scope";
 import { pageTitle } from "~/navigation";
 import { ProductForm } from "~/products/product-form";
 import { categoriesByStore } from "~/products/products.server";
+import { scopedPreviewStore } from "~/seo/search-preview";
 
 import type { Route } from "./+types/products.new";
 
 export const handle = trail({ label: "Produkty", href: "/products" }, { label: "Nowy produkt" });
 
 export async function loader({ context, request }: Route.LoaderArgs) {
-  const { api, stores } = adminOf(context);
+  const { api, stores, store } = adminOf(context);
 
   return {
     stores: stores.map(({ id, name, theme }) => ({ id, name, theme })),
+    previewStore: scopedPreviewStore(store, stores),
     categories: await orRouteError(categoriesByStore(api, stores, request.signal)),
   };
 }
@@ -64,6 +66,7 @@ export default function NewProduct({ loaderData, actionData }: Route.ComponentPr
         categories={loaderData.categories}
         failure={actionData}
         submitLabel="Utwórz produkt"
+        previewStore={loaderData.previewStore}
       />
     </>
   );

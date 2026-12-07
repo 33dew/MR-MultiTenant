@@ -30,6 +30,10 @@ final class CheckoutRequest extends FormRequest
             'shipping_address.postal_code' => ['required_with:shipping_address', 'string', 'max:16'],
             'shipping_address.country_code' => ['required_with:shipping_address', 'string', 'regex:/^[A-Z]{2}$/'],
             'shipping_address.phone' => ['nullable', 'string', 'max:32', 'regex:/^\+?[0-9 ()-]{6,32}$/'],
+            'accept_terms' => ['sometimes', 'boolean'],
+            'accepted_terms_id' => ['nullable', 'integer', 'min:1'],
+            'accepted_privacy_id' => ['nullable', 'integer', 'min:1'],
+            'newsletter_consent' => ['sometimes', 'boolean'],
         ];
     }
 
@@ -50,7 +54,22 @@ final class CheckoutRequest extends FormRequest
                 $address,
             )) : null,
             cartVersion: is_numeric($cartVersion) ? (int) $cartVersion : null,
+            acceptedTerms: $this->validatedBoolean('accept_terms'),
+            acceptedTermsId: $this->validatedId('accepted_terms_id'),
+            acceptedPrivacyId: $this->validatedId('accepted_privacy_id'),
         );
+    }
+
+    public function newsletterConsent(): bool
+    {
+        return $this->validatedBoolean('newsletter_consent');
+    }
+
+    private function validatedId(string $key): ?int
+    {
+        $value = $this->validated($key);
+
+        return is_numeric($value) ? (int) $value : null;
     }
 
     private function customer(): ?Customer

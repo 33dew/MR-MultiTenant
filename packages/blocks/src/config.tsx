@@ -3,9 +3,11 @@ import type { ComponentType } from "react";
 
 import { Banner } from "./blocks/banner";
 import { CategoryTiles } from "./blocks/category-tiles";
+import { Gallery } from "./blocks/gallery";
 import { Hero } from "./blocks/hero";
 import { LinkTiles } from "./blocks/link-tiles";
 import { MadeToOrder } from "./blocks/made-to-order";
+import { Newsletter } from "./blocks/newsletter";
 import { ProductGrid } from "./blocks/product-grid";
 import { TextImage } from "./blocks/text-image";
 import { UspBar } from "./blocks/usp-bar";
@@ -16,6 +18,8 @@ import type { BlockData, BlockProps } from "./types";
 
 const text = (label: string) => ({ type: "text", label }) as const;
 const textarea = (label: string) => ({ type: "textarea", label }) as const;
+
+export const imageField = (label: string) => ({ type: "number", label, min: 1 }) as const;
 
 function withData<Props extends object>(Block: ComponentType<Props & { data: BlockData }>) {
   return function BlockWithData({ puck, ...props }: Props & { puck: { metadata: Metadata } }) {
@@ -31,7 +35,8 @@ const heroFields: Fields<BlockProps["Hero"]> = {
   primaryHref: text("Główny przycisk: adres"),
   secondaryLabel: text("Drugi przycisk: tekst"),
   secondaryHref: text("Drugi przycisk: adres"),
-  imageAlt: text("Opis zdjęcia (puste: bez zdjęcia)"),
+  imageId: imageField("Zdjęcie"),
+  imageAlt: text("Opis zdjęcia (puste: opis z biblioteki)"),
   tone: {
     type: "radio",
     label: "Tło",
@@ -119,6 +124,8 @@ const banner: ComponentConfig<BlockProps["Banner"]> = {
     text: textarea("Tekst"),
     ctaLabel: text("Przycisk: tekst"),
     ctaHref: text("Przycisk: adres"),
+    imageId: imageField("Zdjęcie (opcjonalne)"),
+    imageAlt: text("Opis zdjęcia (puste: opis z biblioteki)"),
     tone: {
       type: "radio",
       label: "Styl",
@@ -157,7 +164,8 @@ const textImage: ComponentConfig<BlockProps["TextImage"]> = {
     eyebrow: text("Nadtytuł"),
     title: text("Tytuł"),
     text: textarea("Tekst"),
-    imageAlt: text("Opis zdjęcia (puste: bez zdjęcia)"),
+    imageId: imageField("Zdjęcie"),
+    imageAlt: text("Opis zdjęcia (puste: opis z biblioteki)"),
     imageSide: {
       type: "radio",
       label: "Zdjęcie",
@@ -194,11 +202,60 @@ const linkTiles: ComponentConfig<BlockProps["LinkTiles"]> = {
   render: withData(LinkTiles),
 };
 
+const gallery: ComponentConfig<BlockProps["Gallery"]> = {
+  label: "Galeria",
+  fields: {
+    title: text("Tytuł (opcjonalny)"),
+    layout: {
+      type: "radio",
+      label: "Układ",
+      options: [
+        { label: "Siatka", value: "grid" },
+        { label: "Karuzela", value: "carousel" },
+      ],
+    },
+    items: {
+      type: "array",
+      label: "Zdjęcia",
+      arrayFields: {
+        imageId: imageField("Zdjęcie"),
+        alt: text("Opis zdjęcia (puste: opis z biblioteki)"),
+        caption: text("Podpis"),
+      },
+      defaultItemProps: { imageId: null, alt: "", caption: "" },
+      getItemSummary: (item, index) => item.caption || `Zdjęcie ${(index ?? 0) + 1}`,
+    },
+  },
+  defaultProps: blockDefaults.Gallery,
+  render: withData(Gallery),
+};
+
+const newsletter: ComponentConfig<BlockProps["Newsletter"]> = {
+  label: "Newsletter",
+  fields: {
+    eyebrow: text("Nadtytuł"),
+    title: text("Tytuł"),
+    text: textarea("Tekst"),
+    buttonLabel: text("Przycisk: tekst"),
+    tone: {
+      type: "radio",
+      label: "Styl",
+      options: [
+        { label: "Akcent", value: "accent" },
+        { label: "Ciemny", value: "dark" },
+        { label: "Delikatny", value: "soft" },
+      ],
+    },
+  },
+  defaultProps: blockDefaults.Newsletter,
+  render: withData(Newsletter),
+};
+
 export const blockConfig: Config<BlockProps> = {
   categories: {
     intro: { title: "Wstęp", components: ["Hero", "UspBar"] },
     catalogue: { title: "Katalog", components: ["CategoryTiles", "ProductGrid", "LinkTiles"] },
-    content: { title: "Treść", components: ["Banner", "MadeToOrder", "TextImage"] },
+    content: { title: "Treść", components: ["Banner", "MadeToOrder", "TextImage", "Gallery", "Newsletter"] },
   },
   components: {
     Hero: hero,
@@ -209,6 +266,8 @@ export const blockConfig: Config<BlockProps> = {
     MadeToOrder: madeToOrder,
     TextImage: textImage,
     LinkTiles: linkTiles,
+    Gallery: gallery,
+    Newsletter: newsletter,
   },
 };
 

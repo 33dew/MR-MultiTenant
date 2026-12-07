@@ -27,6 +27,7 @@ import {
   signIn,
   tokenOf,
 } from "~/lib/session.server";
+import { isSiteFile } from "~/seo/site-files";
 
 import { storeHostFromRequest } from "./host";
 import { storeLoadError } from "./load-error";
@@ -133,7 +134,9 @@ export const resolveStorefront: MiddlewareFunction<Response> = async (
     );
   }
 
-  if (cart.changed) {
+  const cartChanged = cart.changed && !isSiteFile(url.pathname);
+
+  if (cartChanged) {
     response.headers.append("Set-Cookie", await commitCartCookie(cart.stored, host));
   }
 
@@ -151,7 +154,7 @@ export const resolveStorefront: MiddlewareFunction<Response> = async (
     token !== null ||
     sessionChanged ||
     cart.id !== null ||
-    cart.changed ||
+    cartChanged ||
     incomingFlash !== null ||
     outgoingFlash !== undefined
   ) {

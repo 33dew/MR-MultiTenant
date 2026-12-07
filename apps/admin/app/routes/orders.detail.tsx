@@ -18,6 +18,7 @@ import { ConfirmForm, FailureAlert } from "~/components/form-parts";
 import { pageTitleClassName } from "~/components/page-header";
 import { Panel } from "~/components/panel";
 import { StoreDot } from "~/components/store-dot";
+import { legalEditorHref } from "~/legal/legal-data";
 import {
   adminOf,
   formFailure,
@@ -28,7 +29,7 @@ import {
 import { ADMIN_LOCALE } from "~/lib/admin-data";
 import { crumbs } from "~/lib/crumbs";
 import { conflict } from "~/lib/form-errors";
-import { addressLines, formatDateTime, formatNumericDateTime } from "~/lib/format";
+import { addressLines, formatDate, formatDateTime, formatNumericDateTime } from "~/lib/format";
 import { deleteConfirmed } from "~/lib/forms";
 import { pageTitle } from "~/navigation";
 import { needsConfirmation, parseTransition, transitionLabel } from "~/orders/order-status";
@@ -299,6 +300,31 @@ export default function OrderDetail({ loaderData, actionData }: Route.ComponentP
               {order.paid_at === null ? "Nieopłacone" : `Opłacone ${formatDateTime(order.paid_at)}`}
             </span>
             <span className="text-xs text-ink-3">Waluta: {order.currency}</span>
+          </AsideCard>
+          <AsideCard title="Zaakceptowane dokumenty">
+            {(order.accepted_documents ?? []).length === 0 ? (
+              <span className="text-ink-2">Brak zapisanej akceptacji.</span>
+            ) : (
+              <ul className="m-0 flex list-none flex-col gap-1 p-0">
+                {(order.accepted_documents ?? []).map((document) => (
+                  <li key={document.id}>
+                    {order.store == null ? (
+                      document.title
+                    ) : (
+                      <Link
+                        to={legalEditorHref(order.store.id, document.type, document.version)}
+                        className="link"
+                      >
+                        {document.title}
+                      </Link>
+                    )}{" "}
+                    <span className="mono text-xs text-ink-3">
+                      v{document.version} · od {formatDate(document.effective_from)}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            )}
           </AsideCard>
         </aside>
       </div>

@@ -14,6 +14,9 @@ const category = (
   name,
   slug: name.toLowerCase(),
   position: 0,
+  description: null,
+  meta_title: null,
+  meta_description: null,
   children,
 });
 

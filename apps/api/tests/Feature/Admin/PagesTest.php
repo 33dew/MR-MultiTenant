@@ -1,5 +1,8 @@
 <?php
 
+use App\Enums\PageBlockType;
+use App\Media\MediaVariant;
+use App\Models\Media;
 use App\Models\Store;
 use App\Models\StorePage;
 use App\Pages\PublishedPages;
@@ -182,8 +185,35 @@ it('limits the size and the number of blocks of a page', function () {
         ->assertJsonValidationErrors('data.content');
 });
 
+it('limits the number of images a page uses, as the storefront loads at most that many', function () {
+    $store = Store::factory()->create();
+    config(['shop.pages.max_media' => 2]);
+    $gallery = fn (int ...$ids): array => ['type' => 'Gallery', 'props' => ['id' => 'Gallery-1', 'items' => array_map(fn (int $id): array => ['imageId' => $id], $ids)]];
+
+    putJson(pagesUrl($store, '/home'), pagePayload(0, [$gallery(1, 2, 3)]))
+        ->assertUnprocessable()
+        ->assertJsonValidationErrors(['data' => 'Strona może używać co najwyżej 2 zdjęć.']);
+    putJson(pagesUrl($store, '/home'), pagePayload(0, [$gallery(1, 2, 2)]))->assertCreated();
+});
+
+it('refuses to publish a page with an image that is not processed yet', function () {
+    $store = Store::factory()->create();
+    $pending = Media::factory()->processing()->create();
+    $block = ['type' => 'Hero', 'props' => ['id' => 'Hero-1', 'title' => 'Hej', 'imageId' => $pending->id]];
+    putJson(pagesUrl($store, '/home'), pagePayload(0, [$block]))->assertCreated();
+
+    postJson(pagesUrl($store, '/home/publish'), ['version' => 1])
+        ->assertUnprocessable()
+        ->assertJsonValidationErrors(['data' => __('errors.media.not_ready')]);
+
+    $pending->markReady([new MediaVariant(400, 300, 'media/x/400.webp')], 400, 300);
+    $pending->save();
+
+    postJson(pagesUrl($store, '/home/publish'), ['version' => 1])->assertOk();
+});
+
 it('accepts every block type from the shared block list', function () {
-    $types = ['Hero', 'CategoryTiles', 'ProductGrid', 'Banner', 'MadeToOrder', 'UspBar', 'TextImage', 'LinkTiles'];
+    $types = array_map(fn (PageBlockType $type): string => $type->value, PageBlockType::cases());
     $blocks = array_map(fn (string $type): array => ['type' => $type, 'props' => ['id' => "{$type}-1"]], $types);
 
     putJson(pagesUrl(Store::factory()->create(), '/home'), pagePayload(0, $blocks))

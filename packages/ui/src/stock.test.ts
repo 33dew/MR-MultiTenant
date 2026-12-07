@@ -33,3 +33,20 @@ describe("stockLabel", () => {
     expect(stockLabel({ availability: "out_of_stock", stockQuantity: 0 })).toBe("Brak");
   });
 });
+
+describe("lead time", () => {
+  it("adds the lead time to a made to order label", () => {
+    expect(
+      stockLabel({ availability: "made_to_order", stockQuantity: null, leadTimeDays: 3 }),
+    ).toBe("Na zamówienie · 3 dni");
+    expect(
+      stockLabel({ availability: "made_to_order", stockQuantity: null, leadTimeDays: 1 }),
+    ).toBe("Na zamówienie · 1 dzień");
+  });
+
+  it("ignores the lead time of products in stock", () => {
+    expect(stockLabel({ availability: "in_stock", stockQuantity: 9, leadTimeDays: 3 })).toBe(
+      "W magazynie",
+    );
+  });
+});

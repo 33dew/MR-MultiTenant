@@ -1,7 +1,8 @@
-import { type BlockProps, blockConfig } from "@multitenant/blocks";
-import type { Config, Fields } from "@puckeditor/core";
+import { type BlockProps, blockConfig, isMediaField } from "@multitenant/blocks";
+import type { Config, Field, Fields } from "@puckeditor/core";
 
 import { type AdminCategory, type AdminProduct, flattenCategories } from "~/lib/admin-data";
+import { mediaField } from "~/media/media-field";
 
 export interface PickerOption {
   label: string;
@@ -37,6 +38,36 @@ function select(label: string, empty: string, options: readonly PickerOption[]) 
     label,
     options: [{ label: empty, value: "" }, ...options],
   } as const;
+}
+
+function withMediaField(key: string, field: Field): Field {
+  if (isMediaField(key)) {
+    return mediaField(field.label ?? "Zdjęcie") as Field;
+  }
+
+  if (field.type === "array") {
+    return { ...field, arrayFields: withMediaFields(field.arrayFields) };
+  }
+
+  return field;
+}
+
+export function withMediaFields<T extends Record<string, Field>>(fields: T): T {
+  return Object.fromEntries(
+    Object.entries(fields).map(([key, field]) => [key, withMediaField(key, field)]),
+  ) as T;
+}
+
+function withMediaPicker<C extends { fields?: unknown }>(component: C): C {
+  return component.fields === undefined
+    ? component
+    : { ...component, fields: withMediaFields(component.fields as Record<string, Field>) };
+}
+
+export function withMediaPickers<C extends Record<string, { fields?: unknown }>>(components: C): C {
+  return Object.fromEntries(
+    Object.entries(components).map(([type, component]) => [type, withMediaPicker(component)]),
+  ) as C;
 }
 
 export function editorConfig({ categories, products }: PickerOptions): Config<BlockProps> {
@@ -75,13 +106,15 @@ export function editorConfig({ categories, products }: PickerOptions): Config<Bl
     },
   };
 
+  const components = {
+    ...blockConfig.components,
+    CategoryTiles: { ...CategoryTiles, fields: tilesFields },
+    ProductGrid: { ...ProductGrid, fields: gridFields },
+  };
+
   return {
     ...blockConfig,
     root: { fields: {} },
-    components: {
-      ...blockConfig.components,
-      CategoryTiles: { ...CategoryTiles, fields: tilesFields },
-      ProductGrid: { ...ProductGrid, fields: gridFields },
-    },
+    components: withMediaPickers(components),
   };
 }

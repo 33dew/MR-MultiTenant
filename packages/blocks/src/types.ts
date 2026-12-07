@@ -8,6 +8,7 @@ export type HeroProps = {
   primaryHref: string;
   secondaryLabel: string;
   secondaryHref: string;
+  imageId: number | null;
   imageAlt: string;
   tone: "light" | "dark";
 };
@@ -41,6 +42,8 @@ export type BannerProps = {
   text: string;
   ctaLabel: string;
   ctaHref: string;
+  imageId: number | null;
+  imageAlt: string;
   tone: "accent" | "dark" | "soft";
 };
 
@@ -55,6 +58,7 @@ export type TextImageProps = {
   eyebrow: string;
   title: string;
   text: string;
+  imageId: number | null;
   imageAlt: string;
   imageSide: "left" | "right";
   items: Array<{ label: string; title: string; text: string }>;
@@ -63,6 +67,22 @@ export type TextImageProps = {
 export type LinkTilesProps = {
   title: string;
   items: Array<{ label: string; text: string; href: string }>;
+};
+
+export type GalleryLayout = "grid" | "carousel";
+
+export type GalleryProps = {
+  title: string;
+  layout: GalleryLayout;
+  items: Array<{ imageId: number | null; alt: string; caption: string }>;
+};
+
+export type NewsletterProps = {
+  eyebrow: string;
+  title: string;
+  text: string;
+  buttonLabel: string;
+  tone: "accent" | "dark" | "soft";
 };
 
 export type BlockProps = {
@@ -74,6 +94,8 @@ export type BlockProps = {
   MadeToOrder: MadeToOrderProps;
   TextImage: TextImageProps;
   LinkTiles: LinkTilesProps;
+  Gallery: GalleryProps;
+  Newsletter: NewsletterProps;
 };
 
 export type BlockType = keyof BlockProps;
@@ -104,10 +126,27 @@ export interface BlockProduct {
   image: { src: string; alt: string | null } | null;
 }
 
+export interface BlockMediaVariant {
+  width: number;
+  height: number;
+  url: string;
+}
+
+export interface BlockMedia {
+  id: number;
+  url: string;
+  alt: string;
+  width: number | null;
+  height: number | null;
+  focalPoint: { x: number; y: number } | null;
+  variants: BlockMediaVariant[];
+}
+
 export interface BlockData {
   preset: StorePreset;
   locale: string;
   categories: BlockCategory[];
   products: Record<string, BlockProduct>;
   lists: Record<string, string[]>;
+  media: Record<string, BlockMedia>;
 }

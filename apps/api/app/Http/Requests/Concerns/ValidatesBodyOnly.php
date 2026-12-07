@@ -15,6 +15,11 @@ trait ValidatesBodyOnly
         return $this->getInputSource()->all();
     }
 
+    protected function validatedBoolean(string $key): bool
+    {
+        return filter_var($this->validated($key, false), FILTER_VALIDATE_BOOLEAN);
+    }
+
     protected function validatedInteger(string $key): int
     {
         $value = $this->validated($key);

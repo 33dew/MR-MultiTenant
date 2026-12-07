@@ -3,6 +3,7 @@
 namespace App\Http\Resources\Admin;
 
 use App\Enums\OrderStatus;
+use App\Http\Resources\LegalDocumentSummaryResource;
 use App\Http\Resources\MoneyResource;
 use App\Http\Resources\OrderItemResource;
 use App\Http\Resources\ShippingAddressResource;
@@ -43,6 +44,10 @@ final class OrderResource extends JsonResource
             'items_count' => $this->whenCounted('items'),
             'shipping_address' => new ShippingAddressResource(ShippingAddress::fromArray($this->shipping_address)),
             'items' => OrderItemResource::collection($this->whenLoaded('items')),
+            'accepted_documents' => $this->when(
+                $this->relationLoaded('acceptedTerms') && $this->relationLoaded('acceptedPrivacy'),
+                fn () => LegalDocumentSummaryResource::collection(array_values(array_filter([$this->acceptedTerms, $this->acceptedPrivacy]))),
+            ),
             'placed_at' => $this->placed_at,
             'paid_at' => $this->paid_at,
             'updated_at' => $this->updated_at,

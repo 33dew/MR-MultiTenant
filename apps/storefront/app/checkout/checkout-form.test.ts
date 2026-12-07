@@ -7,6 +7,7 @@ import {
   checkoutFailure,
   checkoutRequest,
   errorSummary,
+  LEGAL_CHANGED,
   NEW_ADDRESS,
   parseCheckout,
   readCheckoutValues,
@@ -32,8 +33,12 @@ const address = {
   country_code: "PL",
 };
 
-const guest = { accountEmail: null, savedAddressIds: [] };
-const customer = { accountEmail: "jan@example.com", savedAddressIds: [7, 8] };
+const guest = { accountEmail: null, savedAddressIds: [], requiresAcceptance: false };
+const customer = {
+  accountEmail: "jan@example.com",
+  savedAddressIds: [7, 8],
+  requiresAcceptance: false,
+};
 
 describe("parseCheckout for a guest", () => {
   it("builds the request with the e-mail and the shipping address", () => {
@@ -46,6 +51,7 @@ describe("parseCheckout for a guest", () => {
         cart_id: CART_ID,
         cart_version: 3,
         email: "anna@example.com",
+        accept_terms: false,
         shipping_address: { ...address, full_name: "Anna Nowak", phone: null },
       });
     }
@@ -90,6 +96,7 @@ describe("parseCheckout for a signed in customer", () => {
         cart_id: CART_ID,
         cart_version: null,
         email: "jan@example.com",
+        accept_terms: false,
         address_id: 8,
       });
     }
@@ -112,6 +119,75 @@ describe("parseCheckout for a signed in customer", () => {
       address: { ...address, full_name: "Anna Nowak" },
       phone: null,
       save: true,
+    });
+  });
+});
+
+describe("parseCheckout with terms to accept", () => {
+  const withTerms = { ...guest, requiresAcceptance: true };
+
+  it("asks to accept the terms and the privacy policy", () => {
+    const result = parseCheckout(form({ ...address, email: "a@b.pl" }), withTerms);
+
+    expect(!result.ok && result.failure.errors).toEqual({
+      accept_terms: "Zaakceptuj regulamin i politykę prywatności, aby złożyć zamówienie.",
+    });
+    expect(!result.ok && errorSummary(result.failure.errors)).toEqual([
+      {
+        field: "accept_terms",
+        label: "Regulamin i polityka prywatności",
+        href: "#checkout-accept_terms",
+      },
+    ]);
+  });
+
+  it("asks a customer with a saved address too", () => {
+    const result = parseCheckout(form({ address_id: "7" }), {
+      ...customer,
+      requiresAcceptance: true,
+    });
+
+    expect(!result.ok && result.failure.errors.accept_terms).toBeDefined();
+  });
+
+  it("sends the newsletter consent text only when the shopper ticks the box", () => {
+    const optedIn = parseCheckout(form({ ...address, email: "a@b.pl", newsletter: "on" }), guest);
+    const skipped = parseCheckout(form({ ...address, email: "a@b.pl" }), guest);
+
+    expect(
+      optedIn.ok &&
+        checkoutRequest({ id: CART_ID, version: 1 }, optedIn.checkout).newsletter_consent,
+    ).toBe(true);
+    expect(
+      skipped.ok &&
+        "newsletter_consent" in checkoutRequest({ id: CART_ID, version: 1 }, skipped.checkout),
+    ).toBe(false);
+  });
+
+  it("sends the acceptance with the versions of the documents the customer saw", () => {
+    const result = parseCheckout(
+      form({
+        ...address,
+        email: "a@b.pl",
+        accept_terms: "on",
+        accepted_terms_id: "12",
+        accepted_privacy_id: "nie-id",
+      }),
+      withTerms,
+    );
+
+    expect(
+      result.ok && checkoutRequest({ id: CART_ID, version: 1 }, result.checkout),
+    ).toMatchObject({ accept_terms: true, accepted_terms_id: 12, accepted_privacy_id: null });
+  });
+
+  it("puts an API error about the acceptance on the checkbox", () => {
+    const error = new ApiError(422, "Invalid", {
+      accept_terms: ["Musisz zaakceptować regulamin."],
+    });
+
+    expect(checkoutFailure(error, readCheckoutValues(form({})))?.errors).toEqual({
+      accept_terms: "Musisz zaakceptować regulamin.",
     });
   });
 });
@@ -151,6 +227,18 @@ describe("checkoutFailure", () => {
         ?.message,
     ).toBe("To zamówienie złożono z innym adresem e-mail.");
     expect(checkoutFailure(new ApiError(500, "Server Error"), values)).toBeNull();
+  });
+
+  it("unticks the acceptance when the documents changed while the customer was ordering", () => {
+    const accepted = readCheckoutValues(form({ ...address, email: "a@b.pl", accept_terms: "on" }));
+    const error = new ApiError(409, "Dowolny komunikat", {}, null, "legal_acceptance_outdated");
+
+    expect(checkoutFailure(error, accepted)).toEqual({
+      message: LEGAL_CHANGED,
+      errors: { accept_terms: LEGAL_CHANGED },
+      values: { ...accepted, accept_terms: false },
+      cartChanged: false,
+    });
   });
 
   it("recognises a changed cart by the conflict reason, not by the message", () => {

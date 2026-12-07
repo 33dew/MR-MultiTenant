@@ -3,6 +3,8 @@ import {
   type BlockData,
   collectBlockSources,
   defaultHomePage,
+  exceedsMediaLimit,
+  MAX_PAGE_MEDIA,
   normalizePage,
   type PageDocument,
 } from "@multitenant/blocks";
@@ -16,6 +18,8 @@ import { adminOf, notFound, orRouteError } from "~/lib/admin.server";
 import { crumbs } from "~/lib/crumbs";
 import { formatDateTime } from "~/lib/format";
 import { useHydrated } from "~/lib/use-hydrated";
+import { mediaLoader } from "~/media/media.server";
+import { MediaCacheProvider } from "~/media/media-field";
 import { pageTitle } from "~/navigation";
 import { blockSourcesKey } from "~/pages/block-sources";
 import { categoryOptions, editorConfig, productOptions } from "~/pages/editor-config";
@@ -33,6 +37,8 @@ import { listStoreProducts } from "~/products/products.server";
 
 import type { Route } from "./+types/pages.editor";
 import type { action as previewAction } from "./pages.preview";
+
+const TOO_MANY_MEDIA = `Strona może mieć najwyżej ${MAX_PAGE_MEDIA} zdjęć. Usuń część zdjęć z bloków, aby ją zapisać.`;
 
 const PageEditor = lazy(() => import("~/pages/page-editor.client"));
 
@@ -70,7 +76,12 @@ export async function loader({ context, params, request }: Route.LoaderArgs) {
         ? defaultHomePage(preset)
         : emptyPage();
   const metadata = await orRouteError(
-    previewBlockData(store, collectBlockSources(document), request),
+    previewBlockData(
+      store,
+      collectBlockSources(document),
+      request,
+      mediaLoader(api, request.signal),
+    ),
   );
   const host = (store.domains ?? []).find((domain) => domain.is_primary)?.host ?? null;
 
@@ -149,6 +160,10 @@ export async function action({ context, params, request }: Route.ActionArgs) {
         return failure(intent, "invalid", invalidTitle, { title: invalidTitle });
       }
 
+      if (exceedsMediaLimit(document)) {
+        return failure(intent, "invalid", TOO_MANY_MEDIA, { data: TOO_MANY_MEDIA });
+      }
+
       version = (await savePage(api, store.id, params.slug, { title, version, data: document }))
         .version;
     }
@@ -209,6 +224,7 @@ export default function PageEditorRoute({ loaderData }: Route.ComponentProps) {
   const [snapshot, setSnapshot] = useState(() => loadedSnapshot(page, slug));
   const saved = useRef(canonical(document));
   const [dirty, setDirty] = useState(false);
+  const [tooManyMedia, setTooManyMedia] = useState(() => exceedsMediaLimit(document));
   const [title, setTitle] = useState(snapshot.title);
   const [editorKey, setEditorKey] = useState(0);
   const [reloading, setReloading] = useState(false);
@@ -290,6 +306,7 @@ export default function PageEditorRoute({ loaderData }: Route.ComponentProps) {
       setPreviewData(null);
       saved.current = canonical(document);
       setDirty(false);
+      setTooManyMedia(exceedsMediaLimit(document));
       const loaded = loadedSnapshot(page, slug);
       setSnapshot(loaded);
       setTitle(loaded.title);
@@ -321,6 +338,7 @@ export default function PageEditorRoute({ loaderData }: Route.ComponentProps) {
 
     current.current = normalized;
     setDirty(JSON.stringify(normalized) !== saved.current);
+    setTooManyMedia(exceedsMediaLimit(normalized));
 
     if (key !== sourcesKey.current) {
       sourcesKey.current = key;
@@ -335,6 +353,7 @@ export default function PageEditorRoute({ loaderData }: Route.ComponentProps) {
           categories: sources.categories,
           products: sources.products,
           lists: sources.lists.map((list) => ({ ...list })),
+          media: sources.media,
         };
 
         previewFetcher.submit(body, {
@@ -427,14 +446,19 @@ export default function PageEditorRoute({ loaderData }: Route.ComponentProps) {
           <Button
             variant="secondary"
             size="sm"
-            disabled={!hydrated || busy || (!unsaved && snapshot.version > 0)}
+            disabled={!hydrated || busy || tooManyMedia || (!unsaved && snapshot.version > 0)}
             onClick={() => submit("save")}
           >
             {pending === "save" ? "Zapisywanie…" : "Zapisz szkic"}
           </Button>
           <Button
             size="sm"
-            disabled={!hydrated || busy || (!unsaved && page?.has_unpublished_changes === false)}
+            disabled={
+              !hydrated ||
+              busy ||
+              tooManyMedia ||
+              (!unsaved && page?.has_unpublished_changes === false)
+            }
             onClick={() => submit("publish")}
           >
             {pending === "publish" ? "Publikowanie…" : "Opublikuj"}
@@ -450,6 +474,11 @@ export default function PageEditorRoute({ loaderData }: Route.ComponentProps) {
         ) : null}
       </p>
 
+      {tooManyMedia && (
+        <Alert tone="warning" title="Za dużo zdjęć na stronie">
+          {TOO_MANY_MEDIA}
+        </Alert>
+      )}
       {result?.ok === false && result.reason === "page_changed" && (
         <Alert tone="warning" title="Ktoś zmienił tę stronę w międzyczasie">
           <span className="flex flex-wrap items-center gap-3">
@@ -493,17 +522,19 @@ export default function PageEditorRoute({ loaderData }: Route.ComponentProps) {
 
       <div className="h-[calc(100dvh-12rem)] min-h-[36rem] overflow-hidden border border-line bg-surface">
         {hydrated ? (
-          <Suspense fallback={<EditorPlaceholder label="Ładowanie edytora…" />}>
-            <PageEditor
-              key={editorKey}
-              config={config}
-              initial={document}
-              metadata={previewData ?? metadata}
-              theme={theme}
-              title={`${store.name} · ${title}`}
-              onChange={onChange}
-            />
-          </Suspense>
+          <MediaCacheProvider initial={metadata.media}>
+            <Suspense fallback={<EditorPlaceholder label="Ładowanie edytora…" />}>
+              <PageEditor
+                key={editorKey}
+                config={config}
+                initial={document}
+                metadata={previewData ?? metadata}
+                theme={theme}
+                title={`${store.name} · ${title}`}
+                onChange={onChange}
+              />
+            </Suspense>
+          </MediaCacheProvider>
         ) : (
           <EditorPlaceholder label="Edytor stron działa po załadowaniu skryptów." />
         )}

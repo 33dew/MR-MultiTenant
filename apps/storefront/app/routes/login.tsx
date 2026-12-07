@@ -7,8 +7,8 @@ import { loginFailure, parseLogin } from "~/account/auth-forms";
 import { nextPathOptions } from "~/account/paths";
 import { claimNotice } from "~/cart/cart";
 import { claimCartAfterSignIn } from "~/cart/cart-session.server";
-import { pageMeta } from "~/catalogue/meta";
 import { AuthCard } from "~/components/auth-card";
+import { pageMeta } from "~/seo/meta";
 import { storefrontOf } from "~/store/storefront.server";
 
 import type { Route } from "./+types/login";
@@ -24,7 +24,7 @@ export function loader({ context, url }: Route.LoaderArgs) {
 }
 
 export function meta({ matches }: Route.MetaArgs): Route.MetaDescriptors {
-  return pageMeta(matches[0].loaderData?.store.name, { title: "Logowanie", noindex: true });
+  return pageMeta(matches[0].loaderData?.store, { title: "Logowanie", noindex: true });
 }
 
 export async function action({ request, context, url }: Route.ActionArgs) {

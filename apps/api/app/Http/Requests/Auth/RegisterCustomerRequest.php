@@ -22,6 +22,7 @@ final class RegisterCustomerRequest extends FormRequest
             'first_name' => ['required', 'string', 'max:100'],
             'last_name' => ['required', 'string', 'max:100'],
             'phone' => ['nullable', 'string', 'max:32', 'regex:/^\+?[0-9 ()-]{6,32}$/'],
+            'newsletter_consent' => ['sometimes', 'boolean'],
         ];
     }
 
@@ -41,6 +42,11 @@ final class RegisterCustomerRequest extends FormRequest
     public function password(): string
     {
         return $this->validatedString('password');
+    }
+
+    public function newsletterConsent(): bool
+    {
+        return $this->validatedBoolean('newsletter_consent');
     }
 
     protected function prepareForValidation(): void

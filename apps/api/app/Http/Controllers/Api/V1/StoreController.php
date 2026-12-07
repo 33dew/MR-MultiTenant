@@ -10,6 +10,6 @@ final class StoreController extends Controller
 {
     public function show(CurrentStore $currentStore): StoreResource
     {
-        return new StoreResource($currentStore->require());
+        return new StoreResource($currentStore->require()->loadMissing(['domains', 'seoSettings.ogImage']));
     }
 }

@@ -14,11 +14,16 @@ final class ProductImageResource extends JsonResource
     /** @return array<string, mixed> */
     public function toArray(Request $request): array
     {
+        $media = $this->media;
+
         return [
             'id' => $this->id,
-            'url' => $this->url(),
-            'alt' => $this->alt,
+            'media_id' => $this->media_id,
+            'url' => $media->displayUrl(),
+            /** @var string|null */
+            'alt' => $media->alt === '' ? null : $media->alt,
             'position' => $this->position,
+            'media' => new MediaResource($media),
         ];
     }
 }

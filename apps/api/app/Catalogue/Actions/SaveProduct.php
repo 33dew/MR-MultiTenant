@@ -4,6 +4,7 @@ namespace App\Catalogue\Actions;
 
 use App\Models\Category;
 use App\Models\Product;
+use App\Models\ProductSlugRedirect;
 use App\Models\Scopes\StoreScope;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -23,7 +24,12 @@ final readonly class SaveProduct
                 $product->refresh();
             }
 
+            $previousSlug = $product->exists ? $product->slug : null;
             $product->fill($attributes)->save();
+
+            if ($product->slug !== $previousSlug) {
+                $this->rememberSlug($product, $previousSlug);
+            }
 
             if ($stores !== null) {
                 $product->stores()->sync($stores);
@@ -40,6 +46,15 @@ final readonly class SaveProduct
 
             return $product;
         });
+    }
+
+    private function rememberSlug(Product $product, ?string $previousSlug): void
+    {
+        $product->slugRedirects()->where('slug', $product->slug)->delete();
+
+        if ($previousSlug !== null) {
+            ProductSlugRedirect::query()->updateOrCreate(['slug' => $previousSlug], ['product_id' => $product->id]);
+        }
     }
 
     /** @return list<int> */

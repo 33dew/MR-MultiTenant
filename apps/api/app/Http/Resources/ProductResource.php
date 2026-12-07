@@ -16,6 +16,11 @@ final class ProductResource extends ProductSummaryResource
         return [
             ...parent::toArray($request),
             'description' => $this->description,
+            'meta_title' => $this->meta_title,
+            'meta_description' => $this->meta_description,
+            'specs' => ProductSpecResource::collection($this->specs),
+            'faq' => ProductQuestionResource::collection($this->faq),
+            'updated_at' => $this->updated_at,
             'categories' => CategoryResource::collection($this->whenLoaded('categories')),
         ];
     }

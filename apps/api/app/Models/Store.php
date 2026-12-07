@@ -12,6 +12,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Support\Facades\Storage;
 
 #[Fillable(['slug', 'name', 'is_primary', 'is_active', 'currency', 'locale', 'order_number_prefix', 'theme'])]
@@ -53,6 +54,29 @@ class Store extends Model
     public function pages(): HasMany
     {
         return $this->hasMany(StorePage::class);
+    }
+
+    /** @return HasMany<LegalDocument, $this> */
+    public function legalDocuments(): HasMany
+    {
+        return $this->hasMany(LegalDocument::class);
+    }
+
+    /** @return HasMany<NewsletterSubscription, $this> */
+    public function newsletterSubscriptions(): HasMany
+    {
+        return $this->hasMany(NewsletterSubscription::class);
+    }
+
+    /** @return HasOne<StoreSeoSettings, $this> */
+    public function seoSettings(): HasOne
+    {
+        return $this->hasOne(StoreSeoSettings::class);
+    }
+
+    public function isIndexable(): bool
+    {
+        return $this->loadMissing('seoSettings')->seoSettings->is_indexable ?? true;
     }
 
     public function themeValue(string $key): ?string

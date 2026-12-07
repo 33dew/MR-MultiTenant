@@ -3,6 +3,7 @@
 namespace App\Http\Resources\Admin;
 
 use App\Models\Store;
+use App\Models\StoreSeoSettings;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
@@ -30,6 +31,10 @@ final class StoreResource extends JsonResource
             ],
             'logo_url' => $this->logoUrl(),
             'domains' => StoreDomainResource::collection($this->whenLoaded('domains')),
+            'title_template' => $this->whenLoaded(
+                'seoSettings',
+                fn (StoreSeoSettings $seo): ?string => $seo->title_template,
+            ),
             'created_at' => $this->created_at,
             'updated_at' => $this->updated_at,
         ];

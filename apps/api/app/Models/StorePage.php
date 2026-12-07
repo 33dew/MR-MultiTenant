@@ -3,12 +3,14 @@
 namespace App\Models;
 
 use App\Casts\PageDataCast;
+use App\Media\PageMediaUsage;
 use App\Models\Concerns\BelongsToStore;
 use App\Pages\PageData;
 use Database\Factories\StorePageFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
 
 /**
@@ -31,6 +33,12 @@ class StorePage extends Model
     protected $attributes = [
         'version' => 1,
     ];
+
+    /** @return BelongsToMany<Media, $this> */
+    public function media(): BelongsToMany
+    {
+        return $this->belongsToMany(Media::class, 'store_page_media')->withPivot(['in_draft', 'in_published']);
+    }
 
     public function publishDraft(): void
     {
@@ -56,6 +64,12 @@ class StorePage extends Model
     public function hasUnpublishedChanges(): bool
     {
         return $this->published_version !== $this->version;
+    }
+
+    protected static function booted(): void
+    {
+        static::saved(fn (self $page) => app(PageMediaUsage::class)->sync($page));
+        static::deleted(fn (self $page) => app(PageMediaUsage::class)->sync($page));
     }
 
     /** @return array<string, string> */

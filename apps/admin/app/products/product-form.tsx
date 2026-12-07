@@ -24,10 +24,13 @@ import {
 } from "~/lib/admin-data";
 import { errorsUnder, type FormFailure } from "~/lib/form-errors";
 import { type FormDefaults, formDefaults } from "~/lib/form-values";
-import { formatPriceInput, MAX_POSITION, MAX_STOCK } from "~/lib/forms";
+import { formatPriceInput, MAX_LEAD_TIME_DAYS, MAX_POSITION, MAX_STOCK } from "~/lib/forms";
 import { useHydrated } from "~/lib/use-hydrated";
+import { SearchFields } from "~/seo/search-fields";
+import type { PreviewStore } from "~/seo/search-preview";
 
 import { LOW_STOCK } from "./availability";
+import { ProductFaqFields, ProductSpecsFields } from "./product-facts-fields";
 import type { StoreCategories } from "./products.server";
 
 export const PRODUCT_FORM_ID = "product-form";
@@ -91,6 +94,7 @@ export interface ProductFormProps {
   categories: readonly StoreCategories[];
   failure?: FormFailure;
   submitLabel: string;
+  previewStore: PreviewStore | null;
   images?: ReactNode;
   aside?: ReactNode;
 }
@@ -101,6 +105,7 @@ export function ProductForm({
   categories,
   failure,
   submitLabel,
+  previewStore,
   images,
   aside,
 }: ProductFormProps) {
@@ -280,9 +285,37 @@ export function ProductForm({
               {stockOption(
                 "made_to_order",
                 "Na zamówienie",
-                <span className="text-xs text-ink-2">
-                  Drukowany po złożeniu zamówienia, bez limitu sztuk.
-                </span>,
+                <>
+                  <span className="text-xs text-ink-2">
+                    Drukowany po złożeniu zamówienia, bez limitu sztuk.
+                  </span>
+                  <label htmlFor="lead-time-days" className="text-xs font-semibold">
+                    Czas realizacji
+                  </label>
+                  <span className="flex">
+                    <Input
+                      id="lead-time-days"
+                      name="lead_time_days"
+                      type="number"
+                      min={1}
+                      step={1}
+                      max={MAX_LEAD_TIME_DAYS}
+                      disabled={hydrated && !madeToOrder}
+                      defaultValue={defaults.text("lead_time_days", product?.lead_time_days)}
+                      invalid={errors.lead_time_days !== undefined}
+                      aria-describedby="lead-time-days-message"
+                      className="w-20 rounded-r-none tabular-nums"
+                    />
+                    <Addon side="end">dni rob.</Addon>
+                  </span>
+                  {errors.lead_time_days !== undefined ? (
+                    <FieldError id="lead-time-days-message">{errors.lead_time_days}</FieldError>
+                  ) : (
+                    <FieldHint id="lead-time-days-message">
+                      Sklep napisze „wyślemy w N dni roboczych”. Puste pole ukryje termin.
+                    </FieldHint>
+                  )}
+                </>,
               )}
             </fieldset>
           </FormSection>
@@ -403,6 +436,37 @@ export function ProductForm({
                 ]}
               />
             </div>
+          </FormSection>
+
+          <ProductSpecsFields
+            product={product}
+            defaults={defaults}
+            errors={errors}
+            className="order-5 lg:col-start-1"
+          />
+
+          <ProductFaqFields
+            product={product}
+            defaults={defaults}
+            errors={errors}
+            className="order-6 lg:col-start-1"
+          />
+
+          <FormSection
+            title="Wynik w wyszukiwarce"
+            description="Tak produkt może wyglądać w Google. Adres zmienisz polem „Slug”, stary adres przekieruje na nowy."
+            className="order-7 lg:col-start-1"
+          >
+            <SearchFields
+              store={previewStore}
+              pathPrefix="/p/"
+              name={defaults.text("name", product?.name)}
+              slug={defaults.text("slug", product?.slug)}
+              description={defaults.text("description", product?.description)}
+              metaTitle={defaults.text("meta_title", product?.meta_title)}
+              metaDescription={defaults.text("meta_description", product?.meta_description)}
+              errors={errors}
+            />
           </FormSection>
         </Form>
 

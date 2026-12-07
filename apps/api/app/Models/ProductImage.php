@@ -7,15 +7,18 @@ use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
-use Illuminate\Support\Facades\Storage;
 
-#[Fillable(['path', 'alt', 'position'])]
+/**
+ * @property-read Media $media
+ */
+#[Fillable(['media_id', 'position'])]
 class ProductImage extends Model
 {
     /** @use HasFactory<ProductImageFactory> */
     use HasFactory;
 
-    public const string DISK = 'public';
+    /** @var list<string> */
+    protected $with = ['media'];
 
     /** @return BelongsTo<Product, $this> */
     public function product(): BelongsTo
@@ -23,8 +26,9 @@ class ProductImage extends Model
         return $this->belongsTo(Product::class);
     }
 
-    public function url(): string
+    /** @return BelongsTo<Media, $this> */
+    public function media(): BelongsTo
     {
-        return Storage::disk(self::DISK)->url($this->path);
+        return $this->belongsTo(Media::class);
     }
 }

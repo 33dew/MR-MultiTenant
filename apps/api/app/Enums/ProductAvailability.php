@@ -16,4 +16,15 @@ enum ProductAvailability: string
             default => self::OutOfStock,
         };
     }
+
+    /**
+     * @param  literal-string  $stockColumn
+     * @return literal-string
+     */
+    public static function sqlExpression(string $stockColumn): string
+    {
+        return "CASE WHEN {$stockColumn} IS NULL THEN '".self::MadeToOrder->value."'"
+            ." WHEN {$stockColumn} > 0 THEN '".self::InStock->value."'"
+            ." ELSE '".self::OutOfStock->value."' END";
+    }
 }

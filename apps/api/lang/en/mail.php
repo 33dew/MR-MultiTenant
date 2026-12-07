@@ -24,4 +24,22 @@ return [
         'action' => 'Back to the store',
         'outro' => 'Best regards,',
     ],
+    'newsletter_confirmation' => [
+        'subject' => 'Confirm your :store newsletter subscription',
+        'heading' => 'Confirm your subscription',
+        'intro' => 'Someone (hopefully you) asked to subscribe this address to the :store newsletter. Click the button to confirm this consent:',
+        'action' => 'Confirm subscription',
+        'expires' => 'The link is valid for :hours hour.|The link is valid for :hours hours.',
+        'ignore' => 'If this was not you, ignore this message. We will not send you any newsletter without your confirmation.',
+        'outro' => 'Best regards,',
+    ],
+    'newsletter_welcome' => [
+        'subject' => 'Your :store newsletter subscription is confirmed',
+        'heading' => 'Thank you for subscribing!',
+        'intro' => 'From now on you will receive the :store newsletter: new arrivals, offers and inspiration.',
+        'action' => 'Visit the store',
+        'outro' => 'See you soon,',
+        'unsubscribe' => 'No longer want to receive the newsletter?',
+        'unsubscribe_link' => 'Unsubscribe',
+    ],
 ];

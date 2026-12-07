@@ -24,4 +24,22 @@ return [
         'action' => 'Wróć do sklepu',
         'outro' => 'Pozdrawiamy,',
     ],
+    'newsletter_confirmation' => [
+        'subject' => 'Potwierdź zapis do newslettera :store',
+        'heading' => 'Potwierdź zapis do newslettera',
+        'intro' => 'Ktoś (mamy nadzieję, że Ty) poprosił o zapis tego adresu do newslettera sklepu :store. Kliknij przycisk, żeby potwierdzić tę zgodę:',
+        'action' => 'Potwierdzam zapis',
+        'expires' => 'Link jest ważny przez :hours godzinę.|Link jest ważny przez :hours godziny.|Link jest ważny przez :hours godzin.',
+        'ignore' => 'Jeśli to nie Ty, zignoruj tę wiadomość. Bez potwierdzenia nie wyślemy Ci żadnego newslettera.',
+        'outro' => 'Pozdrawiamy,',
+    ],
+    'newsletter_welcome' => [
+        'subject' => 'Zapis do newslettera :store potwierdzony',
+        'heading' => 'Dziękujemy za zapis!',
+        'intro' => 'Od teraz będziesz dostawać newsletter sklepu :store: nowości, promocje i inspiracje.',
+        'action' => 'Przejdź do sklepu',
+        'outro' => 'Do zobaczenia,',
+        'unsubscribe' => 'Nie chcesz już dostawać newslettera?',
+        'unsubscribe_link' => 'Wypisz się',
+    ],
 ];

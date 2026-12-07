@@ -1,12 +1,25 @@
-import { Breadcrumbs, type Crumb, cx } from "@multitenant/ui";
+import { Breadcrumbs, buttonClassName, type Crumb, cx, EmptyState } from "@multitenant/ui";
 import type { ReactNode } from "react";
-import { useLocation, useNavigation } from "react-router";
+import { Link, useLocation, useNavigation, useSearchParams } from "react-router";
 
-import { type ListParams, productCountLabel } from "~/catalogue/listing";
+import {
+  clearFiltersHref,
+  hasFilters,
+  type ListFilters,
+  type ListParams,
+  type ProductFacets,
+  productCountLabel,
+} from "~/catalogue/listing";
 import type { ProductSummary } from "~/catalogue/product";
 
 import { ListingFooter, SortForm } from "./listing-controls";
+import { ActiveFilters, FilterDrawer, FilterForm } from "./listing-filters";
 import { ProductGrid } from "./product-card";
+
+export interface ListingFiltering {
+  filters: ListFilters;
+  facets: ProductFacets;
+}
 
 export interface ProductListingProps {
   crumbs: readonly Crumb[];
@@ -19,6 +32,31 @@ export interface ProductListingProps {
   total: number;
   lastPage: number;
   empty: ReactNode;
+  filtering?: ListingFiltering;
+}
+
+function FilteredEmpty() {
+  const { pathname } = useLocation();
+  const [searchParams] = useSearchParams();
+
+  return (
+    <EmptyState
+      eyebrow="0 produktów"
+      title="Nic nie pasuje do tych filtrów"
+      actions={
+        <Link
+          to={clearFiltersHref(pathname, searchParams)}
+          preventScrollReset
+          className={buttonClassName({ variant: "secondary" })}
+        >
+          Wyczyść filtry
+        </Link>
+      }
+    >
+      Poszerz zakres ceny albo zaznacz też produkty na zamówienie. Drukujemy je po zamówieniu, więc
+      często są w ofercie, nawet gdy nie ma ich w magazynie.
+    </EmptyState>
+  );
 }
 
 function useRelisting(): boolean {
@@ -39,8 +77,19 @@ export function ProductListing({
   total,
   lastPage,
   empty,
+  filtering,
 }: ProductListingProps) {
   const relisting = useRelisting();
+  const filtered = filtering !== undefined && hasFilters(filtering.filters);
+  const sideContent =
+    aside === undefined && filtering === undefined ? undefined : (
+      <>
+        {aside}
+        {filtering !== undefined && (
+          <FilterForm filters={filtering.filters} facets={filtering.facets} autoSubmit />
+        )}
+      </>
+    );
 
   return (
     <main className="shell flex flex-col pt-4 md:pt-10">
@@ -59,15 +108,25 @@ export function ProductListing({
             {productCountLabel(total)}
           </p>
           {total > 0 && <SortForm current={params.sort} />}
+          {filtering !== undefined && (
+            <div className="md:hidden has-[details[open]]:w-full">
+              <FilterDrawer filters={filtering.filters} facets={filtering.facets} />
+            </div>
+          )}
         </div>
       </header>
+      {filtering !== undefined && filtered && (
+        <div className="pt-4 md:pt-5">
+          <ActiveFilters filters={filtering.filters} />
+        </div>
+      )}
       <div className="flex flex-wrap gap-x-12 gap-y-10 pt-6 md:pt-8">
-        {aside !== undefined && (
+        {sideContent !== undefined && (
           <aside
             aria-label="Zawężanie"
             className="hidden max-w-65 flex-[1_1_220px] flex-col gap-8 md:flex"
           >
-            {aside}
+            {sideContent}
           </aside>
         )}
         <section
@@ -78,7 +137,13 @@ export function ProductListing({
             relisting && "opacity-60",
           )}
         >
-          {products.length > 0 ? <ProductGrid products={products} /> : empty}
+          {products.length > 0 ? (
+            <ProductGrid products={products} />
+          ) : filtered ? (
+            <FilteredEmpty />
+          ) : (
+            empty
+          )}
           <ListingFooter page={params.page} last={lastPage} shown={products.length} total={total} />
         </section>
       </div>

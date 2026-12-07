@@ -3,6 +3,7 @@
 namespace App\Catalogue\Actions;
 
 use App\Models\Category;
+use App\Models\CategorySlugRedirect;
 use App\Models\Collections\CategoryCollection;
 use App\Stores\CurrentStore;
 use App\Support\AdvisoryLock;
@@ -28,6 +29,7 @@ final readonly class SaveCategory
                 $category->refresh();
             }
 
+            $previousSlug = $category->exists ? $category->slug : null;
             $category->fill($attributes);
 
             if ($category->exists && $category->isDirty('parent_id') && $category->parent_id !== null) {
@@ -36,8 +38,21 @@ final readonly class SaveCategory
 
             $category->save();
 
+            if ($category->slug !== $previousSlug) {
+                $this->rememberSlug($category, $previousSlug);
+            }
+
             return $category;
         });
+    }
+
+    private function rememberSlug(Category $category, ?string $previousSlug): void
+    {
+        $category->slugRedirects()->where('slug', $category->slug)->delete();
+
+        if ($previousSlug !== null) {
+            CategorySlugRedirect::query()->updateOrCreate(['slug' => $previousSlug], ['category_id' => $category->id]);
+        }
     }
 
     private function guardAgainstCycle(Category $category, int $parentId): void

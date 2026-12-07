@@ -25,6 +25,7 @@ import {
   redirect,
   type ShouldRevalidateFunctionArgs,
   useNavigation,
+  useRouteLoaderData,
 } from "react-router";
 
 import { LOGIN_PATH, LOGOUT_PATH, withNext } from "~/account/paths";
@@ -36,7 +37,6 @@ import {
   matchesDisplayedCart,
   parseCartVersion,
 } from "~/cart/cart";
-import { pageMeta } from "~/catalogue/meta";
 import { sortedImages } from "~/catalogue/product";
 import { type AddressValues, addressLines } from "~/checkout/address";
 import {
@@ -57,10 +57,20 @@ import { AddressFields } from "~/components/address-fields";
 import { OrderTotals } from "~/components/cart/order-totals";
 import { Price } from "~/components/price";
 import { productStock } from "~/components/product-card";
+import {
+  acceptanceLinks,
+  type LegalDocumentLink,
+  type LegalLink,
+  requiresAcceptance,
+} from "~/legal/legal";
+import { fetchLegalLinks } from "~/legal/legal.server";
 import type { StorefrontApi } from "~/lib/api.server";
+import { NEWSLETTER_OPT_IN_FIELD, NEWSLETTER_OPT_IN_LABEL } from "~/newsletter/newsletter";
+import { pageMeta } from "~/seo/meta";
 import { orSignedOut, storefrontOf } from "~/store/storefront.server";
 
 import type { Route } from "./+types/checkout";
+import type { loader as layoutLoader } from "./store-layout";
 
 async function accountOf(api: StorefrontApi, signedIn: boolean, signal: AbortSignal) {
   if (!signedIn) {
@@ -121,10 +131,14 @@ export async function action({ request, context }: Route.ActionArgs) {
     return data(cartChangedFailure(form), { status: 409 });
   }
 
-  const { customer, addresses } = await accountOf(api, signedIn, request.signal);
+  const [{ customer, addresses }, legal] = await Promise.all([
+    accountOf(api, signedIn, request.signal),
+    fetchLegalLinks(api, request.signal),
+  ]);
   const parsed = parseCheckout(form, {
     accountEmail: customer?.email ?? null,
     savedAddressIds: addresses.map((address) => address.id),
+    requiresAcceptance: requiresAcceptance(legal),
   });
 
   if (!parsed.ok) {
@@ -259,7 +273,7 @@ function unavailable(form: FormData): CheckoutFailure {
 export const handle = { focused: true };
 
 export function meta({ matches }: Route.MetaArgs): Route.MetaDescriptors {
-  return pageMeta(matches[0].loaderData?.store.name, { title: "Zamówienie", noindex: true });
+  return pageMeta(matches[0].loaderData?.store, { title: "Zamówienie", noindex: true });
 }
 
 function Step({
@@ -398,6 +412,55 @@ function PhoneField({ failure }: { failure: CheckoutFailure | undefined }) {
   );
 }
 
+function LegalLinkText({ link }: { link: LegalLink }) {
+  return (
+    <a href={link.to} target="_blank" rel="noopener" className="link">
+      {link.type === "terms" ? "regulamin" : "politykę prywatności"}
+      <span className="sr-only"> (otwiera się w nowej karcie)</span>
+    </a>
+  );
+}
+
+function AcceptTerms({
+  links,
+  failure,
+}: {
+  links: readonly LegalDocumentLink[];
+  failure: CheckoutFailure | undefined;
+}) {
+  const { terms, privacy } = acceptanceLinks(links);
+  const error = failure?.errors.accept_terms;
+  const errorId = `${checkoutFieldId("accept_terms")}-error`;
+
+  if (terms === null && privacy === null) {
+    return null;
+  }
+
+  return (
+    <div className="flex flex-col gap-2">
+      {terms !== null && <input type="hidden" name="accepted_terms_id" value={terms.id} />}
+      {privacy !== null && <input type="hidden" name="accepted_privacy_id" value={privacy.id} />}
+      <Checkbox
+        key={`${terms?.id ?? 0}-${privacy?.id ?? 0}`}
+        id={checkoutFieldId("accept_terms")}
+        name="accept_terms"
+        required
+        defaultChecked={failure?.values.accept_terms ?? false}
+        aria-invalid={error !== undefined}
+        aria-describedby={error === undefined ? undefined : errorId}
+        label={
+          <>
+            Akceptuję {terms !== null && <LegalLinkText link={terms} />}
+            {terms !== null && privacy !== null && " i "}
+            {privacy !== null && <LegalLinkText link={privacy} />} sklepu.
+          </>
+        }
+      />
+      {error !== undefined && <FieldError id={errorId}>{error}</FieldError>}
+    </div>
+  );
+}
+
 function FailureSummary({ failure }: { failure: CheckoutFailure }) {
   const summary = errorSummary(failure.errors);
   const alert = useRef<HTMLDivElement>(null);
@@ -459,6 +522,7 @@ export default function CheckoutPage({ loaderData, actionData }: Route.Component
   const navigation = useNavigation();
   const submitting = navigation.state !== "idle" && navigation.formAction === CHECKOUT_PATH;
   const signedIn = email !== null;
+  const legal = useRouteLoaderData<typeof layoutLoader>("routes/store-layout")?.legal ?? [];
 
   return (
     <main className="shell max-w-310 pt-6 pb-16 md:pt-10 md:pb-24">
@@ -535,7 +599,13 @@ export default function CheckoutPage({ loaderData, actionData }: Route.Component
               na płatność”, a dane do przelewu wyślemy e-mailem.
             </p>
           </Step>
-          <div className="flex flex-col gap-3.5 border-t border-line pt-6">
+          <div className="flex flex-col gap-5 border-t border-line pt-6">
+            <AcceptTerms links={legal} failure={actionData} />
+            <Checkbox
+              name={NEWSLETTER_OPT_IN_FIELD}
+              defaultChecked={actionData?.values.newsletter ?? false}
+              label={NEWSLETTER_OPT_IN_LABEL}
+            />
             <Button type="submit" size="lg" disabled={submitting} className="sm:self-start">
               {submitting ? (
                 "Składanie zamówienia…"

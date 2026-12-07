@@ -3,12 +3,12 @@ import type { ReactNode } from "react";
 import { Link, redirect } from "react-router";
 
 import { REGISTER_PATH } from "~/account/paths";
-import { pageMeta } from "~/catalogue/meta";
 import { addressLines } from "~/checkout/address";
 import { readConfirmation } from "~/checkout/confirmation.server";
 import { OrderTotals } from "~/components/cart/order-totals";
 import { Price } from "~/components/price";
 import { accountOrderHref, formatDateTime } from "~/orders/orders";
+import { pageMeta } from "~/seo/meta";
 import { storefrontOf } from "~/store/storefront.server";
 import { useStorefront } from "~/store/use-storefront";
 
@@ -29,7 +29,7 @@ export function headers() {
 }
 
 export function meta({ matches }: Route.MetaArgs): Route.MetaDescriptors {
-  return pageMeta(matches[0].loaderData?.store.name, {
+  return pageMeta(matches[0].loaderData?.store, {
     title: "Dziękujemy za zamówienie",
     noindex: true,
   });

@@ -11,7 +11,7 @@ class DatabaseSeeder extends Seeder
         $this->call(StoreSeeder::class);
 
         if (! app()->isProduction()) {
-            $this->call([CatalogueSeeder::class, PageSeeder::class, AdminSeeder::class, CustomerSeeder::class, OrderSeeder::class]);
+            $this->call([MediaSeeder::class, CatalogueSeeder::class, PageSeeder::class, LegalDocumentSeeder::class, NewsletterSeeder::class, AdminSeeder::class, CustomerSeeder::class, OrderSeeder::class]);
         }
     }
 }

@@ -3,11 +3,11 @@ import { Link } from "react-router";
 
 import { fetchProducts, redirectBeyondLastPage } from "~/catalogue/catalogue.server";
 import { categoryHref } from "~/catalogue/categories";
-import { parseListParams, parseSearchQuery } from "~/catalogue/listing";
-import { pageMeta } from "~/catalogue/meta";
+import { parseListFilters, parseListParams, parseSearchQuery } from "~/catalogue/listing";
 import { useCategories } from "~/catalogue/use-categories";
 import { ProductListing } from "~/components/product-listing";
 import { SearchForm } from "~/components/search-form";
+import { pageMeta } from "~/seo/meta";
 import { storefrontOf } from "~/store/storefront.server";
 import { useStorefront } from "~/store/use-storefront";
 
@@ -17,14 +17,15 @@ export async function loader({ context, request, url }: Route.LoaderArgs) {
   const searchParams = url.searchParams;
   const query = parseSearchQuery(searchParams);
   const params = parseListParams(searchParams);
+  const filters = parseListFilters(searchParams);
 
   if (query === "") {
-    return { query, params, products: [], total: 0, lastPage: 1 };
+    return { query, params, filters, products: [], total: 0, lastPage: 1, facets: null };
   }
 
   const products = await fetchProducts(
     storefrontOf(context).api,
-    { ...params, search: query },
+    { ...params, search: query, filters },
     request.signal,
   );
   redirectBeyondLastPage(url, products.meta);
@@ -32,16 +33,18 @@ export async function loader({ context, request, url }: Route.LoaderArgs) {
   return {
     query,
     params,
+    filters,
     products: products.data,
     total: products.meta.total,
     lastPage: products.meta.last_page,
+    facets: products.meta.facets,
   };
 }
 
 export function meta({ loaderData, matches }: Route.MetaArgs): Route.MetaDescriptors {
   const query = loaderData?.query ?? "";
 
-  return pageMeta(matches[0].loaderData?.store.name, {
+  return pageMeta(matches[0].loaderData?.store, {
     title: query === "" ? "Wyszukiwanie" : `Wyniki dla „${query}”`,
     description: "Wyszukiwanie produktów w sklepie.",
     noindex: true,
@@ -77,7 +80,7 @@ function Suggestions() {
 
 export default function SearchPage({ loaderData }: Route.ComponentProps) {
   const store = useStorefront();
-  const { query, params, products, total, lastPage } = loaderData;
+  const { query, params, filters, products, total, lastPage, facets } = loaderData;
   const form = <SearchForm label="Czego szukasz?" hideLabel className="mt-2 max-w-xl" />;
 
   if (query === "") {
@@ -100,6 +103,7 @@ export default function SearchPage({ loaderData }: Route.ComponentProps) {
       params={params}
       total={total}
       lastPage={lastPage}
+      filtering={facets === null ? undefined : { filters, facets }}
       empty={<Suggestions />}
     />
   );

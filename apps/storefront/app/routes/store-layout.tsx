@@ -13,19 +13,25 @@ import { useCategories } from "~/catalogue/use-categories";
 import { ErrorPage, ReloadLink } from "~/components/error-page";
 import { StoreFooter } from "~/components/store-footer";
 import { FocusedHeader, StoreHeader } from "~/components/store-header";
+import { fetchLegalLinks } from "~/legal/legal.server";
 import { orSignedOut, storefrontOf } from "~/store/storefront.server";
 import { useStorefront, useStorePreset } from "~/store/use-storefront";
 
 import type { Route } from "./+types/store-layout";
 
-export async function loader({ context }: Route.LoaderArgs) {
-  const { signedIn, categories, cart, takeFlash } = storefrontOf(context);
-  const [tree, current] = await Promise.all([categories(), orSignedOut(cart.current())]);
+export async function loader({ context, request }: Route.LoaderArgs) {
+  const { api, signedIn, categories, cart, takeFlash } = storefrontOf(context);
+  const [tree, current, legal] = await Promise.all([
+    categories(),
+    orSignedOut(cart.current()),
+    fetchLegalLinks(api, request.signal),
+  ]);
 
   return {
     categories: tree,
     signedIn,
     cartCount: current?.items_count ?? 0,
+    legal,
     flash: takeFlash(),
   };
 }
@@ -93,7 +99,13 @@ function StoreShell({ children }: { children: React.ReactNode }) {
         {children}
       </div>
       {!focused && (
-        <StoreFooter store={store} preset={preset} categories={categories} signedIn={signedIn} />
+        <StoreFooter
+          store={store}
+          preset={preset}
+          categories={categories}
+          signedIn={signedIn}
+          legal={data?.legal ?? []}
+        />
       )}
     </div>
   );

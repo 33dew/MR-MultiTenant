@@ -13,6 +13,7 @@ import { invalidForm } from "~/lib/form-errors";
 import { parseCategoryForm } from "~/lib/forms";
 import { STORE_SCOPE_CHANGED, scopeMatches } from "~/lib/store-scope";
 import { pageTitle } from "~/navigation";
+import { previewStore } from "~/seo/search-preview";
 
 import type { Route } from "./+types/categories";
 
@@ -23,6 +24,7 @@ export async function loader({ context, request }: Route.LoaderArgs) {
 
   return {
     store: store === null ? null : { id: store.id, name: store.name },
+    previewStore: previewStore(store),
     tree: store === null ? [] : await orRouteError(categoryTree(api, store.id, request.signal)),
     stores: stores.map(({ id, name, theme }) => ({ id, name, theme })),
   };
@@ -75,7 +77,7 @@ export async function action({ request, context }: Route.ActionArgs) {
 }
 
 export default function Categories({ loaderData, actionData }: Route.ComponentProps) {
-  const { store, tree, stores } = loaderData;
+  const { store, tree, stores, previewStore } = loaderData;
 
   return (
     <>
@@ -110,6 +112,7 @@ export default function Categories({ loaderData, actionData }: Route.ComponentPr
               tree={tree}
               failure={actionData}
               submitLabel="Dodaj kategorię"
+              previewStore={previewStore}
             />
           </Panel>
         </div>

@@ -1,12 +1,38 @@
 import { ArrowRightIcon, buttonClassName, cx, ProductImage, UiLink } from "@multitenant/ui";
 import { useId } from "react";
 
+import { blockMedia, imageAlt } from "../media";
 import type { BlockData, HeroProps } from "../types";
+import { BlockImage } from "./block-image";
 import { ButtonLink, linkable, present } from "./shared";
 
-function Placeholder({ alt, className }: { alt: string; className?: string }) {
+const heroSizes = "(min-width: 1440px) 560px, (min-width: 1040px) 40vw, 100vw";
+
+function HeroImage({
+  props,
+  data,
+  className,
+}: {
+  props: HeroProps;
+  data: BlockData;
+  className: string;
+}) {
+  const media = blockMedia(data, props.imageId);
+
+  if (media !== null) {
+    return (
+      <div className={className}>
+        <BlockImage media={media} alt={imageAlt(props.imageAlt, media)} sizes={heroSizes} priority />
+      </div>
+    );
+  }
+
+  if (!present(props.imageAlt)) {
+    return null;
+  }
+
   return (
-    <div role="img" aria-label={alt} className={className}>
+    <div role="img" aria-label={props.imageAlt} className={className}>
       <ProductImage tint={1} className="size-full rounded-none" />
     </div>
   );
@@ -15,7 +41,6 @@ function Placeholder({ alt, className }: { alt: string; className?: string }) {
 export function Hero({ data, ...props }: HeroProps & { data: BlockData }) {
   const titleId = useId();
   const dark = props.tone === "dark";
-  const image = present(props.imageAlt) ? props.imageAlt : null;
 
   if (data.preset === "zabawki") {
     return (
@@ -50,12 +75,11 @@ export function Hero({ data, ...props }: HeroProps & { data: BlockData }) {
             />
           </div>
         </div>
-        {image !== null && (
-          <Placeholder
-            alt={image}
-            className="min-h-75 flex-[5_1_420px] overflow-hidden rounded-lg border-2 border-ink"
-          />
-        )}
+        <HeroImage
+          props={props}
+          data={data}
+          className="min-h-75 flex-[5_1_420px] overflow-hidden rounded-lg border-2 border-ink"
+        />
       </section>
     );
   }
@@ -105,12 +129,11 @@ export function Hero({ data, ...props }: HeroProps & { data: BlockData }) {
             />
           </div>
         </div>
-        {image !== null && (
-          <Placeholder
-            alt={image}
-            className="aspect-4/3 flex-[5_1_420px] overflow-hidden rounded-xs preset-auto:rounded-none"
-          />
-        )}
+        <HeroImage
+          props={props}
+          data={data}
+          className="aspect-4/3 flex-[5_1_420px] overflow-hidden rounded-xs preset-auto:rounded-none"
+        />
       </div>
     </section>
   );

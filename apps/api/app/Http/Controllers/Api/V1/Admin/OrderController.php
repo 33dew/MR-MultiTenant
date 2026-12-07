@@ -55,7 +55,7 @@ final class OrderController extends Controller
 
     public function show(Order $order): OrderResource
     {
-        return new OrderResource($order->load(['store', 'customer', 'items']));
+        return new OrderResource($order->load(['store', 'customer', 'items', 'acceptedTerms', 'acceptedPrivacy']));
     }
 
     /**
@@ -65,6 +65,6 @@ final class OrderController extends Controller
     {
         $order = $changeStatus($order, $request->status());
 
-        return new OrderResource($order->load(['store', 'customer', 'items']));
+        return new OrderResource($order->load(['store', 'customer', 'items', 'acceptedTerms', 'acceptedPrivacy']));
     }
 }

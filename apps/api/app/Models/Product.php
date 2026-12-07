@@ -2,14 +2,19 @@
 
 namespace App\Models;
 
+use App\Casts\JsonListCast;
 use App\Casts\MoneyCast;
+use App\Catalogue\ProductQuestion;
+use App\Catalogue\ProductSpec;
 use App\Enums\Currency;
 use App\Enums\ProductAvailability;
 use App\Enums\ProductStatus;
+use App\Seo\CatalogueMapObserver;
 use App\Stores\CurrentStore;
 use App\Support\Money\Money;
 use Database\Factories\ProductFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Attributes\ObservedBy;
 use Illuminate\Database\Eloquent\Attributes\Scope;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -21,8 +26,11 @@ use Illuminate\Database\Query\JoinClause;
 
 /**
  * @property Money $price
+ * @property list<ProductSpec> $specs
+ * @property list<ProductQuestion> $faq
  */
-#[Fillable(['name', 'slug', 'sku', 'description', 'status', 'price', 'stock_quantity'])]
+#[ObservedBy(CatalogueMapObserver::class)]
+#[Fillable(['name', 'slug', 'sku', 'description', 'status', 'price', 'stock_quantity', 'meta_title', 'meta_description', 'lead_time_days', 'specs', 'faq'])]
 class Product extends Model
 {
     /** @use HasFactory<ProductFactory> */
@@ -32,6 +40,8 @@ class Product extends Model
     protected $attributes = [
         'status' => 'draft',
         'currency' => 'PLN',
+        'specs' => '[]',
+        'faq' => '[]',
     ];
 
     /** @return BelongsToMany<Store, $this, ProductStore, 'pivot'> */
@@ -52,6 +62,12 @@ class Product extends Model
     public function images(): HasMany
     {
         return $this->hasMany(ProductImage::class)->orderBy('position')->orderBy('id');
+    }
+
+    /** @return HasMany<ProductSlugRedirect, $this> */
+    public function slugRedirects(): HasMany
+    {
+        return $this->hasMany(ProductSlugRedirect::class);
     }
 
     /**
@@ -110,6 +126,39 @@ class Product extends Model
 
     /**
      * @param  Builder<self>  $query
+     * @param  list<ProductAvailability>  $availability
+     */
+    #[Scope]
+    protected function withAvailability(Builder $query, array $availability): void
+    {
+        $column = $this->qualifyColumn('stock_quantity');
+
+        $query->where(function (Builder $query) use ($availability, $column): void {
+            foreach ($availability as $state) {
+                match ($state) {
+                    ProductAvailability::InStock => $query->orWhere($column, '>', 0),
+                    ProductAvailability::OutOfStock => $query->orWhere($column, 0),
+                    ProductAvailability::MadeToOrder => $query->orWhereNull($column),
+                };
+            }
+        });
+    }
+
+    /** @param  Builder<self>  $query */
+    #[Scope]
+    protected function pricedBetween(Builder $query, ?int $min, ?int $max): void
+    {
+        if ($min !== null) {
+            $query->where($this->qualifyColumn('price'), '>=', $min);
+        }
+
+        if ($max !== null) {
+            $query->where($this->qualifyColumn('price'), '<=', $max);
+        }
+    }
+
+    /**
+     * @param  Builder<self>  $query
      * @param  list<int>  $categoryIds
      */
     #[Scope]
@@ -128,6 +177,9 @@ class Product extends Model
             'currency' => Currency::class,
             'price' => MoneyCast::class,
             'stock_quantity' => 'integer',
+            'lead_time_days' => 'integer',
+            'specs' => JsonListCast::class.':'.ProductSpec::class,
+            'faq' => JsonListCast::class.':'.ProductQuestion::class,
         ];
     }
 }

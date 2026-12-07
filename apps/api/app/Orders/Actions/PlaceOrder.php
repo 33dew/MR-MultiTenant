@@ -7,9 +7,13 @@ use App\Carts\CartClosed;
 use App\Carts\CartLine;
 use App\Carts\CartPricing;
 use App\Carts\CartSummary;
+use App\Enums\LegalDocumentType;
+use App\Legal\LegalAcceptanceOutdated;
+use App\Legal\LegalDocuments;
 use App\Mail\OrderConfirmation;
 use App\Models\Cart;
 use App\Models\Customer;
+use App\Models\LegalDocument;
 use App\Models\Order;
 use App\Models\Store;
 use App\Orders\CheckoutDetails;
@@ -28,6 +32,7 @@ final readonly class PlaceOrder
     public function __construct(
         private CartPricing $pricing,
         private OrderNumberGenerator $numbers,
+        private LegalDocuments $legal,
     ) {}
 
     public function __invoke(Store $store, CheckoutDetails $details): PlacedOrder
@@ -76,14 +81,16 @@ final readonly class PlaceOrder
 
         $summary = $this->pricing->summarize($cart, $store, lockProducts: true);
         $this->ensureCanBeOrdered($summary);
+        $acceptance = $this->legalAcceptance($store, $details);
 
-        $order = $this->createOrder($store, $cart, $summary, $details);
+        $order = $this->createOrder($store, $cart, $summary, $details, $acceptance);
         $this->closeCart($cart, $details->customer);
 
         return new PlacedOrder($order, wasCreated: true);
     }
 
-    private function createOrder(Store $store, Cart $cart, CartSummary $summary, CheckoutDetails $details): Order
+    /** @param  array{terms: ?LegalDocument, privacy: ?LegalDocument}  $acceptance */
+    private function createOrder(Store $store, Cart $cart, CartSummary $summary, CheckoutDetails $details, array $acceptance): Order
     {
         $placedAt = now();
 
@@ -98,6 +105,8 @@ final readonly class PlaceOrder
         ]);
         $order->cart_id = $cart->id;
         $order->customer()->associate($details->customer);
+        $order->acceptedTerms()->associate($acceptance['terms']);
+        $order->acceptedPrivacy()->associate($acceptance['privacy']);
         $order->save();
 
         foreach ($summary->lines as $line) {
@@ -153,6 +162,31 @@ final readonly class PlaceOrder
         if ($problems !== []) {
             throw ValidationException::withMessages($problems);
         }
+    }
+
+    /**
+     * @return array{terms: ?LegalDocument, privacy: ?LegalDocument}
+     *
+     * @throws ValidationException
+     */
+    private function legalAcceptance(Store $store, CheckoutDetails $details): array
+    {
+        $terms = $this->legal->current($store, LegalDocumentType::Terms);
+        $privacy = $this->legal->current($store, LegalDocumentType::Privacy);
+
+        if ($terms === null && $privacy === null) {
+            return ['terms' => null, 'privacy' => null];
+        }
+
+        if (! $details->acceptedTerms) {
+            throw ValidationException::withMessages(['accept_terms' => ValidationMessage::for('accepted', 'accept_terms')]);
+        }
+
+        if ($terms?->id !== $details->acceptedTermsId || $privacy?->id !== $details->acceptedPrivacyId) {
+            throw LegalAcceptanceOutdated::make();
+        }
+
+        return ['terms' => $terms, 'privacy' => $privacy];
     }
 
     private function ensureCanReplay(Order $order, CheckoutDetails $details): void

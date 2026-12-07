@@ -6,17 +6,19 @@ use App\Enums\Currency;
 use App\Enums\ProductStatus;
 use App\Models\Category;
 use App\Models\Product;
-use App\Models\ProductImage;
 use App\Models\Store;
 use App\Stores\CurrentStore;
 use App\Support\Money\Money;
+use Database\Seeders\Support\PlaceholderMedia;
 use Illuminate\Database\Seeder;
-use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 
 class CatalogueSeeder extends Seeder
 {
-    public function __construct(private readonly CurrentStore $currentStore) {}
+    public function __construct(
+        private readonly CurrentStore $currentStore,
+        private readonly PlaceholderMedia $placeholders,
+    ) {}
 
     public function run(): void
     {
@@ -108,23 +110,17 @@ class CatalogueSeeder extends Seeder
 
     private function seedPlaceholderImage(Product $product, ?string $accent): void
     {
-        $path = 'products/placeholders/'.Str::lower($product->sku).'.svg';
-        Storage::disk(ProductImage::DISK)->put($path, $this->placeholderSvg($product->name, $accent ?? '#475569'));
+        $media = $this->placeholders->create(
+            'products/'.Str::lower($product->sku),
+            Str::lower($product->sku).'.png',
+            $product->name,
+            $accent ?? '#4f4f55',
+            600,
+            600,
+            crc32($product->sku),
+        );
 
-        $product->images()->updateOrCreate(['path' => $path], ['alt' => $product->name, 'position' => 0]);
-    }
-
-    private function placeholderSvg(string $label, string $accent): string
-    {
-        $text = htmlspecialchars($label, ENT_XML1 | ENT_QUOTES);
-
-        return <<<SVG
-            <svg xmlns="http://www.w3.org/2000/svg" width="800" height="800" viewBox="0 0 800 800">
-              <rect width="800" height="800" fill="#f4f4f5"/>
-              <circle cx="400" cy="340" r="170" fill="{$accent}" opacity="0.85"/>
-              <text x="400" y="640" font-family="system-ui, sans-serif" font-size="34" text-anchor="middle" fill="#18181b">{$text}</text>
-            </svg>
-            SVG;
+        $product->images()->firstOrCreate(['media_id' => $media->id], ['position' => 0]);
     }
 
     /** @return array<string, array<string, array{name: string, children?: array<string, string>}>> */

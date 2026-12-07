@@ -36,6 +36,25 @@ return [
     'page' => [
         'changed' => 'The page has changed since the editor opened it (version :expected, now :actual). Reload it and apply your changes again.',
     ],
+    'legal' => [
+        'acceptance_outdated' => 'The terms or the privacy policy changed before the order was placed. Read the current versions and accept them again.',
+        'changed' => 'The document has changed since the form was opened (version :expected, now :actual). Reload it and apply your changes again.',
+    ],
+    'pages' => [
+        'too_many_media' => 'A page may use at most :max images.',
+    ],
+    'media' => [
+        'in_use' => 'The image cannot be deleted because it is used by: :usages. Remove it from there first.',
+        'used_by_product' => 'product ":name"',
+        'used_by_page' => 'page ":slug" in the :store store',
+        'used_by_store_seo' => 'sharing image of the :store store',
+        'not_an_image' => 'The :attribute must be a JPEG, PNG, WebP or AVIF image.',
+        'too_large_dimensions' => 'The image in :attribute may be at most :max pixels wide and high.',
+        'too_many_pixels' => 'The image in :attribute may have at most :max megapixels.',
+        'damaged' => 'The image in :attribute is damaged or incomplete.',
+        'not_ready' => 'The image is still being processed or its processing failed.',
+        'not_failed' => 'Only failed processing can be retried.',
+    ],
     'json' => [
         'object' => 'The :attribute must be an object.',
         'too_large' => 'The :attribute must not be larger than :max KB.',

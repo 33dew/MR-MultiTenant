@@ -324,6 +324,262 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/legal": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["legal.index"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/legal/{type}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["legal.show"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/stores/{store}/legal": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["admin.stores.legal.index"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/stores/{store}/legal/{type}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["admin.stores.legal.show"];
+        put?: never;
+        post: operations["admin.stores.legal.store"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/stores/{store}/legal/{type}/versions/{version}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["admin.stores.legal.version"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/legal/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["admin.legal.preview"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/media": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["media.index"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/media": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["admin.media.index"];
+        put?: never;
+        post: operations["admin.media.store"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/media/{media}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["admin.media.show"];
+        put?: never;
+        post?: never;
+        delete: operations["admin.media.destroy"];
+        options?: never;
+        head?: never;
+        patch: operations["admin.media.update"];
+        trace?: never;
+    };
+    "/v1/admin/media/{media}/retry": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["admin.media.retry"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/newsletter/subscriptions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["newsletter.subscribe"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/newsletter/consent": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["newsletter.consent"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/newsletter/confirm": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["newsletter.confirm"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/newsletter/unsubscribe": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["newsletter.unsubscribe"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/stores/{store}/newsletter/subscriptions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["admin.stores.newsletter.index"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/stores/{store}/newsletter/subscriptions/export": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["admin.stores.newsletter.export"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/me/orders": {
         parameters: {
             query?: never;
@@ -564,6 +820,70 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/sitemap": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["sitemap"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/sitemap/products/{page}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["sitemap.products"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/redirects/products/{slug}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["redirects.products"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/redirects/categories/{slug}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["redirects.categories"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/store": {
         parameters: {
             query?: never;
@@ -612,6 +932,22 @@ export interface paths {
         patch: operations["admin.stores.update"];
         trace?: never;
     };
+    "/v1/admin/stores/{store}/seo": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["admin.stores.seo.show"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch: operations["admin.stores.seo.update"];
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -639,6 +975,9 @@ export interface components {
             name: string;
             slug: string;
             position: number;
+            description: string | null;
+            meta_title: string | null;
+            meta_description: string | null;
             products_count?: number;
             children?: components["schemas"]["App.Http.Resources.Admin.CategoryResource"][];
         };
@@ -659,6 +998,53 @@ export interface components {
             orders?: components["schemas"]["App.Http.Resources.Admin.OrderResource"][];
             /** Format: date-time */
             created_at: string | null;
+        };
+        /** App.Http.Resources.Admin.LegalDocumentResource */
+        "App.Http.Resources.Admin.LegalDocumentResource": {
+            id: number;
+            type: components["schemas"]["LegalDocumentType"];
+            title: string;
+            version: number;
+            /** Format: date */
+            effective_from: string;
+            is_template: boolean;
+            body: string;
+            html: string;
+            /** Format: date-time */
+            created_at: string | null;
+        };
+        /** App.Http.Resources.Admin.MediaResource */
+        "App.Http.Resources.Admin.MediaResource": {
+            id: number;
+            url: string | null;
+            alt: string;
+            width: number | null;
+            height: number | null;
+            focal_point: {
+                x: number;
+                y: number;
+            } | null;
+            variants: {
+                width: number;
+                height: number;
+                url: string;
+            }[];
+            original_name: string;
+            mime_type: string;
+            size: number;
+            status: components["schemas"]["MediaStatus"];
+            /** Format: date-time */
+            created_at: string | null;
+        };
+        /** App.Http.Resources.Admin.NewsletterSubscriptionResource */
+        "App.Http.Resources.Admin.NewsletterSubscriptionResource": {
+            id: number;
+            email: string;
+            status: components["schemas"]["NewsletterStatus"];
+            source: components["schemas"]["NewsletterSource"];
+            requested_at: string;
+            confirmed_at: string | null;
+            unsubscribed_at: string | null;
         };
         /** App.Http.Resources.Admin.OrderResource */
         "App.Http.Resources.Admin.OrderResource": {
@@ -684,6 +1070,7 @@ export interface components {
             items_count?: number;
             shipping_address: components["schemas"]["ShippingAddressResource"];
             items?: components["schemas"]["OrderItemResource"][];
+            accepted_documents?: components["schemas"]["LegalDocumentSummaryResource"][];
             /** Format: date-time */
             placed_at: string;
             /** Format: date-time */
@@ -721,6 +1108,11 @@ export interface components {
             price: components["schemas"]["MoneyResource"];
             stock_quantity: number | null;
             availability: components["schemas"]["ProductAvailability"];
+            lead_time_days: number | null;
+            meta_title: string | null;
+            meta_description: string | null;
+            specs: components["schemas"]["ProductSpecResource"][];
+            faq: components["schemas"]["ProductQuestionResource"][];
             stores?: components["schemas"]["ProductStoreResource"][];
             categories?: components["schemas"]["App.Http.Resources.Admin.CategoryResource"][];
             images?: components["schemas"]["ProductImageResource"][];
@@ -746,10 +1138,15 @@ export interface components {
             };
             logo_url: string | null;
             domains?: components["schemas"]["StoreDomainResource"][];
+            title_template?: string | null;
             /** Format: date-time */
             created_at: string | null;
             /** Format: date-time */
             updated_at: string | null;
+        };
+        /** AttachProductImagesRequest */
+        AttachProductImagesRequest: {
+            media_ids: number[];
         };
         /** CartLineResource */
         CartLineResource: {
@@ -776,11 +1173,30 @@ export interface components {
             /** Format: date-time */
             expires_at: string;
         };
+        /** CatalogueMapResource */
+        CatalogueMapResource: {
+            categories: components["schemas"]["MappedCategoryResource"][];
+            products: {
+                total: number;
+                made_to_order: number;
+                per_page: number;
+                last_page: number;
+            };
+            updated_at: string | null;
+        };
+        /** CategoryCountResource */
+        CategoryCountResource: {
+            slug: string;
+            count: number;
+        };
         /** CategoryResource */
         CategoryResource: {
             id: number;
             name: string;
             slug: string;
+            description: string | null;
+            meta_title: string | null;
+            meta_description: string | null;
             children?: components["schemas"]["CategoryResource"][];
         };
         /** CheckoutRequest */
@@ -800,6 +1216,9 @@ export interface components {
             slug?: string;
             parent_id?: number | null;
             position?: number;
+            description?: string | null;
+            meta_title?: string | null;
+            meta_description?: string | null;
         };
         /** CreateProductRequest */
         CreateProductRequest: {
@@ -814,6 +1233,17 @@ export interface components {
                 id: number;
                 is_visible?: boolean;
                 position?: number;
+            }[];
+            meta_title?: string | null;
+            meta_description?: string | null;
+            lead_time_days?: number | null;
+            specs?: {
+                label: string;
+                value: string;
+            }[];
+            faq?: {
+                question: string;
+                answer: string;
             }[];
             category_ids?: number[];
         };
@@ -868,6 +1298,10 @@ export interface components {
                 country_code: string;
                 phone?: string | null;
             };
+            accept_terms?: boolean;
+            accepted_terms_id?: number | null;
+            accepted_privacy_id?: number | null;
+            newsletter_consent?: boolean;
         };
         /** CustomerResource */
         CustomerResource: {
@@ -925,6 +1359,63 @@ export interface components {
                 country_code: string;
                 phone?: string | null;
             };
+            accept_terms?: boolean;
+            accepted_terms_id?: number | null;
+            accepted_privacy_id?: number | null;
+            newsletter_consent?: boolean;
+        };
+        /** LegalDocumentHistoryResource */
+        LegalDocumentHistoryResource: {
+            type: components["schemas"]["LegalDocumentType"];
+            /** @enum {string} */
+            default_title: "Regulamin sklepu" | "Polityka prywatności" | "Polityka cookies" | "Zwroty i reklamacje" | "Dostawa i płatności" | "Kontakt";
+            current_version: number | null;
+            latest: components["schemas"]["App.Http.Resources.Admin.LegalDocumentResource"] | null;
+            versions: components["schemas"]["LegalDocumentSummaryResource"][];
+        };
+        /** LegalDocumentResource */
+        LegalDocumentResource: {
+            type: components["schemas"]["LegalDocumentType"];
+            title: string;
+            version: number;
+            /** Format: date */
+            effective_from: string;
+            html: string;
+        };
+        /** LegalDocumentStatusResource */
+        LegalDocumentStatusResource: {
+            type: components["schemas"]["LegalDocumentType"];
+            /** @enum {string} */
+            default_title: "Regulamin sklepu" | "Polityka prywatności" | "Polityka cookies" | "Zwroty i reklamacje" | "Dostawa i płatności" | "Kontakt";
+            current: components["schemas"]["LegalDocumentSummaryResource"] | null;
+            upcoming: components["schemas"]["LegalDocumentSummaryResource"] | null;
+        };
+        /** LegalDocumentSummaryResource */
+        LegalDocumentSummaryResource: {
+            id: number;
+            type: components["schemas"]["LegalDocumentType"];
+            title: string;
+            version: number;
+            /** Format: date */
+            effective_from: string;
+            is_template: boolean;
+            /** Format: date-time */
+            created_at: string | null;
+        };
+        /**
+         * LegalDocumentType
+         * @enum {string}
+         */
+        LegalDocumentType: "terms" | "privacy" | "cookies" | "returns" | "shipping" | "contact";
+        /** LegalPageResource */
+        LegalPageResource: {
+            type: components["schemas"]["LegalDocumentType"];
+            title: string;
+            version: number;
+            /** Format: date */
+            effective_from: string;
+            html: string;
+            upcoming: components["schemas"]["LegalDocumentResource"] | null;
         };
         /**
          * LineProblem
@@ -937,11 +1428,74 @@ export interface components {
             email: string;
             password: string;
         };
+        /** MappedCategoryResource */
+        MappedCategoryResource: {
+            slug: string;
+            name: string;
+            parent_slug: string | null;
+            description: string | null;
+            updated_at: string;
+        };
+        /** MappedProductResource */
+        MappedProductResource: {
+            slug: string;
+            name: string;
+            summary: string | null;
+            price: components["schemas"]["MoneyResource"];
+            availability: components["schemas"]["ProductAvailability"];
+            lead_time_days: number | null;
+            updated_at: string;
+        };
+        /** MediaResource */
+        MediaResource: {
+            id: number;
+            url: string | null;
+            alt: string;
+            width: number | null;
+            height: number | null;
+            focal_point: {
+                x: number;
+                y: number;
+            } | null;
+            variants: {
+                width: number;
+                height: number;
+                url: string;
+            }[];
+        };
+        /**
+         * MediaStatus
+         * @enum {string}
+         */
+        MediaStatus: "processing" | "ready" | "failed";
         /** MoneyResource */
         MoneyResource: {
             amount: number;
             /** @enum {string} */
             currency: "PLN" | "EUR" | "USD";
+        };
+        /** NewsletterConsentResource */
+        NewsletterConsentResource: {
+            version: number;
+            text: string;
+        };
+        /**
+         * NewsletterSource
+         * @enum {string}
+         */
+        NewsletterSource: "form" | "checkout" | "registration";
+        /**
+         * NewsletterStatus
+         * @enum {string}
+         */
+        NewsletterStatus: "pending" | "confirmed" | "unsubscribed";
+        /** NewsletterSubscriptionResource */
+        NewsletterSubscriptionResource: {
+            status: components["schemas"]["NewsletterStatus"];
+        };
+        /** NewsletterTokenRequest */
+        NewsletterTokenRequest: {
+            token: string;
         };
         /** OrderItemResource */
         OrderItemResource: {
@@ -978,7 +1532,7 @@ export interface components {
          * PageBlockType
          * @enum {string}
          */
-        PageBlockType: "Hero" | "CategoryTiles" | "ProductGrid" | "Banner" | "MadeToOrder" | "UspBar" | "TextImage" | "LinkTiles";
+        PageBlockType: "Hero" | "CategoryTiles" | "ProductGrid" | "Banner" | "MadeToOrder" | "UspBar" | "TextImage" | "LinkTiles" | "Gallery" | "Newsletter";
         /**
          * PageData
          * @description Puck document: page settings in `root.props` and the blocks in `content`, in order.
@@ -1021,17 +1575,41 @@ export interface components {
             /** Format: date-time */
             updated_at: string | null;
         };
+        /** PreviewLegalDocumentRequest */
+        PreviewLegalDocumentRequest: {
+            body: string | null;
+        };
         /**
          * ProductAvailability
          * @enum {string}
          */
         ProductAvailability: "in_stock" | "out_of_stock" | "made_to_order";
+        /** ProductFacetsResource */
+        ProductFacetsResource: {
+            availability: {
+                in_stock: number;
+                made_to_order: number;
+                out_of_stock: number;
+            };
+            price: {
+                min: components["schemas"]["MoneyResource"] | null;
+                max: components["schemas"]["MoneyResource"] | null;
+            };
+            categories: components["schemas"]["CategoryCountResource"][];
+        };
         /** ProductImageResource */
         ProductImageResource: {
             id: number;
-            url: string;
+            media_id: number;
+            url: string | null;
             alt: string | null;
             position: number;
+            media: components["schemas"]["MediaResource"];
+        };
+        /** ProductQuestionResource */
+        ProductQuestionResource: {
+            question: string;
+            answer: string;
         };
         /** ProductResource */
         ProductResource: {
@@ -1042,8 +1620,15 @@ export interface components {
             price: components["schemas"]["MoneyResource"];
             availability: components["schemas"]["ProductAvailability"];
             stock_quantity: number | null;
+            lead_time_days: number | null;
             images?: components["schemas"]["ProductImageResource"][];
             description: string | null;
+            meta_title: string | null;
+            meta_description: string | null;
+            specs: components["schemas"]["ProductSpecResource"][];
+            faq: components["schemas"]["ProductQuestionResource"][];
+            /** Format: date-time */
+            updated_at: string | null;
             categories?: components["schemas"]["CategoryResource"][];
         };
         /**
@@ -1051,6 +1636,11 @@ export interface components {
          * @enum {string}
          */
         ProductSort: "position" | "newest" | "price" | "-price" | "name";
+        /** ProductSpecResource */
+        ProductSpecResource: {
+            label: string;
+            value: string;
+        };
         /**
          * ProductStatus
          * @enum {string}
@@ -1073,7 +1663,16 @@ export interface components {
             price: components["schemas"]["MoneyResource"];
             availability: components["schemas"]["ProductAvailability"];
             stock_quantity: number | null;
+            lead_time_days: number | null;
             images?: components["schemas"]["ProductImageResource"][];
+        };
+        /** PublishLegalDocumentRequest */
+        PublishLegalDocumentRequest: {
+            title: string;
+            body: string;
+            /** Format: date */
+            effective_from: string;
+            version: number;
         };
         /** PublishPageRequest */
         PublishPageRequest: {
@@ -1087,6 +1686,7 @@ export interface components {
             first_name: string;
             last_name: string;
             phone?: string | null;
+            newsletter_consent?: boolean;
             password_confirmation: string;
         };
         /** SavePageRequest */
@@ -1109,6 +1709,14 @@ export interface components {
                 }[];
             };
         };
+        /** SharingImageResource */
+        SharingImageResource: {
+            id: number;
+            url: string | null;
+            width: number | null;
+            height: number | null;
+            alt: string;
+        };
         /** ShippingAddressResource */
         ShippingAddressResource: {
             full_name: string;
@@ -1117,6 +1725,10 @@ export interface components {
             postal_code: string;
             country_code: string;
             phone: string | null;
+        };
+        /** SlugRedirectResource */
+        SlugRedirectResource: {
+            slug: string;
         };
         /** StoreDomainResource */
         StoreDomainResource: {
@@ -1138,6 +1750,34 @@ export interface components {
                 preset: components["schemas"]["ThemePreset"];
             };
             logo_url: string | null;
+            url: string | null;
+            seo: components["schemas"]["StoreSeoResource"];
+        };
+        /** StoreSeoResource */
+        StoreSeoResource: {
+            title_template: string | null;
+            meta_description: string | null;
+            og_image: components["schemas"]["SharingImageResource"] | null;
+            is_indexable: boolean;
+            organization: {
+                name: string | null;
+                vat_id: string | null;
+                street_address: string | null;
+                postal_code: string | null;
+                city: string | null;
+                country_code: string | null;
+                email: string | null;
+                phone: string | null;
+                social_links: string[];
+            };
+        };
+        /** SubscribeNewsletterRequest */
+        SubscribeNewsletterRequest: {
+            /** Format: email */
+            email: string;
+            /** @enum {unknown} */
+            consent?: "yes" | "on" | "1" | 1 | "true" | true;
+            website?: string | null;
         };
         /**
          * ThemePreset
@@ -1171,6 +1811,17 @@ export interface components {
             slug?: string;
             parent_id?: number | null;
             position?: number;
+            description?: string | null;
+            meta_title?: string | null;
+            meta_description?: string | null;
+        };
+        /** UpdateMediaRequest */
+        UpdateMediaRequest: {
+            alt?: string | null;
+            focal_point?: {
+                x?: number;
+                y?: number;
+            };
         };
         /** UpdateOrderStatusRequest */
         UpdateOrderStatusRequest: {
@@ -1189,6 +1840,17 @@ export interface components {
                 id: number;
                 is_visible?: boolean;
                 position?: number;
+            }[];
+            meta_title?: string | null;
+            meta_description?: string | null;
+            lead_time_days?: number | null;
+            specs?: {
+                label: string;
+                value: string;
+            }[];
+            faq?: {
+                question: string;
+                answer: string;
             }[];
             category_ids?: number[];
         };
@@ -1212,14 +1874,28 @@ export interface components {
                 is_primary?: boolean;
             }[];
         };
-        /** UploadProductImageRequest */
-        UploadProductImageRequest: {
-            /**
-             * Format: binary
-             * @description Maximum file size: 5120 kilobytes.
-             */
-            image: string;
-            alt?: string | null;
+        /** UpdateStoreSeoRequest */
+        UpdateStoreSeoRequest: {
+            title_template?: string | null;
+            meta_description?: string | null;
+            og_image_media_id?: number | null;
+            is_indexable?: boolean;
+            organization?: {
+                name?: string | null;
+                vat_id?: string | null;
+                street_address?: string | null;
+                postal_code?: string | null;
+                city?: string | null;
+                country_code?: string | null;
+                /** Format: email */
+                email?: string | null;
+                phone?: string | null;
+                social_links?: string[];
+            };
+        };
+        /** UploadMediaRequest */
+        UploadMediaRequest: {
+            files: string[];
         };
         /** UserResource */
         UserResource: {
@@ -1255,6 +1931,30 @@ export interface components {
         };
         /** @description Not found */
         ModelNotFoundException: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                "application/json": {
+                    /** @description Error overview. */
+                    message: string;
+                };
+            };
+        };
+        /** @description Not found */
+        NotFoundHttpException: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                "application/json": {
+                    /** @description Error overview. */
+                    message: string;
+                };
+            };
+        };
+        /** @description Not found */
+        NewsletterLinkInvalid: {
             headers: {
                 [name: string]: unknown;
             };
@@ -2416,6 +3116,751 @@ export interface operations {
             422: components["responses"]["ValidationException"];
         };
     };
+    "legal.index": {
+        parameters: {
+            query?: never;
+            header: {
+                /**
+                 * @description Host of the storefront the request is made for.
+                 * @example multitenant.localhost
+                 */
+                "X-Store-Domain": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Array of `LegalDocumentSummaryResource` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["LegalDocumentSummaryResource"][];
+                    };
+                };
+            };
+        };
+    };
+    "legal.show": {
+        parameters: {
+            query?: never;
+            header: {
+                /**
+                 * @description Host of the storefront the request is made for.
+                 * @example multitenant.localhost
+                 */
+                "X-Store-Domain": string;
+            };
+            path: {
+                /** @description The type ID */
+                type: components["schemas"]["LegalDocumentType"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description `LegalPageResource` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["LegalPageResource"];
+                    };
+                };
+            };
+            404: components["responses"]["ModelNotFoundException"];
+        };
+    };
+    "admin.stores.legal.index": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The store ID */
+                store: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Array of `LegalDocumentStatusResource` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["LegalDocumentStatusResource"][];
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            404: components["responses"]["ModelNotFoundException"];
+        };
+    };
+    "admin.stores.legal.show": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The store ID */
+                store: number;
+                /** @description The type ID */
+                type: components["schemas"]["LegalDocumentType"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description `LegalDocumentHistoryResource` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["LegalDocumentHistoryResource"];
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            404: components["responses"]["ModelNotFoundException"];
+        };
+    };
+    "admin.stores.legal.store": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The store ID */
+                store: number;
+                /** @description The type ID */
+                type: components["schemas"]["LegalDocumentType"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PublishLegalDocumentRequest"];
+            };
+        };
+        responses: {
+            /** @description `App.Http.Resources.Admin.LegalDocumentResource` */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["App.Http.Resources.Admin.LegalDocumentResource"];
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            404: components["responses"]["ModelNotFoundException"];
+            409: components["responses"]["ConflictException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "admin.stores.legal.version": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The store ID */
+                store: number;
+                /** @description The type ID */
+                type: components["schemas"]["LegalDocumentType"];
+                version: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description `App.Http.Resources.Admin.LegalDocumentResource` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["App.Http.Resources.Admin.LegalDocumentResource"];
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            404: components["responses"]["ModelNotFoundException"];
+        };
+    };
+    "admin.legal.preview": {
+        parameters: {
+            query?: never;
+            header?: {
+                /**
+                 * @description Limits the request to one store. Without it the request covers all stores.
+                 * @example 1
+                 */
+                "X-Store-Id"?: number;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PreviewLegalDocumentRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        html: string;
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "media.index": {
+        parameters: {
+            query?: {
+                "ids[]"?: number[];
+            };
+            header: {
+                /**
+                 * @description Host of the storefront the request is made for.
+                 * @example multitenant.localhost
+                 */
+                "X-Store-Domain": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Array of `MediaResource` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["MediaResource"][];
+                    };
+                };
+            };
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "admin.media.index": {
+        parameters: {
+            query?: {
+                search?: string | null;
+                "ids[]"?: number[] | null;
+                page?: number | null;
+                per_page?: number | null;
+            };
+            header?: {
+                /**
+                 * @description Limits the request to one store. Without it the request covers all stores.
+                 * @example 1
+                 */
+                "X-Store-Id"?: number;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Paginated set of `App.Http.Resources.Admin.MediaResource` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["App.Http.Resources.Admin.MediaResource"][];
+                        links: {
+                            first: string | null;
+                            last: string | null;
+                            prev: string | null;
+                            next: string | null;
+                        };
+                        meta: {
+                            current_page: number;
+                            from: number | null;
+                            last_page: number;
+                            /** @description Generated paginator links. */
+                            links: {
+                                url: string | null;
+                                label: string;
+                                active: boolean;
+                            }[];
+                            /** @description Base path for paginator generated URLs. */
+                            path: string | null;
+                            /** @description Number of items shown per page. */
+                            per_page: number;
+                            /** @description Number of the last item in the slice. */
+                            to: number | null;
+                            /** @description Total number of items being paginated. */
+                            total: number;
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "admin.media.store": {
+        parameters: {
+            query?: never;
+            header?: {
+                /**
+                 * @description Limits the request to one store. Without it the request covers all stores.
+                 * @example 1
+                 */
+                "X-Store-Id"?: number;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": components["schemas"]["UploadMediaRequest"];
+            };
+        };
+        responses: {
+            /** @description Array of `App.Http.Resources.Admin.MediaResource` */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["App.Http.Resources.Admin.MediaResource"][];
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "admin.media.show": {
+        parameters: {
+            query?: never;
+            header?: {
+                /**
+                 * @description Limits the request to one store. Without it the request covers all stores.
+                 * @example 1
+                 */
+                "X-Store-Id"?: number;
+            };
+            path: {
+                /** @description The media ID */
+                media: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description `App.Http.Resources.Admin.MediaResource` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["App.Http.Resources.Admin.MediaResource"];
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            404: components["responses"]["ModelNotFoundException"];
+        };
+    };
+    "admin.media.destroy": {
+        parameters: {
+            query?: never;
+            header?: {
+                /**
+                 * @description Limits the request to one store. Without it the request covers all stores.
+                 * @example 1
+                 */
+                "X-Store-Id"?: number;
+            };
+            path: {
+                /** @description The media ID */
+                media: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["AuthenticationException"];
+            404: components["responses"]["ModelNotFoundException"];
+            409: components["responses"]["ConflictException"];
+        };
+    };
+    "admin.media.update": {
+        parameters: {
+            query?: never;
+            header?: {
+                /**
+                 * @description Limits the request to one store. Without it the request covers all stores.
+                 * @example 1
+                 */
+                "X-Store-Id"?: number;
+            };
+            path: {
+                /** @description The media ID */
+                media: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["UpdateMediaRequest"];
+            };
+        };
+        responses: {
+            /** @description `App.Http.Resources.Admin.MediaResource` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["App.Http.Resources.Admin.MediaResource"];
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            404: components["responses"]["ModelNotFoundException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "admin.media.retry": {
+        parameters: {
+            query?: never;
+            header?: {
+                /**
+                 * @description Limits the request to one store. Without it the request covers all stores.
+                 * @example 1
+                 */
+                "X-Store-Id"?: number;
+            };
+            path: {
+                /** @description The media ID */
+                media: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description `App.Http.Resources.Admin.MediaResource` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["App.Http.Resources.Admin.MediaResource"];
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            404: components["responses"]["ModelNotFoundException"];
+            409: components["responses"]["ConflictException"];
+        };
+    };
+    "newsletter.subscribe": {
+        parameters: {
+            query?: never;
+            header: {
+                /**
+                 * @description Host of the storefront the request is made for.
+                 * @example multitenant.localhost
+                 */
+                "X-Store-Domain": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SubscribeNewsletterRequest"];
+            };
+        };
+        responses: {
+            /** @description No content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            422: components["responses"]["ValidationException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
+        };
+    };
+    "newsletter.consent": {
+        parameters: {
+            query?: never;
+            header: {
+                /**
+                 * @description Host of the storefront the request is made for.
+                 * @example multitenant.localhost
+                 */
+                "X-Store-Domain": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NewsletterTokenRequest"];
+            };
+        };
+        responses: {
+            /** @description `NewsletterConsentResource` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["NewsletterConsentResource"];
+                    };
+                };
+            };
+            404: components["responses"]["NewsletterLinkInvalid"];
+            422: components["responses"]["ValidationException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
+        };
+    };
+    "newsletter.confirm": {
+        parameters: {
+            query?: never;
+            header: {
+                /**
+                 * @description Host of the storefront the request is made for.
+                 * @example multitenant.localhost
+                 */
+                "X-Store-Domain": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NewsletterTokenRequest"];
+            };
+        };
+        responses: {
+            /** @description `NewsletterSubscriptionResource` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["NewsletterSubscriptionResource"];
+                    };
+                };
+            };
+            404: components["responses"]["NewsletterLinkInvalid"];
+            422: components["responses"]["ValidationException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
+        };
+    };
+    "newsletter.unsubscribe": {
+        parameters: {
+            query?: never;
+            header: {
+                /**
+                 * @description Host of the storefront the request is made for.
+                 * @example multitenant.localhost
+                 */
+                "X-Store-Domain": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NewsletterTokenRequest"];
+            };
+        };
+        responses: {
+            /** @description `NewsletterSubscriptionResource` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["NewsletterSubscriptionResource"];
+                    };
+                };
+            };
+            404: components["responses"]["NewsletterLinkInvalid"];
+            422: components["responses"]["ValidationException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
+        };
+    };
+    "admin.stores.newsletter.index": {
+        parameters: {
+            query?: {
+                status?: components["schemas"]["NewsletterStatus"] | null;
+                search?: string | null;
+                page?: number | null;
+            };
+            header?: never;
+            path: {
+                /** @description The store ID */
+                store: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Paginated set of `App.Http.Resources.Admin.NewsletterSubscriptionResource` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["App.Http.Resources.Admin.NewsletterSubscriptionResource"][];
+                        links: {
+                            first: string | null;
+                            last: string | null;
+                            prev: string | null;
+                            next: string | null;
+                        };
+                        meta: {
+                            current_page: number;
+                            from: number | null;
+                            last_page: number;
+                            /** @description Generated paginator links. */
+                            links: {
+                                url: string | null;
+                                label: string;
+                                active: boolean;
+                            }[];
+                            /** @description Base path for paginator generated URLs. */
+                            path: string | null;
+                            /** @description Number of items shown per page. */
+                            per_page: number;
+                            /** @description Number of the last item in the slice. */
+                            to: number | null;
+                            /** @description Total number of items being paginated. */
+                            total: number;
+                        };
+                        counts: {
+                            pending: number;
+                            confirmed: number;
+                            unsubscribed: number;
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            404: components["responses"]["ModelNotFoundException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "admin.stores.newsletter.export": {
+        parameters: {
+            query?: {
+                status?: components["schemas"]["NewsletterStatus"] | null;
+                search?: string | null;
+                page?: number | null;
+            };
+            header?: never;
+            path: {
+                /** @description The store ID */
+                store: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    "Transfer-Encoding": "chunked";
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/csv; charset=UTF-8": string;
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            404: components["responses"]["ModelNotFoundException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
     "me.orders.index": {
         parameters: {
             query?: {
@@ -2881,6 +4326,9 @@ export interface operations {
                 page?: number | null;
                 per_page?: number | null;
                 "slugs[]"?: string[] | null;
+                price_min?: number | null;
+                price_max?: number | null;
+                "availability[]"?: components["schemas"]["ProductAvailability"][] | null;
             };
             header: {
                 /**
@@ -2926,6 +4374,7 @@ export interface operations {
                             to: number | null;
                             /** @description Total number of items being paginated. */
                             total: number;
+                            facets: components["schemas"]["ProductFacetsResource"];
                         };
                     };
                 };
@@ -3175,18 +4624,18 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "multipart/form-data": components["schemas"]["UploadProductImageRequest"];
+                "application/json": components["schemas"]["AttachProductImagesRequest"];
             };
         };
         responses: {
-            /** @description `ProductImageResource` */
+            /** @description Array of `ProductImageResource` */
             201: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
                     "application/json": {
-                        data: components["schemas"]["ProductImageResource"];
+                        data: components["schemas"]["ProductImageResource"][];
                     };
                 };
             };
@@ -3224,6 +4673,126 @@ export interface operations {
             };
             401: components["responses"]["AuthenticationException"];
             404: components["responses"]["ModelNotFoundException"];
+        };
+    };
+    sitemap: {
+        parameters: {
+            query?: never;
+            header: {
+                /**
+                 * @description Host of the storefront the request is made for.
+                 * @example multitenant.localhost
+                 */
+                "X-Store-Domain": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description `CatalogueMapResource` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["CatalogueMapResource"];
+                    };
+                };
+            };
+            404: components["responses"]["NotFoundHttpException"];
+        };
+    };
+    "sitemap.products": {
+        parameters: {
+            query?: never;
+            header: {
+                /**
+                 * @description Host of the storefront the request is made for.
+                 * @example multitenant.localhost
+                 */
+                "X-Store-Domain": string;
+            };
+            path: {
+                page: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Array of `MappedProductResource` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["MappedProductResource"][];
+                    };
+                };
+            };
+            404: components["responses"]["NotFoundHttpException"];
+        };
+    };
+    "redirects.products": {
+        parameters: {
+            query?: never;
+            header: {
+                /**
+                 * @description Host of the storefront the request is made for.
+                 * @example multitenant.localhost
+                 */
+                "X-Store-Domain": string;
+            };
+            path: {
+                slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description `SlugRedirectResource` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["SlugRedirectResource"];
+                    };
+                };
+            };
+        };
+    };
+    "redirects.categories": {
+        parameters: {
+            query?: never;
+            header: {
+                /**
+                 * @description Host of the storefront the request is made for.
+                 * @example multitenant.localhost
+                 */
+                "X-Store-Domain": string;
+            };
+            path: {
+                slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description `SlugRedirectResource` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["SlugRedirectResource"];
+                    };
+                };
+            };
         };
     };
     "store.show": {
@@ -3417,6 +4986,65 @@ export interface operations {
             401: components["responses"]["AuthenticationException"];
             404: components["responses"]["ModelNotFoundException"];
             409: components["responses"]["ConflictException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "admin.stores.seo.show": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The store ID */
+                store: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description `StoreSeoResource` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["StoreSeoResource"];
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            404: components["responses"]["ModelNotFoundException"];
+        };
+    };
+    "admin.stores.seo.update": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The store ID */
+                store: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["UpdateStoreSeoRequest"];
+            };
+        };
+        responses: {
+            /** @description `StoreSeoResource` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["StoreSeoResource"];
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            404: components["responses"]["ModelNotFoundException"];
             422: components["responses"]["ValidationException"];
         };
     };

@@ -4,9 +4,9 @@ import { data, Form, Link, redirect, useNavigation } from "react-router";
 
 import { addressFailure, parseAddressForm } from "~/account/address-form";
 import { fetchAddress } from "~/account/addresses.server";
-import { pageMeta } from "~/catalogue/meta";
 import { AddressFields } from "~/components/address-fields";
 import { ACCOUNT_ADDRESSES_PATH } from "~/orders/orders";
+import { pageMeta } from "~/seo/meta";
 import { orSignedOut, storefrontOf } from "~/store/storefront.server";
 
 import type { Route } from "./+types/account-address";
@@ -52,7 +52,7 @@ export async function action({ request, context, params }: Route.ActionArgs) {
 }
 
 export function meta({ matches }: Route.MetaArgs): Route.MetaDescriptors {
-  return pageMeta(matches[0].loaderData?.store.name, { title: "Edycja adresu", noindex: true });
+  return pageMeta(matches[0].loaderData?.store, { title: "Edycja adresu", noindex: true });
 }
 
 export default function AccountAddress({ loaderData, actionData }: Route.ComponentProps) {

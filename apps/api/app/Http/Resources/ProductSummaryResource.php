@@ -22,6 +22,7 @@ class ProductSummaryResource extends JsonResource
             'price' => new MoneyResource($this->price),
             'availability' => $this->availability(),
             'stock_quantity' => $this->stock_quantity,
+            'lead_time_days' => $this->lead_time_days,
             'images' => ProductImageResource::collection($this->whenLoaded('images')),
         ];
     }

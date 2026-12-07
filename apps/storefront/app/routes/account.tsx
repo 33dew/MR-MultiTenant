@@ -3,9 +3,9 @@ import type { ReactNode } from "react";
 import { Link, useRouteLoaderData } from "react-router";
 
 import { fullName, memberSince } from "~/account/profile";
-import { pageMeta } from "~/catalogue/meta";
 import { OrdersTable } from "~/components/orders-table";
 import { ACCOUNT_ORDERS_PATH } from "~/orders/orders";
+import { pageMeta } from "~/seo/meta";
 import { orSignedOut, storefrontOf } from "~/store/storefront.server";
 import { useStorefront } from "~/store/use-storefront";
 
@@ -29,7 +29,7 @@ export async function loader({ context, request }: Route.LoaderArgs) {
 }
 
 export function meta({ matches }: Route.MetaArgs): Route.MetaDescriptors {
-  return pageMeta(matches[0].loaderData?.store.name, { title: "Konto", noindex: true });
+  return pageMeta(matches[0].loaderData?.store, { title: "Konto", noindex: true });
 }
 
 function Detail({ label, children }: { label: string; children: ReactNode }) {

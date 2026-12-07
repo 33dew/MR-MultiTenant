@@ -3,6 +3,7 @@
 namespace App\Http\Requests;
 
 use App\Catalogue\ProductFilters;
+use App\Enums\ProductAvailability;
 use App\Enums\ProductSort;
 use App\Stores\CurrentStore;
 use Illuminate\Contracts\Validation\ValidationRule;
@@ -12,6 +13,8 @@ use Illuminate\Validation\Rule;
 final class ListProductsRequest extends FormRequest
 {
     public const int MAX_PER_PAGE = 48;
+
+    public const int MAX_PRICE = 100000000;
 
     /** @return array<string, ValidationRule|array<mixed>|string> */
     public function rules(): array
@@ -28,6 +31,10 @@ final class ListProductsRequest extends FormRequest
             'per_page' => ['nullable', 'integer', 'min:1', 'max:'.self::MAX_PER_PAGE],
             'slugs' => ['nullable', 'array', 'max:'.self::MAX_PER_PAGE],
             'slugs.*' => ['string', 'max:255'],
+            'price_min' => ['nullable', 'integer', 'min:0', 'max:'.self::MAX_PRICE],
+            'price_max' => ['nullable', 'integer', 'min:0', 'max:'.self::MAX_PRICE, ...($this->filled('price_min') ? ['gte:price_min'] : [])],
+            'availability' => ['nullable', 'array', 'max:3'],
+            'availability.*' => ['distinct', Rule::enum(ProductAvailability::class)],
         ];
     }
 
@@ -43,6 +50,9 @@ final class ListProductsRequest extends FormRequest
             sort: $this->enum('sort', ProductSort::class) ?? ProductSort::Position,
             perPage: $this->filled('per_page') ? $this->integer('per_page') : $defaultPerPage,
             slugs: $slugs,
+            priceMin: $this->filled('price_min') ? $this->integer('price_min') : null,
+            priceMax: $this->filled('price_max') ? $this->integer('price_max') : null,
+            availability: $this->availability(),
         );
     }
 
@@ -52,5 +62,13 @@ final class ListProductsRequest extends FormRequest
         $slugs = array_filter($this->array('slugs'), is_string(...));
 
         return array_values(array_unique($slugs));
+    }
+
+    /** @return list<ProductAvailability> */
+    private function availability(): array
+    {
+        $values = array_filter($this->array('availability'), is_string(...));
+
+        return array_values(array_filter(array_map(ProductAvailability::tryFrom(...), $values)));
     }
 }

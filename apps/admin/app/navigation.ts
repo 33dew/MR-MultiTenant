@@ -5,6 +5,9 @@ import {
   CategoriesIcon,
   CustomersIcon,
   DashboardIcon,
+  LegalIcon,
+  MediaIcon,
+  NewsletterIcon,
   OrdersIcon,
   PagesIcon,
   ProductsIcon,
@@ -27,6 +30,9 @@ export const navigation: readonly NavigationItem[] = [
   { to: "/categories", label: "Kategorie", icon: CategoriesIcon },
   { to: "/customers", label: "Klienci", icon: CustomersIcon },
   { to: "/pages", label: "Strony", icon: PagesIcon },
+  { to: "/media", label: "Media", icon: MediaIcon },
+  { to: "/newsletter", label: "Newsletter", icon: NewsletterIcon },
+  { to: "/legal", label: "Dokumenty prawne", icon: LegalIcon },
   { to: "/stores", label: "Sklepy", icon: StoresIcon },
 ];
 

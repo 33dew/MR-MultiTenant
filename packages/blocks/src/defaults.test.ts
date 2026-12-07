@@ -50,6 +50,19 @@ describe("normalizePage", () => {
     expect(page.content[0]?.props).toEqual({ id: "usp", items: [{ title: "Szybko" }] });
   });
 
+  it("keeps a newsletter block and falls back to the default tone", () => {
+    const page = normalizePage({
+      content: [
+        { type: "Newsletter", props: { id: "news", title: "Bądź na bieżąco", tone: "neon" } },
+      ],
+    });
+
+    expect(page.content[0]).toEqual({
+      type: "Newsletter",
+      props: { ...blockDefaults.Newsletter, id: "news", title: "Bądź na bieżąco" },
+    });
+  });
+
   it("returns an empty page for anything that is not a page", () => {
     expect(normalizePage(null)).toEqual({ root: { props: {} }, content: [] });
     expect(normalizePage({ content: "Hero" })).toEqual({ root: { props: {} }, content: [] });
@@ -80,5 +93,53 @@ describe("defaultHomePage", () => {
 
     expect(page.content.length).toBeGreaterThan(0);
     expect(normalizePage(page)).toEqual(page);
+  });
+});
+
+describe("normalizePage images", () => {
+  it("keeps positive integer image ids and turns anything else into null", () => {
+    const page = normalizePage({
+      content: [
+        { type: "Hero", props: { id: "a", imageId: 12 } },
+        { type: "Hero", props: { id: "b", imageId: "12" } },
+        { type: "Hero", props: { id: "c", imageId: 1.5 } },
+        { type: "Hero", props: { id: "d" } },
+      ],
+    });
+
+    expect(page.content.map((block) => (block.props as { imageId: unknown }).imageId)).toEqual([
+      12,
+      null,
+      null,
+      null,
+    ]);
+  });
+
+  it("keeps image ids inside gallery items next to their texts", () => {
+    const page = normalizePage({
+      content: [
+        {
+          type: "Gallery",
+          props: {
+            id: "g",
+            layout: "slideshow",
+            items: [
+              { imageId: 3, alt: "Smok", caption: 7 },
+              { imageId: "x", alt: "", caption: "Podpis" },
+            ],
+          },
+        },
+      ],
+    });
+
+    expect(page.content[0]?.props).toEqual({
+      id: "g",
+      title: "",
+      layout: "grid",
+      items: [
+        { imageId: 3, alt: "Smok" },
+        { imageId: null, alt: "", caption: "Podpis" },
+      ],
+    });
   });
 });

@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 
 import type { AdminCategory, AdminProduct } from "~/lib/admin-data";
 
-import { categoryOptions, editorConfig, productOptions } from "./editor-config";
+import { categoryOptions, editorConfig, productOptions, withMediaFields } from "./editor-config";
 
 const tree: AdminCategory[] = [
   {
@@ -13,8 +13,21 @@ const tree: AdminCategory[] = [
     name: "Uchwyty",
     slug: "uchwyty",
     position: 0,
+    description: null,
+    meta_title: null,
+    meta_description: null,
     children: [
-      { id: 2, store_id: 2, parent_id: 1, name: "Magnetyczne", slug: "magnetyczne", position: 0 },
+      {
+        id: 2,
+        store_id: 2,
+        parent_id: 1,
+        name: "Magnetyczne",
+        slug: "magnetyczne",
+        position: 0,
+        description: null,
+        meta_title: null,
+        meta_description: null,
+      },
     ],
   },
 ];
@@ -80,7 +93,36 @@ describe("editorConfig", () => {
     expect(config.components.CategoryTiles.fields?.items).toMatchObject({
       arrayFields: { category: { type: "select" } },
     });
-    expect(config.components.Hero).toBe(blockConfig.components.Hero);
+    expect(config.components.Hero.fields?.title).toBe(blockConfig.components.Hero.fields?.title);
+    expect(config.components.Hero.render).toBe(blockConfig.components.Hero.render);
     expect(grid?.title).toBe(blockConfig.components.ProductGrid.fields?.title);
+  });
+
+  it("turns every image field into the media library picker", () => {
+    const config = editorConfig({ categories: [], products: [] });
+
+    expect(config.components.Hero.fields?.imageId).toMatchObject({
+      type: "custom",
+      label: "Zdjęcie",
+    });
+    expect(config.components.Gallery.fields?.items).toMatchObject({
+      type: "array",
+      arrayFields: { imageId: { type: "custom" }, caption: { type: "text" } },
+    });
+  });
+});
+
+describe("withMediaFields", () => {
+  it("leaves fields that do not hold an image as they are", () => {
+    const title = { type: "text", label: "Tytuł" } as const;
+    const fields = withMediaFields({
+      title,
+      coverImageId: { type: "number", label: "Okładka" },
+      imageAlt: { type: "text", label: "Opis" },
+    });
+
+    expect(fields.title).toBe(title);
+    expect(fields.imageAlt).toMatchObject({ type: "text" });
+    expect(fields.coverImageId).toMatchObject({ type: "custom", label: "Okładka" });
   });
 });

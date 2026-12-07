@@ -20,6 +20,7 @@ import { conflict, failureFor, invalidForm } from "~/lib/form-errors";
 import { deleteConfirmed, parseCategoryForm } from "~/lib/forms";
 import { STORE_SCOPE_CHANGED, scopeMatches } from "~/lib/store-scope";
 import { pageTitle } from "~/navigation";
+import { previewStore } from "~/seo/search-preview";
 
 import type { Route } from "./+types/categories.edit";
 
@@ -37,7 +38,12 @@ export async function loader({ context, request, params }: Route.LoaderArgs) {
   const tree = await orRouteError(categoryTree(api, store.id, request.signal));
   const category = findCategory(tree, categoryId(params.id)) ?? notFound();
 
-  return { tree, category, store: { id: store.id, name: store.name } };
+  return {
+    tree,
+    category,
+    store: { id: store.id, name: store.name },
+    previewStore: previewStore(store),
+  };
 }
 
 export const handle = crumbs<Route.ComponentProps["loaderData"]>(({ category }) => [
@@ -108,7 +114,7 @@ export async function action({ request, context, params }: Route.ActionArgs) {
 }
 
 export default function EditCategory({ loaderData, actionData }: Route.ComponentProps) {
-  const { tree, category, store } = loaderData;
+  const { tree, category, store, previewStore } = loaderData;
 
   return (
     <>
@@ -127,6 +133,7 @@ export default function EditCategory({ loaderData, actionData }: Route.Component
               category={category}
               failure={failureFor(actionData, "save")}
               submitLabel="Zapisz zmiany"
+              previewStore={previewStore}
             />
           </Panel>
           <section className="flex flex-col gap-2 border border-[color-mix(in_oklch,var(--err)_40%,transparent)] p-3.5">

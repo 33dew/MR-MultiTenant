@@ -159,7 +159,7 @@ export default function Products({ loaderData }: Route.ComponentProps) {
                       <TableCell className="py-1.5">
                         <span className="flex items-center gap-2.5">
                           <span className="layers size-7 shrink-0 overflow-hidden rounded-xs bg-sunk">
-                            {image !== undefined && (
+                            {image?.url != null && (
                               <img src={image.url} alt="" className="size-full object-cover" />
                             )}
                           </span>

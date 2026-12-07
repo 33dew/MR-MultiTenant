@@ -1,3 +1,4 @@
+import { isMediaField, MAX_PAGE_MEDIA, mediaId } from "./media";
 import type { PageDocument, ProductGridProps } from "./types";
 
 export const MAX_GRID_PRODUCTS = 12;
@@ -15,6 +16,7 @@ export interface BlockSources {
   categories: string[];
   products: string[];
   lists: ProductList[];
+  media: number[];
 }
 
 export function gridLimit(limit: unknown): number {
@@ -53,6 +55,44 @@ export function manualProducts(props: Partial<ProductGridProps>): string[] {
     .filter((slug) => slug !== "");
 
   return [...new Set(slugs)].slice(0, gridLimit(props.limit));
+}
+
+function collectMedia(value: unknown, media: Set<number>): void {
+  if (Array.isArray(value)) {
+    for (const item of value) {
+      collectMedia(item, media);
+    }
+
+    return;
+  }
+
+  if (typeof value !== "object" || value === null) {
+    return;
+  }
+
+  for (const [key, item] of Object.entries(value)) {
+    const id = isMediaField(key) ? mediaId(item) : null;
+
+    if (id !== null) {
+      media.add(id);
+    } else if (!isMediaField(key)) {
+      collectMedia(item, media);
+    }
+  }
+}
+
+export function pageMediaIds(page: PageDocument): number[] {
+  const media = new Set<number>();
+
+  for (const block of page.content) {
+    collectMedia(block.props, media);
+  }
+
+  return [...media];
+}
+
+export function exceedsMediaLimit(page: PageDocument): boolean {
+  return pageMediaIds(page).length > MAX_PAGE_MEDIA;
 }
 
 export function collectBlockSources(page: PageDocument): BlockSources {
@@ -104,5 +144,10 @@ export function collectBlockSources(page: PageDocument): BlockSources {
     });
   }
 
-  return { categories: [...categories], products: [...products], lists: [...lists.values()] };
+  return {
+    categories: [...categories],
+    products: [...products],
+    lists: [...lists.values()],
+    media: pageMediaIds(page).slice(0, MAX_PAGE_MEDIA),
+  };
 }

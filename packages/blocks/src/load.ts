@@ -2,13 +2,22 @@ import { type ApiClient, isApiError, type Schemas, unwrap } from "@multitenant/a
 import type { StorePreset } from "@multitenant/ui";
 
 import type { BlockSources, ProductList } from "./sources";
-import type { BlockCategory, BlockData, BlockProduct } from "./types";
+import type { BlockCategory, BlockData, BlockMedia, BlockProduct } from "./types";
 
 export type BlockApi = ApiClient<"X-Store-Domain">;
-export type SourceCategory = Pick<Schemas["CategoryResource"], "slug" | "name" | "children">;
+export interface SourceCategory {
+  slug: string;
+  name: string;
+  children?: readonly SourceCategory[] | null;
+}
 export type SourceProduct = Pick<
   Schemas["ProductSummaryResource"],
   "slug" | "name" | "price" | "availability" | "stock_quantity" | "images"
+>;
+
+export type SourceMedia = Pick<
+  Schemas["MediaResource"],
+  "id" | "url" | "alt" | "width" | "height" | "focal_point" | "variants"
 >;
 
 export interface LoadBlockDataOptions {
@@ -16,6 +25,7 @@ export interface LoadBlockDataOptions {
   locale: string;
   signal: AbortSignal;
   categories?: () => Promise<readonly SourceCategory[]>;
+  media?: (ids: readonly number[]) => Promise<readonly SourceMedia[]>;
   onSourceError?: (source: string, error: unknown) => void;
 }
 
@@ -37,9 +47,9 @@ export function toBlockCategories(tree: readonly SourceCategory[]): BlockCategor
 }
 
 export function toBlockProduct(product: SourceProduct): BlockProduct {
-  const [image] = [...(product.images ?? [])].sort(
-    (a, b) => a.position - b.position || a.id - b.id,
-  );
+  const [image] = [...(product.images ?? [])]
+    .filter((item): item is typeof item & { url: string } => item.url !== null)
+    .sort((a, b) => a.position - b.position || a.id - b.id);
 
   return {
     slug: product.slug,
@@ -52,16 +62,43 @@ export function toBlockProduct(product: SourceProduct): BlockProduct {
   };
 }
 
+export function toBlockMedia(media: SourceMedia): BlockMedia | null {
+  if (media.url === null) {
+    return null;
+  }
+
+  return {
+    id: media.id,
+    url: media.url,
+    alt: media.alt,
+    width: media.width,
+    height: media.height,
+    focalPoint: media.focal_point,
+    variants: media.variants.map(({ width, height, url }) => ({ width, height, url })),
+  };
+}
+
+export function blockMediaById(media: readonly SourceMedia[]): Record<string, BlockMedia> {
+  return Object.fromEntries(
+    media.flatMap((item) => {
+      const mapped = toBlockMedia(item);
+
+      return mapped === null ? [] : [[String(item.id), mapped]];
+    }),
+  );
+}
+
 export interface ResolvedSources {
   categories: readonly SourceCategory[];
   lists: ReadonlyArray<{ key: string; products: readonly SourceProduct[] }>;
   picked: readonly SourceProduct[];
+  media?: readonly SourceMedia[];
 }
 
 export function toBlockData(
   preset: StorePreset,
   locale: string,
-  { categories, lists, picked }: ResolvedSources,
+  { categories, lists, picked, media = [] }: ResolvedSources,
 ): BlockData {
   const products = new Map<string, BlockProduct>();
   const remember = (product: SourceProduct) => {
@@ -84,6 +121,7 @@ export function toBlockData(
     categories: toBlockCategories(categories),
     products: Object.fromEntries(products),
     lists: Object.fromEntries(listed),
+    media: blockMediaById(media),
   };
 }
 
@@ -140,6 +178,18 @@ async function pickedProducts(api: BlockApi, slugs: readonly string[], signal: A
   return data;
 }
 
+async function publishedMedia(api: BlockApi, ids: readonly number[], signal: AbortSignal) {
+  if (ids.length === 0) {
+    return [];
+  }
+
+  const { data } = await unwrap(
+    api.GET("/v1/media", { params: { query: { "ids[]": [...ids] } }, signal }),
+  );
+
+  return data;
+}
+
 async function storeCategories(api: BlockApi, signal: AbortSignal) {
   const { data } = await unwrap(api.GET("/v1/categories", { signal }));
 
@@ -152,7 +202,7 @@ export async function loadBlockData(
   options: LoadBlockDataOptions,
 ): Promise<BlockData> {
   const { signal } = options;
-  const [categories, lists, picked] = await Promise.all([
+  const [categories, lists, picked, media] = await Promise.all([
     settle(
       "categories",
       options.categories ?? (() => storeCategories(api, signal)),
@@ -176,7 +226,16 @@ export async function loadBlockData(
       [] as readonly SourceProduct[],
       options,
     ),
+    settle(
+      "media",
+      () =>
+        sources.media.length === 0
+          ? Promise.resolve([])
+          : (options.media?.(sources.media) ?? publishedMedia(api, sources.media, signal)),
+      [] as readonly SourceMedia[],
+      options,
+    ),
   ]);
 
-  return toBlockData(options.preset, options.locale, { categories, lists, picked });
+  return toBlockData(options.preset, options.locale, { categories, lists, picked, media });
 }

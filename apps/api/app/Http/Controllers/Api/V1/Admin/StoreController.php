@@ -20,7 +20,7 @@ final class StoreController extends Controller
     public function index(): AnonymousResourceCollection
     {
         $stores = Store::query()
-            ->with('domains')
+            ->with(['domains', 'seoSettings'])
             ->orderByDesc('is_primary')
             ->orderBy('name')
             ->get();
@@ -40,7 +40,7 @@ final class StoreController extends Controller
 
     public function show(Store $store): StoreResource
     {
-        return new StoreResource($store->load('domains'));
+        return new StoreResource($store->load(['domains', 'seoSettings']));
     }
 
     /**
