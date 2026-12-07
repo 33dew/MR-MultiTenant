@@ -35,7 +35,7 @@ install: ## Install Composer and pnpm dependencies
 	$(NODE_RUN) pnpm install
 
 key: ## Generate the Laravel APP_KEY when missing
-	@grep -q '^APP_KEY=base64' apps/api/.env || $(PHP) php artisan key:generate --ansi
+	@grep -q '^APP_KEY=base64' apps/api/.env || ($(PHP) php artisan key:generate --ansi && $(COMPOSE) restart queue scheduler)
 
 wait-db:
 	@until $(COMPOSE) exec -T postgres pg_isready -q; do sleep 1; done

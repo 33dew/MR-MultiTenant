@@ -3,6 +3,7 @@
 namespace App\Rules;
 
 use App\Media\ImageDecoder;
+use App\Media\JpegStructure;
 use Closure;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Http\UploadedFile;
@@ -45,7 +46,7 @@ final readonly class RasterImage implements ValidationRule
             return;
         }
 
-        if (! $this->decodes($value->getRealPath())) {
+        if (! $this->decodes($value->getRealPath()) || ($info[2] === IMAGETYPE_JPEG && ! JpegStructure::isComplete((string) file_get_contents($value->getRealPath())))) {
             $fail('errors.media.damaged')->translate();
         }
     }
