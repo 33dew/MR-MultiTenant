@@ -33,6 +33,8 @@ GEMINI.md
 .mcp.json
 .taste-skill/
 shots/
+docs/*
+!docs/screenshots/
 
 node_modules/
 .pnpm-store/

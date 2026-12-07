@@ -16,8 +16,7 @@ export default function Styleguide() {
         <p className="eyebrow text-ink-3">Design system</p>
         <h1 className={pageTitleClassName}>Tokeny i komponenty</h1>
         <p className="text-ink-2">
-          Wspólny pakiet <code className="mono">@multitenant/ui</code> dla sklepu i panelu. Zasady w{" "}
-          <code className="mono">docs/DESIGN.md</code>.
+          Wspólny pakiet <code className="mono">@multitenant/ui</code> dla sklepu i panelu.
         </p>
       </header>
 

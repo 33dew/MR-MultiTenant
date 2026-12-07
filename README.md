@@ -88,8 +88,6 @@ flowchart LR
 | Quality | Pest, PHPStan (Larastan, level max), Pint, Biome, TypeScript strict, Vitest, Playwright |
 | Local infrastructure | Docker Compose, nginx, Mailpit |
 
-The full design (data model, scoping rules, auth, API contract) is in [`docs/architecture.md`](docs/architecture.md). The UI design system is in [`docs/DESIGN.md`](docs/DESIGN.md).
-
 ## Technical decisions
 
 **One database with a `store_id` column, enforced by a global scope.** There is one owner and the catalogue is shared, so separate databases or schemas would add cost without adding isolation. Store-owned models use a `BelongsToStore` trait. Every query is filtered by the current store, `store_id` is filled on create, and writing a row of another store throws. The current store is a request-scoped service with three states: one store, all stores (only the admin, only explicitly) or unresolved. Unresolved fails closed, so a query never runs unscoped by accident. Products are global and assigned to stores through `product_store`.
@@ -196,16 +194,6 @@ packages/
   session/      shared BFF session: sealed token cookie, safe "next" redirects
 e2e/            Playwright end-to-end tests and the screenshot script
 docker/         images and service configuration
-docs/           architecture, roadmap, design system, screenshots
+docs/
+  screenshots/  README screenshots, generated with make screenshots
 ```
-
-## What's next
-
-The MVP is complete ([roadmap](docs/roadmap.md)). Planned next:
-- payments with Stripe Checkout and webhooks;
-- product variants (material, colour) and per-store prices;
-- more page types than the home page;
-- single sign-on across the stores' domains;
-- real product photography;
-- concurrency tests on separate database connections;
-- a transactional outbox for e-mails.
