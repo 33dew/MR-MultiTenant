@@ -92,6 +92,9 @@ async function storefront(browser: Browser): Promise<void> {
   await page.goto(`${hosts.toys}/`);
   await shoot(browser, page, "storefront-toys-home");
 
+  await page.goto(`${hosts.main}/katalog?dostepnosc=na-zamowienie`);
+  await shoot(browser, page, "storefront-catalogue-filters");
+
   await page.goto(`${hosts.main}/p/${product.slug}`);
   await shoot(browser, page, "storefront-product");
 
@@ -101,11 +104,13 @@ async function storefront(browser: Browser): Promise<void> {
   await shoot(browser, page, "storefront-cart");
 
   await page.getByRole("link", { name: "Przejdź do zamówienia" }).click();
-  await page.getByLabel("E-mail").fill("anna.nowak@example.com");
+  await page.getByLabel("E-mail", { exact: true }).fill("anna.nowak@example.com");
   await page.getByLabel("Imię i nazwisko").fill("Anna Nowak");
   await page.getByLabel("Ulica i numer").fill("ul. Długa 12/4");
   await page.getByLabel("Kod pocztowy").fill("80-831");
   await page.getByLabel("Miejscowość").fill("Gdańsk");
+  await page.getByRole("checkbox", { name: /Akceptuję regulamin/ }).check();
+  await page.evaluate(() => window.scrollTo(0, 0));
   await shoot(browser, page, "storefront-checkout");
 
   await page.getByRole("button", { name: "Zamawiam z obowiązkiem zapłaty" }).click();
@@ -142,6 +147,16 @@ async function admin(browser: Browser): Promise<void> {
   await page.getByRole("link", { name: product.name }).first().click();
   await page.getByRole("heading", { level: 1, name: product.name }).waitFor();
   await shoot(browser, page, "admin-product");
+
+  await page
+    .getByRole("figure", { name: "Podgląd wyniku w wyszukiwarce" })
+    .scrollIntoViewIfNeeded();
+  await page.mouse.wheel(0, 200);
+  await shoot(browser, page, "admin-product-seo");
+
+  await section("Media").click();
+  await page.getByRole("heading", { level: 1, name: "Media" }).waitFor();
+  await shoot(browser, page, "admin-media");
 
   await section("Sklepy").click();
   await page.getByRole("link", { name: "Auto gadżety" }).first().click();

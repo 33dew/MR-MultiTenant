@@ -1,6 +1,6 @@
 # Roadmap
 
-Status: M0–M9 are done; the MVP is complete and redesigned. Every task ended with `make lint` and `make test` passing and a code review. Tests were written together with the code they cover.
+Status: M0–M10 are done; the MVP is complete, redesigned and extended with media, legal pages, a newsletter, filters and SEO. Every task ended with `make lint` and `make test` passing and a code review. Tests were written together with the code they cover.
 
 ## M0. Foundations — done
 
@@ -85,6 +85,15 @@ Built: Playwright end-to-end tests in `e2e/` run by `make e2e` in a Compose serv
 
 Built: a new design system (Archivo and IBM Plex Mono, tokens in `light-dark()`), store presets `druk`, `auto` and `zabawki`, every storefront and admin screen redesigned, store pages with drafts, publishing and a generation-keyed cache, `packages/blocks` shared by the Puck editor in the admin and the server-side render in the storefront, a batch `slugs[]` product filter, end-to-end tests for publishing and edit conflicts.
 
+## M10. Media, legal, newsletter, filters and SEO — done
+
+Built in two parallel threads, split by area:
+- Media library with WebP variants, private originals, processing states and a picker used by products and blocks; a gallery block with a lightbox.
+- Legal documents per store with dated versions, consent in checkout bound to the versions shown.
+- Newsletter with double opt-in, one-click unsubscribe, rate limits and a CSV export.
+- Price and availability filters with counts, kept in the URL and working without JavaScript.
+- SEO per store: meta and Open Graph tags, JSON-LD, canonical redirects, sitemaps, `robots.txt`, `llms.txt`, slug redirects, product specification, FAQ and lead time.
+
 ## Later
 
 - Stripe Checkout and webhooks (`payments` table, `paid` transition from the webhook).
@@ -94,5 +103,5 @@ Built: a new design system (Archivo and IBM Plex Mono, tokens in `light-dark()`)
 - Real product photography instead of the generated placeholders.
 - Concurrency tests on separate database connections (checkout, cart idempotency, store deletion), outside the per-test transaction.
 - A transactional outbox for e-mails: the mail is written in the order's transaction and sent by a relay, so an unavailable queue delays it instead of dropping it.
-- Page types other than the home page, image picking in blocks.
-- Full-text search, image processing, deployment.
+- Page types other than the home page.
+- Full-text search, deployment.

@@ -18,14 +18,18 @@ The shops do not differ only by colour. Each one has a theme preset that changes
 | Car gadgets store: `auto` preset, dark hero | Toy store: `zabawki` preset |
 | ![Main store, dark mode](docs/screenshots/storefront-home-dark.webp) | ![Page editor](docs/screenshots/admin-page-editor.webp) |
 | Main store, dark mode | Home page editor (Puck) in the admin |
-| ![Product page](docs/screenshots/storefront-product.webp) | ![Cart](docs/screenshots/storefront-cart.webp) |
-| Product page | Cart |
+| ![Catalogue with filters](docs/screenshots/storefront-catalogue-filters.webp) | ![Product page](docs/screenshots/storefront-product.webp) |
+| Catalogue filtered by availability, with counts | Product page |
+| ![Cart](docs/screenshots/storefront-cart.webp) | ![Media library](docs/screenshots/admin-media.webp) |
+| Cart | Media library shared by all stores |
 | ![Checkout](docs/screenshots/storefront-checkout.webp) | ![Order confirmation](docs/screenshots/storefront-confirmation.webp) |
 | Guest checkout | Order confirmation |
 | ![Admin dashboard](docs/screenshots/admin-dashboard.webp) | ![Admin orders](docs/screenshots/admin-orders.webp) |
 | Admin dashboard, all stores | Orders with filters |
 | ![Admin product](docs/screenshots/admin-product.webp) | ![Admin store theme](docs/screenshots/admin-store-theme.webp) |
 | Product with store assignment | Store settings with a preset and a live theme preview |
+| ![Search result preview](docs/screenshots/admin-product-seo.webp) | |
+| Product FAQ and a search result preview | |
 
 <p>
   <img src="docs/screenshots/storefront-home-phone.webp" alt="Main store home page on a phone" width="260">
@@ -38,8 +42,12 @@ Screenshots are generated from seed data with `make screenshots`. Product images
 
 **Storefront** (one React Router app for every store, the store is resolved from the host)
 - Per-store theme: a preset (`druk`, `auto`, `zabawki`) that sets radii, heading style and navigation, an accent colour for light and dark mode, and a logo.
-- Home pages built from blocks (hero, category tiles, product grids, banners, link tiles), with a default layout per preset when no page is published.
-- Category listings with sorting and pagination, search, product pages with stock status.
+- Home pages built from blocks (hero, category tiles, product grids, banners, link tiles, gallery with a keyboard-operated lightbox, newsletter), with a default layout per preset when no page is published.
+- Category listings with sorting, pagination and filters for price and availability with counts per option. The filter state lives in the URL, so filters work without JavaScript and after a reload; on a phone they open in a panel.
+- Product pages with stock status, lead time for made-to-order items, a specification table and a FAQ.
+- Legal pages per store (terms, privacy and cookies, returns, delivery, contact) with dated versions. Checkout requires accepting the terms and the order stores the exact versions the customer saw.
+- Newsletter with double opt-in, one-click unsubscribe (RFC 8058) and a stored consent text, from the footer, a block, checkout and registration.
+- SEO per store: title template, canonical URLs, Open Graph and Twitter tags, JSON-LD (organisation, product with offer, breadcrumbs, item lists, FAQ), `sitemap.xml` split above 50,000 URLs, `robots.txt`, `llms.txt` and `llms-full.txt`, and `301` redirects after a product or category slug changes.
 - Cart for guests and customers; a guest cart is merged into the customer's cart on sign-in.
 - Checkout for guests and signed-in customers with saved addresses; the order confirmation is sent by e-mail.
 - Customer account shared by all stores: order history per store, address book.
@@ -47,7 +55,9 @@ Screenshots are generated from seed data with `make screenshots`. Product images
 **Admin panel**
 - Store switcher: all stores at once or one store, kept in the session.
 - Dashboard with revenue, order counts and a daily revenue chart.
-- Products with images, stock or made-to-order, and assignment to stores and their categories.
+- Products with images, stock or made-to-order with a lead time, a specification, a FAQ, SEO fields with a search result preview, and assignment to stores and their categories.
+- Media library shared by all stores: drag-and-drop upload, WebP variants, alt texts, a picker used by the product form and the page blocks, and a guard against deleting an image that is still used.
+- Legal documents with scheduled versions, newsletter subscribers with a CSV export, SEO settings and a default share image per store.
 - Per-store category trees, orders with status changes (cancelling returns stock), customers, stores with domains, presets and themes.
 - Page editor (Puck) with a live preview in the edited store's preset and accent: drafts, publishing, unpublishing, an unsaved changes guard and conflict handling when two people edit one page.
 
@@ -98,18 +108,30 @@ The full design (data model, scoping rules, auth, API contract) is in [`docs/arc
 
 **Pages as draft and published JSON.** A page keeps its draft and its published document, with the title snapshotted at publication. Saving a draft sends the version the editor loaded, and a different version is `409 page_changed`, also after the page was deleted and recreated, because deletion is soft and the version keeps growing. The API checks the document's structure and allows only known block types. The public endpoint reads through a cache keyed by a per-page generation. Publishing, unpublishing and deleting bump the generation after the commit, so a late cache write cannot bring back an unpublished page.
 
+**Images: private originals, public variants.** An upload is checked for format, size, pixel count and whether it decodes at all. The original keeps its EXIF data (with a phone's GPS position, for example), so it goes to a private disk. A queued job writes WebP variants without metadata, and every public URL points to a variant. A media item is `processing`, `ready` or `failed`; only a ready one can be picked or published, and a failed one can be retried from the admin.
+
+**Consent bound to a version.** Checkout sends the ids of the terms and privacy policy the customer was shown. Placing the order compares them with the current versions inside the transaction, and a newer version is `409 legal_acceptance_outdated`, so the form shows the new links instead of recording consent to a text nobody saw. Newsletter consent stores a server-side text with a version, not what the browser sent.
+
+**A newsletter that does not reveal who subscribed.** The sign-up form, checkout and registration queue the same encrypted job and always get `204`. Everything that depends on the subscription's state runs in the worker, so neither the response nor its timing tells whether an address is on the list. Mails per address and store are rate-limited across all three entry points, and tokens are redacted from the nginx logs.
+
+**SEO files per store, cached by version.** Each store has its own sitemap, `robots.txt` and `llms.txt`. The catalogue map is cached under a version key that is bumped after a product, category or SEO settings commit, and the files answer with an ETag and `304`. When indexing is turned off, `robots.txt` stops blocking the whole site so crawlers can see `noindex`. Old slugs are reserved for the product or category that used them, so a redirect cannot be taken over by another product.
+
 ## Tests and quality
 
-- 372 API tests in Pest (feature tests on PostgreSQL, unit tests).
-- 550 frontend unit tests in Vitest across both apps and the shared packages.
-- 8 Playwright end-to-end scenarios on the running stack:
+- 525 API tests in Pest (feature tests on PostgreSQL, unit tests).
+- 738 frontend unit tests in Vitest across both apps and the shared packages.
+- 18 Playwright end-to-end scenarios on the running stack, among them:
   - guest checkout with the confirmation mail checked in Mailpit;
   - customer checkout to a saved address;
   - admin order handling with restocking on cancellation;
   - a product visible only in the store it was added to;
   - `404` for a product of another store;
   - an admin publishes a new hero heading that only the edited store shows;
-  - a stale editor tab gets a conflict instead of overwriting the page, also after the page reloaded behind it.
+  - a stale editor tab gets a conflict instead of overwriting the page, also after the page reloaded behind it;
+  - an admin uploads a photo in the picker, puts it in the hero and the store shows it;
+  - a newsletter sign-up confirmed from the mail, the CSV export, and a sign-up without JavaScript;
+  - legal pages linked in the footer;
+  - the availability filter surviving a reload, mobile filters without JavaScript, canonical redirects, a per-store sitemap and ETag revalidation.
 - PHPStan at level max, Pint, Biome and strict TypeScript with no warnings.
 - GitHub Actions runs three jobs:
   - API: Pint, PHPStan, tests;
@@ -182,7 +204,7 @@ docs/           architecture, roadmap, design system, screenshots
 The MVP is complete ([roadmap](docs/roadmap.md)). Planned next:
 - payments with Stripe Checkout and webhooks;
 - product variants (material, colour) and per-store prices;
-- more page types than the home page and image picking in blocks;
+- more page types than the home page;
 - single sign-on across the stores' domains;
 - real product photography;
 - concurrency tests on separate database connections;
